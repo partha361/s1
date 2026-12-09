@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Design Easy Locater</title>
+  <title>Product Easy Finder</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -17,6 +17,9 @@
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .container { max-width: 1150px; margin: 18px auto; padding: 0 14px 40px; }
     .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .quote-banner { background: #141414; color: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; text-align: left; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .quote-title { color: #ef4444; font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
+    .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.92rem; line-height: 1.5; color: #f9fafb; font-weight: 600; }
     .form-grid { display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 8px; }
     input, select { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.92rem; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -34,8 +37,8 @@
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 12px; max-width: 500px; width: 100%; padding: 16px; text-align: center; }
     .modal-box img { max-width: 100%; max-height: 70vh; object-fit: contain; }
-    .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .lock-card { background: #fff; padding: 28px 24px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+    .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .img-box { width: 82px; height: 82px; } }
     @media print { .actions, .no-print, .del-btn, th:last-child, td:last-child { display: none !important; } header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; } th, td { border: 1px solid #ccc; } }
   </style>
@@ -43,8 +46,12 @@
 <body>
 
 <div id="lockScreen" class="lock-overlay">
+  <div class="quote-banner" style="max-width:340px;width:100%;">
+    <div class="quote-title">நல்லெண்ணம்</div>
+    <div class="quote-text">எண்ணங்கள் அழகானால்,<br>எல்லாமே அழகாக மாறும்.</div>
+  </div>
   <form class="lock-card" onsubmit="unlockApp(event)">
-    <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">DESIGN EASY LOCATER</h2>
+    <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">PRODUCT EASY FINDER</h2>
     <p style="margin:0 0 16px;color:#6b7280;font-size:0.88rem;">Enter password to access catalogue</p>
     <input type="password" id="passInput" inputmode="numeric" placeholder="Enter Password" required autofocus style="text-align:center;font-size:1.1rem;letter-spacing:3px;margin-bottom:8px;" />
     <div id="passError" style="color:#dc2626;font-size:0.82rem;min-height:18px;margin-bottom:8px;"></div>
@@ -53,7 +60,7 @@
 </div>
 
 <header>
-  <h1>DESIGN EASY LOCATER</h1>
+  <h1>PRODUCT EASY FINDER</h1>
   <div class="actions">
     <label class="btn btn-light" for="excelInput">Upload Excel</label>
     <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" />
@@ -65,6 +72,11 @@
 </header>
 
 <div class="container">
+  <div class="quote-banner">
+    <div class="quote-title">நல்லெண்ணம்</div>
+    <div class="quote-text">எண்ணங்கள் அழகானால்,<br>எல்லாமே அழகாக மாறும்.</div>
+  </div>
+
   <div class="panel no-print">
     <form class="form-grid" onsubmit="addEntry(event)">
       <input type="text" id="variantInput" placeholder="Variant Code (e.g. 51D6C5NSL1AAP1)" oninput="autoFillCategory()" required autocomplete="off" />
@@ -227,7 +239,7 @@
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>LOT NO</th><th>CATEGORY</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
-    a.download = "Design_Easy_Locater.xls";
+    a.download = "Product_Easy_Finder.xls";
     a.click();
   }
 
