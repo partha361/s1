@@ -34,11 +34,23 @@
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 12px; max-width: 500px; width: 100%; padding: 16px; text-align: center; }
     .modal-box img { max-width: 100%; max-height: 70vh; object-fit: contain; }
+    .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .lock-card { background: #fff; padding: 28px 24px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .img-box { width: 82px; height: 82px; } }
     @media print { .actions, .no-print, .del-btn, th:last-child, td:last-child { display: none !important; } header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; } th, td { border: 1px solid #ccc; } }
   </style>
 </head>
 <body>
+
+<div id="lockScreen" class="lock-overlay">
+  <form class="lock-card" onsubmit="unlockApp(event)">
+    <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">DESIGN EASY LOCATER</h2>
+    <p style="margin:0 0 16px;color:#6b7280;font-size:0.88rem;">Enter password to access catalogue</p>
+    <input type="password" id="passInput" inputmode="numeric" placeholder="Enter Password" required autofocus style="text-align:center;font-size:1.1rem;letter-spacing:3px;margin-bottom:8px;" />
+    <div id="passError" style="color:#dc2626;font-size:0.82rem;min-height:18px;margin-bottom:8px;"></div>
+    <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Unlock</button>
+  </form>
+</div>
 
 <header>
   <h1>DESIGN EASY LOCATER</h1>
@@ -47,6 +59,7 @@
     <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" />
     <button class="btn btn-light" onclick="exportExcel()">Export Excel</button>
     <button class="btn btn-light" onclick="window.print()">Print / PDF</button>
+    <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" onclick="clearAll()">Clear</button>
   </div>
 </header>
@@ -90,13 +103,42 @@
 </div>
 
 <script>
+  const ACCESS_PASSWORD = "15061996";
+  const AUTH_KEY = "del_unlocked_v1";
   const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
   const STORAGE_KEY = "design_easy_locater_data_v1";
+
   let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [
     { variant: "51D6C5NSL1AAP1", lot: "2EA000023", category: "N" },
     { variant: "50D6C5NSP1AAP1", lot: "2EA000025", category: "N" },
     { variant: "50D6C5NSK1AAP1", lot: "2EA000038", category: "N" }
   ];
+
+  function checkAuth() {
+    if (sessionStorage.getItem(AUTH_KEY) === "1") {
+      document.getElementById("lockScreen").style.display = "none";
+    }
+  }
+
+  function unlockApp(e) {
+    e.preventDefault();
+    const inp = document.getElementById("passInput");
+    if (inp.value.trim() === ACCESS_PASSWORD) {
+      sessionStorage.setItem(AUTH_KEY, "1");
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("passError").textContent = "";
+      inp.value = "";
+    } else {
+      document.getElementById("passError").textContent = "Incorrect password. Try again.";
+      inp.select();
+    }
+  }
+
+  function lockApp() {
+    sessionStorage.removeItem(AUTH_KEY);
+    document.getElementById("lockScreen").style.display = "flex";
+    document.getElementById("passInput").focus();
+  }
 
   const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
@@ -104,8 +146,7 @@
   const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 
   function autoFillCategory() {
-    const v = document.getElementById("variantInput").value;
-    document.getElementById("catInput").value = getAutoCat(v);
+    document.getElementById("catInput").value = getAutoCat(document.getElementById("variantInput").value);
   }
 
   function addEntry(e) {
@@ -113,8 +154,7 @@
     const v = document.getElementById("variantInput"), l = document.getElementById("lotInput"), c = document.getElementById("catInput");
     const variant = v.value.trim().toUpperCase();
     if (!variant) return;
-    const category = c.value.trim().toUpperCase() || getAutoCat(variant);
-    items.push({ variant, lot: l.value.trim().toUpperCase(), category });
+    items.push({ variant, lot: l.value.trim().toUpperCase(), category: c.value.trim().toUpperCase() || getAutoCat(variant) });
     save(); updateCats(); renderTable();
     v.value = ""; l.value = ""; c.value = ""; v.focus();
   }
@@ -191,7 +231,7 @@
     a.click();
   }
 
-  updateCats(); renderTable();
+  checkAuth(); updateCats(); renderTable();
 </script>
 </body>
 </html>
