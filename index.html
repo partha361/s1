@@ -8,10 +8,14 @@
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f6f7fb; color: #1f2937; }
-    header { background: #832729; color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 20; }
-    header h1 { margin: 0; font-size: 1.2rem; }
+    header { background: #832729; color: #fff; padding: 12px 20px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    header h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.5px; }
+    .user-tag { text-align: right; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); padding: 6px 12px; border-radius: 8px; line-height: 1.25; }
+    .user-name { font-weight: 800; font-size: 0.92rem; letter-spacing: 0.6px; color: #fff; }
+    .user-org { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.3px; color: #fde68a; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { border: none; border-radius: 8px; padding: 8px 13px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+    .btn { border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .btn-light { background: #fff; color: #832729; }
     .btn-primary { background: #832729; color: #fff; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
@@ -21,7 +25,7 @@
     .quote-title { color: #ef4444; font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.92rem; line-height: 1.5; color: #f9fafb; font-weight: 600; }
     .form-grid { display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 8px; }
-    input, select { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.92rem; }
+    input[type="text"], input[type="password"], select { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.92rem; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .toolbar-left { display: flex; gap: 8px; flex: 1; min-width: 220px; }
     .table-wrap { overflow-x: auto; }
@@ -39,8 +43,8 @@
     .modal-box img { max-width: 100%; max-height: 70vh; object-fit: contain; }
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
-    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .img-box { width: 82px; height: 82px; } }
-    @media print { .actions, .no-print, .del-btn, th:last-child, td:last-child { display: none !important; } header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; } th, td { border: 1px solid #ccc; } }
+    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .img-box { width: 82px; height: 82px; } header h1 { font-size: 1.05rem; } .user-name { font-size: 0.82rem; } }
+    @media print { .actions, .no-print, .del-btn, th:last-child, td:last-child, .lock-overlay { display: none !important; } header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; } .user-tag { border-color: #832729; } .user-name, .user-org { color: #832729; } th, td { border: 1px solid #ccc; } }
   </style>
 </head>
 <body>
@@ -52,15 +56,24 @@
   </div>
   <form class="lock-card" onsubmit="unlockApp(event)">
     <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">PRODUCT EASY FINDER</h2>
-    <p style="margin:0 0 16px;color:#6b7280;font-size:0.88rem;">Enter password to access catalogue</p>
+    <p style="margin:0 0 14px;color:#6b7280;font-size:0.88rem;">Enter password to access catalogue</p>
     <input type="password" id="passInput" inputmode="numeric" placeholder="Enter Password" required autofocus style="text-align:center;font-size:1.1rem;letter-spacing:3px;margin-bottom:8px;" />
+    <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:0.82rem;color:#4b5563;margin-bottom:8px;cursor:pointer;">
+      <input type="checkbox" onchange="document.getElementById('passInput').type = this.checked ? 'text' : 'password'" /> Show Password
+    </label>
     <div id="passError" style="color:#dc2626;font-size:0.82rem;min-height:18px;margin-bottom:8px;"></div>
     <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Unlock</button>
   </form>
 </div>
 
 <header>
-  <h1>PRODUCT EASY FINDER</h1>
+  <div class="header-top">
+    <h1>PRODUCT EASY FINDER</h1>
+    <div class="user-tag">
+      <div class="user-name">PARTHASARATHY</div>
+      <div class="user-org">TANISHQ</div>
+    </div>
+  </div>
   <div class="actions">
     <label class="btn btn-light" for="excelInput">Upload Excel</label>
     <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" />
@@ -116,7 +129,6 @@
 
 <script>
   const ACCESS_PASSWORD = "15061996";
-  const AUTH_KEY = "del_unlocked_v1";
   const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
   const STORAGE_KEY = "design_easy_locater_data_v1";
 
@@ -126,17 +138,10 @@
     { variant: "50D6C5NSK1AAP1", lot: "2EA000038", category: "N" }
   ];
 
-  function checkAuth() {
-    if (sessionStorage.getItem(AUTH_KEY) === "1") {
-      document.getElementById("lockScreen").style.display = "none";
-    }
-  }
-
   function unlockApp(e) {
     e.preventDefault();
     const inp = document.getElementById("passInput");
     if (inp.value.trim() === ACCESS_PASSWORD) {
-      sessionStorage.setItem(AUTH_KEY, "1");
       document.getElementById("lockScreen").style.display = "none";
       document.getElementById("passError").textContent = "";
       inp.value = "";
@@ -147,7 +152,6 @@
   }
 
   function lockApp() {
-    sessionStorage.removeItem(AUTH_KEY);
     document.getElementById("lockScreen").style.display = "flex";
     document.getElementById("passInput").focus();
   }
@@ -243,7 +247,7 @@
     a.click();
   }
 
-  checkAuth(); updateCats(); renderTable();
+  updateCats(); renderTable();
 </script>
 </body>
 </html>
