@@ -1,442 +1,62 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Design Easy Locater</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --bg: #f6f7fb;
-      --card: #ffffff;
-      --primary: #832729;
-      --primary-dark: #631b1d;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
-      background: var(--primary);
-      color: #fff;
-      padding: 16px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-    }
-    header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; }
-    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn {
-      border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn-light { background: #fff; color: var(--primary); }
-    .btn-light:hover { background: #f3e8e8; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-danger { background: #fee2e2; color: #b91c1c; }
-    .btn-danger:hover { background: #fecaca; }
-
-    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px 40px; }
-
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .panel-title { font-weight: 700; font-size: 0.95rem; margin: 0 0 12px; color: var(--primary); }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 2fr 1.5fr 1fr auto;
-      gap: 10px;
-    }
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input:focus, select:focus { border-color: var(--primary); }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .toolbar-left { display: flex; gap: 10px; flex: 1; min-width: 240px; }
-    .count-badge {
-      font-size: 0.85rem;
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; background: var(--card); }
-    th, td {
-      border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
-      text-align: left;
-      vertical-align: middle;
-    }
-    th {
-      background: #faf5f5;
-      color: var(--primary);
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    tr:hover td { background: #fcfcfc; }
-
-    .img-box {
-      width: 110px;
-      height: 110px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fafafa;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      cursor: pointer;
-    }
-    .img-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .no-img {
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-align: center;
-      padding: 6px;
-    }
-
-    .del-btn {
-      background: transparent;
-      border: none;
-      color: #9ca3af;
-      font-size: 1.1rem;
-      cursor: pointer;
-      padding: 4px 8px;
-    }
-    .del-btn:hover { color: #dc2626; }
-
-    /* Modal for zoomed image */
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.75);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .modal.open { display: flex; }
-    .modal-content {
-      background: #fff;
-      border-radius: 12px;
-      max-width: 520px;
-      width: 100%;
-      padding: 16px;
-      text-align: center;
-    }
-    .modal-content img { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px; }
-    .modal-caption { margin-top: 10px; font-weight: 700; color: var(--text); }
-
-    @media (max-width: 700px) {
-      .form-grid { grid-template-columns: 1fr; }
-      .img-box { width: 84px; height: 84px; }
-    }
-  </style>
-</head>
-<body>
-
-<header>
-  <h1>DESIGN EASY LOCATER</h1>
-  <div class="header-actions">
-    <label class="btn btn-light" for="excelInput">Upload Excel (.xlsx / .xlsm)</label>
-    <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" />
-    <button class="btn btn-light" onclick="exportExcel()">Export Excel</button>
-    <button class="btn btn-danger" onclick="clearAll()">Clear</button>
-  </div>
-</header>
-
-<div class="container">
-  <!-- Quick Scan / Add Entry -->
-  <div class="panel">
-    <div class="panel-title">Scan or Add Variant Code</div>
-    <form class="form-grid" onsubmit="addEntry(event)">
-      <input type="text" id="variantInput" placeholder="Variant Code (e.g. 51D6C5NSL1AAP1)" required autocomplete="off" />
-      <input type="text" id="lotInput" placeholder="Lot No (optional)" autocomplete="off" />
-      <input type="text" id="catInput" placeholder="Category (e.g. N)" autocomplete="off" />
-      <button type="submit" class="btn btn-primary">+ Add</button>
-    </form>
-  </div>
-
-  <!-- Search & Table -->
-  <div class="panel">
-    <div class="toolbar">
-      <div class="toolbar-left">
-        <input type="text" id="searchInput" placeholder="Search Variant Code, Lot No, or Category..." oninput="renderTable()" />
-        <select id="categoryFilter" onchange="renderTable()" style="max-width: 160px;">
-          <option value="">All Categories</option>
-        </select>
-      </div>
-      <div class="count-badge" id="rowCount">0 items</div>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 60px;">S.NO</th>
-            <th>VARIANT CODE</th>
-            <th>LOT NO</th>
-            <th>CATEGORY</th>
-            <th>DESIGN</th>
-            <th style="width: 50px;"></th>
-          </tr>
-        </thead>
-        <tbody id="catalogBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- Image Zoom Modal -->
-<div class="modal" id="imgModal" onclick="closeModal()">
-  <div class="modal-content" onclick="event.stopPropagation()">
-    <img id="modalImg" src="" alt="Design" />
-    <div class="modal-caption" id="modalCaption"></div>
-    <button class="btn btn-primary" style="margin-top:12px;" onclick="closeModal()">Close</button>
-  </div>
-</div>
-
-<script>
-  const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
-  const STORAGE_KEY = "design_easy_locater_data_v1";
-
-  // Default sample rows from your Excel file
-  const DEFAULT_DATA = [
-    { variant: "51D6C5NSL1AAP1", lot: "2EA000023", category: "N" },
-    { variant: "50D6C5NSP1AAP1", lot: "2EA000025", category: "N" },
-    { variant: "50D6C5NSK1AAP1", lot: "2EA000038", category: "N" }
-  ];
-
-  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || DEFAULT_DATA;
-
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }
-
-  // Matches Excel MID(variant, 3, 7)
-  function getImageUrl(variantCode) {
-    const clean = String(variantCode || "").trim().toUpperCase();
-    if (clean.length < 9) return "";
-    const code7 = clean.substring(2, 9);
-    return `${IMAGE_BASE}${encodeURIComponent(code7)}.jpg`;
-  }
-
-  function addEntry(e) {
-    e.preventDefault();
-    const vInput = document.getElementById("variantInput");
-    const lInput = document.getElementById("lotInput");
-    const cInput = document.getElementById("catInput");
-
-    const variant = vInput.value.trim().toUpperCase();
-    if (!variant) return;
-
-    items.push({
-      variant,
-      lot: lInput.value.trim().toUpperCase(),
-      category: cInput.value.trim().toUpperCase()
-    });
-
-    save();
-    updateCategoryDropdown();
-    renderTable();
-
-    vInput.value = "";
-    lInput.value = "";
-    vInput.focus();
-  }
-
-  function deleteRow(index) {
-    items.splice(index, 1);
-    save();
-    updateCategoryDropdown();
-    renderTable();
-  }
-
-  function clearAll() {
-    if (!confirm("Clear all items from the catalogue?")) return;
-    items = [];
-    save();
-    updateCategoryDropdown();
-    renderTable();
-  }
-
-  function updateCategoryDropdown() {
-    const select = document.getElementById("categoryFilter");
-    const current = select.value;
-    const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
-    select.innerHTML = `<option value="">All Categories</option>` +
-      cats.map(c => `<option value="${c}">${c}</option>`).join("");
-    if (cats.includes(current)) select.value = current;
-  }
-
-  function renderTable() {
-    const q = document.getElementById("searchInput").value.trim().toUpperCase();
-    const cat = document.getElementById("categoryFilter").value;
-    const tbody = document.getElementById("catalogBody");
-
-    const filtered = items
-      .map((item, idx) => ({ ...item, _idx: idx }))
-      .filter(item => {
-        const matchCat = !cat || item.category === cat;
-        const matchQ = !q ||
-          item.variant.toUpperCase().includes(q) ||
-          item.lot.toUpperCase().includes(q) ||
-          item.category.toUpperCase().includes(q);
-        return matchCat && matchQ;
-      });
-
-    document.getElementById("rowCount").textContent = `${filtered.length} item${filtered.length === 1 ? "" : "s"}`;
-
-    if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#6b7280;padding:28px;">No matching items found.</td></tr>`;
+function exportExcel() {
+    if (items.length === 0) {
+      alert("No items to export.");
       return;
     }
 
-    tbody.innerHTML = filtered.map((item, i) => {
+    const rowsHtml = items.map((item, idx) => {
       const imgUrl = getImageUrl(item.variant);
+      const imgCell = imgUrl
+        ? `<img src="${imgUrl}" width="100" height="100" />`
+        : "No Photo Available";
+
       return `
-        <tr>
-          <td><strong>${i + 1}</strong></td>
-          <td><strong>${escapeHtml(item.variant)}</strong></td>
-          <td>${escapeHtml(item.lot)}</td>
-          <td>${escapeHtml(item.category)}</td>
-          <td>
-            <div class="img-box" onclick="openModal('${imgUrl}', '${escapeHtml(item.variant)}')">
-              ${imgUrl
-                ? `<img src="${imgUrl}" alt="${escapeHtml(item.variant)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'no-img\\'>No Photo Available</span>'">`
-                : `<span class="no-img">No Photo Available</span>`}
-            </div>
-          </td>
-          <td>
-            <button class="del-btn" title="Remove" onclick="deleteRow(${item._idx})">&times;</button>
-          </td>
+        <tr style="height:85pt;">
+          <td style="text-align:center;vertical-align:middle;">${idx + 1}</td>
+          <td style="mso-number-format:'\\@';vertical-align:middle;">${escapeHtml(item.variant)}</td>
+          <td style="mso-number-format:'\\@';vertical-align:middle;">${escapeHtml(item.lot)}</td>
+          <td style="text-align:center;vertical-align:middle;">${escapeHtml(item.category)}</td>
+          <td style="text-align:center;vertical-align:middle;width:110pt;">${imgCell}</td>
         </tr>
       `;
     }).join("");
+
+    const excelHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="UTF-8" />
+        <style>
+          table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+          th, td { border: 1px solid #cccccc; padding: 6px; }
+          th { background-color: #832729; color: #ffffff; font-weight: bold; }
+        </style>
+      </head>
+      <body>
+        <table>
+          <thead>
+            <tr>
+              <th>S.NO</th>
+              <th>VARIANT CODE</th>
+              <th>LOT NO</th>
+              <th>CATEGORY</th>
+              <th>DESIGN</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob([excelHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Design_Easy_Locater.xls";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
-
-  function escapeHtml(str) {
-    return String(str || "").replace(/[&<>"']/g, m => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[m]));
-  }
-
-  function openModal(url, caption) {
-    if (!url) return;
-    document.getElementById("modalImg").src = url;
-    document.getElementById("modalCaption").textContent = caption;
-    document.getElementById("imgModal").classList.add("open");
-  }
-
-  function closeModal() {
-    document.getElementById("imgModal").classList.remove("open");
-  }
-
-  // Excel upload handler (.xlsx / .xlsm / .csv)
-  document.getElementById("excelInput").addEventListener("change", function (e) {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = function (evt) {
-      const data = new Uint8Array(evt.target.result);
-      const wb = XLSX.read(data, { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-
-      // Auto-detect the header row containing "VARIENT CODE" or "VARIANT CODE"
-      let headerIdx = rows.findIndex(r =>
-        r.some(cell => /vari[ae]nt\s*code/i.test(String(cell)))
-      );
-      if (headerIdx === -1) headerIdx = 0;
-
-      const headers = rows[headerIdx].map(h => String(h).trim().toUpperCase());
-      const vCol = headers.findIndex(h => /VARI[AE]NT/.test(h));
-      const lCol = headers.findIndex(h => /LOT/.test(h));
-      const cCol = headers.findIndex(h => /CAT/.test(h));
-
-      const imported = [];
-      for (let i = headerIdx + 1; i < rows.length; i++) {
-        const r = rows[i];
-        const variant = String(r[vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
-        if (!variant) continue;
-        imported.push({
-          variant,
-          lot: String(r[lCol >= 0 ? lCol : 2] || "").trim().toUpperCase(),
-          category: String(r[cCol >= 0 ? cCol : 3] || "").trim().toUpperCase()
-        });
-      }
-
-      if (imported.length === 0) {
-        alert("No variant codes found in the uploaded file.");
-        return;
-      }
-
-      items = imported;
-      save();
-      updateCategoryDropdown();
-      renderTable();
-      alert(`Loaded ${imported.length} items from ${file.name}`);
-      e.target.value = "";
-    };
-    reader.readAsArrayBuffer(file);
-  });
-
-  function exportExcel() {
-    const rows = items.map((item, idx) => ({
-      "S.NO": idx + 1,
-      "VARIANT CODE": item.variant,
-      "LOT NO": item.lot,
-      "CATEGORY": item.category
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Catalog");
-    XLSX.writeFile(wb, "Design_Easy_Locater.xlsx");
-  }
-
-  updateCategoryDropdown();
-  renderTable();
-</script>
-</body>
-</html>
