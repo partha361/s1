@@ -54,9 +54,9 @@
 <div class="container">
   <div class="panel no-print">
     <form class="form-grid" onsubmit="addEntry(event)">
-      <input type="text" id="variantInput" placeholder="Variant Code (e.g. 51D6C5NSL1AAP1)" required autocomplete="off" />
+      <input type="text" id="variantInput" placeholder="Variant Code (e.g. 51D6C5NSL1AAP1)" oninput="autoFillCategory()" required autocomplete="off" />
       <input type="text" id="lotInput" placeholder="Lot No (optional)" autocomplete="off" />
-      <input type="text" id="catInput" placeholder="Category (e.g. N)" autocomplete="off" />
+      <input type="text" id="catInput" placeholder="Category (auto 7th letter)" autocomplete="off" />
       <button type="submit" class="btn btn-primary">+ Add</button>
     </form>
   </div>
@@ -100,15 +100,23 @@
 
   const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
+  const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
   const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+
+  function autoFillCategory() {
+    const v = document.getElementById("variantInput").value;
+    document.getElementById("catInput").value = getAutoCat(v);
+  }
 
   function addEntry(e) {
     e.preventDefault();
     const v = document.getElementById("variantInput"), l = document.getElementById("lotInput"), c = document.getElementById("catInput");
-    if (!v.value.trim()) return;
-    items.push({ variant: v.value.trim().toUpperCase(), lot: l.value.trim().toUpperCase(), category: c.value.trim().toUpperCase() });
+    const variant = v.value.trim().toUpperCase();
+    if (!variant) return;
+    const category = c.value.trim().toUpperCase() || getAutoCat(variant);
+    items.push({ variant, lot: l.value.trim().toUpperCase(), category });
     save(); updateCats(); renderTable();
-    v.value = ""; l.value = ""; v.focus();
+    v.value = ""; l.value = ""; c.value = ""; v.focus();
   }
 
   function deleteRow(i) { items.splice(i, 1); save(); updateCats(); renderTable(); }
@@ -160,7 +168,9 @@
       const imported = [];
       for (let i = hIdx + 1; i < rows.length; i++) {
         const variant = String(rows[i][vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
-        if (variant) imported.push({ variant, lot: String(rows[i][lCol >= 0 ? lCol : 2] || "").trim().toUpperCase(), category: String(rows[i][cCol >= 0 ? cCol : 3] || "").trim().toUpperCase() });
+        if (!variant) continue;
+        const rawCat = String(rows[i][cCol >= 0 ? cCol : 3] || "").trim().toUpperCase();
+        imported.push({ variant, lot: String(rows[i][lCol >= 0 ? lCol : 2] || "").trim().toUpperCase(), category: rawCat || getAutoCat(variant) });
       }
       if (!imported.length) return alert("No variant codes found.");
       items = imported; save(); updateCats(); renderTable(); e.target.value = "";
