@@ -17,27 +17,29 @@
     .user-org { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.3px; color: #fde68a; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn { border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-light { background: #fff; color: #832729; }
     .btn-primary { background: #832729; color: #fff; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
-    .container { max-width: 1150px; margin: 18px auto; padding: 0 14px 40px; }
+    .container { max-width: 1200px; margin: 18px auto; padding: 0 14px 40px; }
     .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
     .quote-banner { background: #141414; color: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; text-align: left; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     .quote-title { color: #ef4444; font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.92rem; line-height: 1.5; color: #f9fafb; font-weight: 600; }
-    .form-grid { display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 8px; }
-    input[type="text"], input[type="password"], select { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.92rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 2fr 1.4fr 1.2fr auto; gap: 8px; }
+    input[type="text"], input[type="password"], select { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.9rem; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .toolbar-left { display: flex; gap: 8px; flex: 1; min-width: 220px; }
+    .toolbar-left { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; min-width: 240px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 9px 10px; text-align: left; vertical-align: middle; }
-    th { background: #faf5f5; color: #832729; font-size: 0.82rem; }
-    .img-box { width: 105px; height: 105px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; vertical-align: middle; font-size: 0.88rem; }
+    th { background: #faf5f5; color: #832729; font-size: 0.8rem; white-space: nowrap; }
+    .img-box { width: 96px; height: 96px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
     .img-box img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-    .no-img { font-size: 0.72rem; color: #6b7280; text-align: center; padding: 4px; }
+    .no-img { font-size: 0.7rem; color: #6b7280; text-align: center; padding: 4px; }
     .del-btn { background: none; border: none; color: #9ca3af; font-size: 1.2rem; cursor: pointer; }
     .del-btn:hover { color: #dc2626; }
+    .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 12px; max-width: 500px; width: 100%; padding: 16px; text-align: center; }
@@ -46,8 +48,8 @@
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .toast.show { opacity: 1; }
-    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .img-box { width: 82px; height: 82px; } header h1 { font-size: 1.05rem; } .user-name { font-size: 0.82rem; } }
-    @media print { .actions, .no-print, .del-btn, th:last-child, td:last-child, .lock-overlay, .toast { display: none !important; } header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; } .user-tag { border-color: #832729; } .user-name, .user-org { color: #832729; } th, td { border: 1px solid #ccc; } }
+    @media (max-width: 760px) { .form-grid { grid-template-columns: 1fr; } .img-box { width: 80px; height: 80px; } header h1 { font-size: 1.05rem; } .user-name { font-size: 0.82rem; } }
+    @media print { .actions, .no-print, .del-btn, .pager, th:last-child, td:last-child, .lock-overlay, .toast { display: none !important; } header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; } .user-tag { border-color: #832729; } .user-name, .user-org { color: #832729; } th, td { border: 1px solid #ccc; } }
   </style>
 </head>
 <body>
@@ -80,8 +82,8 @@
     </div>
   </div>
   <div class="actions">
-    <label class="btn btn-light" for="excelInput">Upload Excel</label>
-    <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" />
+    <label class="btn btn-light" for="excelInput" id="uploadLabel">Upload Excel (.xlsb / .xlsx)</label>
+    <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.xlsb,.csv" style="display:none" />
     <button class="btn btn-light" onclick="exportExcel()">Export Excel</button>
     <button class="btn btn-light" onclick="window.print()">Print / PDF</button>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
@@ -97,9 +99,10 @@
 
   <div class="panel no-print">
     <form class="form-grid" onsubmit="addEntry(event)">
-      <input type="text" id="variantInput" placeholder="Variant Code (e.g. 51D6C5NSL1AAP1)" oninput="autoFillCategory()" required autocomplete="off" />
+      <input type="text" id="slInput" placeholder="Store (e.g. NGL)" autocomplete="off" />
+      <input type="text" id="variantInput" placeholder="SKU / Variant Code (e.g. 51F6M1PCQAAA00)" oninput="autoFillCategory()" required autocomplete="off" />
       <input type="text" id="lotInput" placeholder="Lot No (optional)" autocomplete="off" />
-      <input type="text" id="catInput" placeholder="Category (auto 7th letter)" autocomplete="off" />
+      <input type="text" id="catInput" placeholder="Category (auto 7th)" autocomplete="off" />
       <button type="submit" class="btn btn-primary">+ Add</button>
     </form>
   </div>
@@ -107,8 +110,9 @@
   <div class="panel">
     <div class="toolbar no-print">
       <div class="toolbar-left">
-        <input type="text" id="searchInput" placeholder="Search Variant Code, Lot No, or Category..." oninput="renderTable()" />
-        <select id="categoryFilter" onchange="renderTable()" style="max-width:160px;"><option value="">All Categories</option></select>
+        <input type="text" id="searchInput" placeholder="Search SKU, Lot No, Store, or Category..." oninput="resetAndRender()" style="min-width:220px;flex:2;" />
+        <select id="storeFilter" onchange="resetAndRender()" style="max-width:150px;"><option value="">All Stores (SL)</option></select>
+        <select id="categoryFilter" onchange="resetAndRender()" style="max-width:170px;"><option value="">All Categories</option></select>
       </div>
       <div id="rowCount" style="font-size:0.85rem;color:#6b7280;font-weight:600;">0 items</div>
     </div>
@@ -116,10 +120,18 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>S.NO</th><th>VARIANT CODE</th><th>LOT NO</th><th>CATEGORY</th><th>DESIGN</th><th></th></tr>
+          <tr><th>S.NO</th><th>SL</th><th>SKU / VARIANT CODE</th><th>LOT NO</th><th>CATEGORY</th><th>WT / KT</th><th>QTY</th><th>DESIGN</th><th></th></tr>
         </thead>
         <tbody id="catalogBody"></tbody>
       </table>
+    </div>
+
+    <div class="pager no-print">
+      <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
+        <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
+      </div>
     </div>
   </div>
 </div>
@@ -135,7 +147,16 @@
 <script>
   const ACCESS_PASSWORD = "15061996";
   const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
-  const STORAGE_KEY = "design_easy_locater_data_v1";
+  const DB_NAME = "pef_catalog_db";
+  const PAGE_SIZE = 50;
+
+  let items = [
+    { sl: "NGL", variant: "51F6M1PCQAAA00", lot: "2JA000294", category: "Pendant", wt: "0.996", kt: "22", qty: "1" },
+    { sl: "TVM", variant: "51F5M2PBUAAA00", lot: "2JA000061", category: "Pendant", wt: "0.996", kt: "22", qty: "1" },
+    { sl: "NGL", variant: "55K5H4SBYAGA00", lot: "2JA000026", category: "Stud Ear ring", wt: "1.016", kt: "14", qty: "1" }
+  ];
+  let filteredCache = [];
+  let currentPage = 1;
 
   let toastTimer;
   function showToast(msg) {
@@ -143,31 +164,45 @@
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
   }
 
-  document.addEventListener("keydown", function(e) {
+  document.addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) {
-      e.preventDefault();
-      showToast("Saving or viewing source is restricted.");
-    }
-    if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) {
-      e.preventDefault();
-      showToast("Developer tools are restricted.");
-    }
+    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) { e.preventDefault(); showToast("Saving or viewing source is restricted."); }
+    if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) { e.preventDefault(); showToast("Developer tools are restricted."); }
   });
+  document.addEventListener("contextmenu", e => { e.preventDefault(); showToast("Right-click is restricted."); });
 
-  document.addEventListener("contextmenu", function(e) {
-    e.preventDefault();
-    showToast("Right-click is restricted.");
-  });
-
-  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [
-    { variant: "51D6C5NSL1AAP1", lot: "2EA000023", category: "N" },
-    { variant: "50D6C5NSP1AAP1", lot: "2EA000025", category: "N" },
-    { variant: "50D6C5NSK1AAP1", lot: "2EA000038", category: "N" }
-  ];
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("kv");
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function saveItems() {
+    try {
+      const db = await openDB();
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(items, "items");
+    } catch (e) {}
+  }
+  async function loadItems() {
+    try {
+      const db = await openDB();
+      const tx = db.transaction("kv", "readonly");
+      const req = tx.objectStore("kv").get("items");
+      req.onsuccess = () => {
+        if (Array.isArray(req.result) && req.result.length) {
+          items = req.result;
+          updateFilters();
+          resetAndRender();
+        }
+      };
+    } catch (e) {}
+  }
 
   function unlockApp(e) {
     e.preventDefault();
@@ -181,16 +216,14 @@
       inp.select();
     }
   }
-
   function lockApp() {
     document.getElementById("lockScreen").style.display = "flex";
     document.getElementById("passInput").focus();
   }
 
-  const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
   const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
-  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 
   function autoFillCategory() {
     document.getElementById("catInput").value = getAutoCat(document.getElementById("variantInput").value);
@@ -198,22 +231,39 @@
 
   function addEntry(e) {
     e.preventDefault();
-    const v = document.getElementById("variantInput"), l = document.getElementById("lotInput"), c = document.getElementById("catInput");
+    const s = document.getElementById("slInput"), v = document.getElementById("variantInput"), l = document.getElementById("lotInput"), c = document.getElementById("catInput");
     const variant = v.value.trim().toUpperCase();
     if (!variant) return;
-    items.push({ variant, lot: l.value.trim().toUpperCase(), category: c.value.trim().toUpperCase() || getAutoCat(variant) });
-    save(); updateCats(); renderTable();
+    items.unshift({
+      sl: s.value.trim().toUpperCase(),
+      variant,
+      lot: l.value.trim().toUpperCase(),
+      category: c.value.trim() || getAutoCat(variant),
+      wt: "", kt: "", qty: "1"
+    });
+    saveItems(); updateFilters(); resetAndRender();
     v.value = ""; l.value = ""; c.value = ""; v.focus();
   }
 
-  function deleteRow(i) { items.splice(i, 1); save(); updateCats(); renderTable(); }
-  function clearAll() { if (confirm("Clear all items?")) { items = []; save(); updateCats(); renderTable(); } }
+  function deleteRow(idx) {
+    items.splice(idx, 1);
+    saveItems(); updateFilters(); renderTable();
+  }
+  function clearAll() {
+    if (!confirm("Clear all items?")) return;
+    items = []; saveItems(); updateFilters(); resetAndRender();
+  }
 
-  function updateCats() {
-    const sel = document.getElementById("categoryFilter"), cur = sel.value;
+  function updateFilters() {
+    const sSel = document.getElementById("storeFilter"), curS = sSel.value;
+    const stores = [...new Set(items.map(i => i.sl).filter(Boolean))].sort();
+    sSel.innerHTML = `<option value="">All Stores (${stores.length})</option>` + stores.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if (stores.includes(curS)) sSel.value = curS;
+
+    const cSel = document.getElementById("categoryFilter"), curC = cSel.value;
     const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
-    sel.innerHTML = `<option value="">All Categories</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-    if (cats.includes(cur)) sel.value = cur;
+    cSel.innerHTML = `<option value="">All Categories (${cats.length})</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    if (cats.includes(curC)) cSel.value = curC;
   }
 
   function openModal(url, cap) {
@@ -223,62 +273,138 @@
     document.getElementById("imgModal").classList.add("open");
   }
 
+  function resetAndRender() { currentPage = 1; renderTable(); }
+  function changePage(delta) {
+    const maxPage = Math.max(1, Math.ceil(filteredCache.length / PAGE_SIZE));
+    currentPage = Math.min(maxPage, Math.max(1, currentPage + delta));
+    renderTable();
+  }
+
   function renderTable() {
     const q = document.getElementById("searchInput").value.trim().toUpperCase();
+    const st = document.getElementById("storeFilter").value;
     const cat = document.getElementById("categoryFilter").value;
-    const filtered = items.map((it, idx) => ({ ...it, _idx: idx })).filter(it =>
-      (!cat || it.category === cat) && (!q || it.variant.includes(q) || it.lot.includes(q) || it.category.includes(q))
-    );
-    document.getElementById("rowCount").textContent = `${filtered.length} item${filtered.length === 1 ? "" : "s"}`;
+
+    filteredCache = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (st && it.sl !== st) continue;
+      if (cat && it.category !== cat) continue;
+      if (q && !(
+        it.variant.includes(q) ||
+        it.lot.includes(q) ||
+        (it.sl && it.sl.includes(q)) ||
+        (it.category && it.category.toUpperCase().includes(q))
+      )) continue;
+      filteredCache.push(i);
+    }
+
+    const total = filteredCache.length;
+    document.getElementById("rowCount").textContent = `${total.toLocaleString()} item${total === 1 ? "" : "s"}`;
+
+    const maxPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (currentPage > maxPage) currentPage = maxPage;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const slice = filteredCache.slice(start, start + PAGE_SIZE);
+
+    document.getElementById("pageInfo").textContent = total ? `Showing ${start + 1}–${start + slice.length} of ${total.toLocaleString()} (Page ${currentPage}/${maxPage})` : "Page 0 of 0";
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= maxPage;
+
     const tbody = document.getElementById("catalogBody");
-    if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#6b7280;padding:24px;">No items found.</td></tr>`; return; }
-    tbody.innerHTML = filtered.map((it, i) => {
+    if (!slice.length) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#6b7280;padding:24px;">No matching items found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = slice.map((origIdx, idx) => {
+      const it = items[origIdx];
       const url = getImageUrl(it.variant);
+      const wtKt = [it.wt ? `${it.wt}g` : "", it.kt ? `${it.kt}KT` : ""].filter(Boolean).join(" / ");
       return `<tr>
-        <td><b>${i + 1}</b></td><td><b>${esc(it.variant)}</b></td><td>${esc(it.lot)}</td><td>${esc(it.category)}</td>
-        <td><div class="img-box" onclick="openModal('${url}','${esc(it.variant)}')">${url ? `<img src="${url}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'no-img\\'>No Photo</span>'">` : `<span class="no-img">No Photo</span>`}</div></td>
-        <td><button class="del-btn" onclick="deleteRow(${it._idx})">&times;</button></td>
+        <td><b>${start + idx + 1}</b></td>
+        <td><b>${esc(it.sl)}</b></td>
+        <td><b>${esc(it.variant)}</b></td>
+        <td>${esc(it.lot)}</td>
+        <td>${esc(it.category)}</td>
+        <td>${esc(wtKt)}</td>
+        <td>${esc(it.qty)}</td>
+        <td><div class="img-box" onclick="openModal('${url}','${esc(it.variant)} (${esc(it.sl)})')">${url ? `<img src="${url}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'no-img\\'>No Photo</span>'">` : `<span class="no-img">No Photo</span>`}</div></td>
+        <td><button class="del-btn" onclick="deleteRow(${origIdx})">&times;</button></td>
       </tr>`;
     }).join("");
   }
 
   document.getElementById("excelInput").addEventListener("change", e => {
     const file = e.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = evt => {
-      const wb = XLSX.read(new Uint8Array(evt.target.result), { type: "array" });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
-      let hIdx = rows.findIndex(r => r.some(c => /vari[ae]nt\s*code/i.test(String(c))));
-      if (hIdx < 0) hIdx = 0;
-      const h = rows[hIdx].map(x => String(x).trim().toUpperCase());
-      const vCol = h.findIndex(x => /VARI[AE]NT/.test(x)), lCol = h.findIndex(x => /LOT/.test(x)), cCol = h.findIndex(x => /CAT/.test(x));
-      const imported = [];
-      for (let i = hIdx + 1; i < rows.length; i++) {
-        const variant = String(rows[i][vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
-        if (!variant) continue;
-        const rawCat = String(rows[i][cCol >= 0 ? cCol : 3] || "").trim().toUpperCase();
-        imported.push({ variant, lot: String(rows[i][lCol >= 0 ? lCol : 2] || "").trim().toUpperCase(), category: rawCat || getAutoCat(variant) });
-      }
-      if (!imported.length) return alert("No variant codes found.");
-      items = imported; save(); updateCats(); renderTable(); e.target.value = "";
-    };
-    reader.readAsArrayBuffer(file);
+    const lbl = document.getElementById("uploadLabel");
+    lbl.textContent = "Loading file...";
+    setTimeout(() => {
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const wb = XLSX.read(new Uint8Array(evt.target.result), { type: "array" });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+          let hIdx = rows.findIndex(r => r.some(c => /^(sku|vari[ae]nt\s*code)$/i.test(String(c).trim())));
+          if (hIdx < 0) hIdx = 0;
+          const h = rows[hIdx].map(x => String(x).trim().toUpperCase());
+
+          const slCol = h.findIndex(x => x === "SL" || /STORE/.test(x));
+          const vCol = h.findIndex(x => x === "SKU" || /VARI[AE]NT/.test(x));
+          const lCol = h.findIndex(x => /LOT/.test(x));
+          const cCol = h.findIndex(x => x === "CAT" || x === "CATEGORY");
+          const wtCol = h.findIndex(x => x === "WT" || /WEIGHT/.test(x));
+          const ktCol = h.findIndex(x => x === "KT");
+          const qtyCol = h.findIndex(x => x === "QTY");
+
+          const imported = [];
+          for (let i = hIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const variant = String(r[vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
+            if (!variant) continue;
+            const rawCat = cCol >= 0 ? String(r[cCol] || "").trim() : "";
+            imported.push({
+              sl: slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "",
+              variant,
+              lot: lCol >= 0 ? String(r[lCol] || "").trim().toUpperCase() : "",
+              category: rawCat || getAutoCat(variant),
+              wt: wtCol >= 0 && r[wtCol] !== "" ? String(r[wtCol]).trim() : "",
+              kt: ktCol >= 0 && r[ktCol] !== "" ? String(r[ktCol]).trim() : "",
+              qty: qtyCol >= 0 && r[qtyCol] !== "" ? String(r[qtyCol]).trim() : ""
+            });
+          }
+          if (!imported.length) { lbl.textContent = "Upload Excel (.xlsb / .xlsx)"; return alert("No SKU / Variant codes found."); }
+          items = imported;
+          saveItems(); updateFilters(); resetAndRender();
+          showToast(`Loaded ${imported.length.toLocaleString()} items from ${file.name}`);
+        } catch (err) {
+          alert("Error reading file: " + err.message);
+        } finally {
+          lbl.textContent = "Upload Excel (.xlsb / .xlsx)";
+          e.target.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }, 50);
   });
 
   function exportExcel() {
-    if (!items.length) return alert("No items to export.");
-    const rows = items.map((it, i) => {
+    if (!filteredCache.length) return alert("No items to export.");
+    const exportList = filteredCache.slice(0, 1000);
+    if (filteredCache.length > 1000 && !confirm(`Exporting top 1,000 of ${filteredCache.length.toLocaleString()} filtered items so Excel opens fast. Continue?`)) return;
+    const rows = exportList.map((origIdx, i) => {
+      const it = items[origIdx];
       const u = getImageUrl(it.variant);
-      return `<tr style="height:85pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.variant)}</td><td style="mso-number-format:'\\@';">${esc(it.lot)}</td><td style="text-align:center;">${esc(it.category)}</td><td style="text-align:center;width:110pt;">${u ? `<img src="${u}" width="100" height="100" />` : "No Photo"}</td></tr>`;
+      return `<tr style="height:85pt;"><td style="text-align:center;">${i + 1}</td><td style="text-align:center;">${esc(it.sl)}</td><td style="mso-number-format:'\\@';">${esc(it.variant)}</td><td style="mso-number-format:'\\@';">${esc(it.lot)}</td><td style="text-align:center;">${esc(it.category)}</td><td style="text-align:center;">${esc(it.wt)}</td><td style="text-align:center;">${esc(it.kt)}</td><td style="text-align:center;">${esc(it.qty)}</td><td style="text-align:center;width:110pt;">${u ? `<img src="${u}" width="100" height="100" />` : "No Photo"}</td></tr>`;
     }).join("");
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>LOT NO</th><th>CATEGORY</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>SL</th><th>SKU</th><th>LOT NO</th><th>CATEGORY</th><th>WT</th><th>KT</th><th>QTY</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
     a.download = "Product_Easy_Finder.xls";
     a.click();
   }
 
-  updateCats(); renderTable();
+  updateFilters(); resetAndRender(); loadItems();
 </script>
 </body>
 </html>
