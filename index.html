@@ -23,13 +23,13 @@
     .btn-gold { background: #fef3c7; color: #92400e; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
 
-    .container { max-width: 1380px; margin: 16px auto; padding: 0 14px 40px; }
+    .container { max-width: 1440px; margin: 16px auto; padding: 0 14px 40px; }
     .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
     .quote-banner { background: #141414; color: #fff; border-radius: 12px; padding: 11px 16px; margin-bottom: 14px; text-align: left; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
-    .filter-grid { display: grid; grid-template-columns: 1.6fr 1.15fr 1.15fr 0.95fr 1.1fr 1.1fr 0.72fr 0.72fr auto; gap: 8px; align-items: center; }
+    .filter-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 0.85fr 0.9fr 1fr 1fr 0.68fr 0.68fr auto; gap: 8px; align-items: center; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
     /* Custom Multi-Select Dropdown */
@@ -93,6 +93,7 @@
     .tag { background: #f3f4f6; color: #374151; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
     .tag-cat { background: #fdf2f2; color: #832729; border: 1px solid #f5d0d0; }
     .tag-kt { background: #ede9fe; color: #5b21b6; font-weight: 700; }
+    .tag-sz { background: #e0f2fe; color: #0369a1; font-weight: 700; }
     .tag-wt { background: #fef3c7; color: #92400e; font-weight: 700; }
 
     .store-box {
@@ -109,7 +110,7 @@
     .modal-box { background: #fff; border-radius: 14px; max-width: 880px; width: 100%; padding: 18px; text-align: center; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
     .modal-box img { width: 100%; max-height: 44vh; object-fit: contain; pointer-events: none; border-radius: 8px; background: #fafafa; border: 1px solid #f3f4f6; }
     .detail-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 8px; margin-top: 12px; text-align: left;
     }
     .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; }
@@ -147,7 +148,7 @@
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .toast.show { opacity: 1; }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1180px) {
       .filter-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 1024px) {
@@ -160,13 +161,6 @@
       .img-box { height: 160px; }
       header h1 { font-size: 1.02rem; }
       .user-name { font-size: 0.8rem; }
-    }
-    @media print {
-      .actions, .no-print, .pager, .lock-overlay, .toast, .card-chk-wrap input { display: none !important; }
-      header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; }
-      .user-tag { border-color: #832729; }
-      .user-name, .user-org { color: #832729; }
-      .catalog-grid { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
 </head>
@@ -203,9 +197,8 @@
     <label class="btn btn-light" for="excelInput" id="uploadLabel">Upload Excel (.xlsb / .xlsx)</label>
     <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.xlsb,.csv" style="display:none" />
     <button class="btn btn-light" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;">Save Repo Data</button>
-    <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Selected (0)</button>
-    <button class="btn btn-light" onclick="exportExcel(false)">Export Excel</button>
-    <button class="btn btn-light" onclick="window.print()">Print / PDF</button>
+    <button class="btn btn-gold" id="exportSelBtn" onclick="downloadSelectedImages()" style="display:none;">Download Selected Images (0)</button>
+    <button class="btn btn-light" onclick="downloadSelectedImages()">Download Images</button>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" onclick="clearAll()">Clear</button>
   </div>
@@ -219,8 +212,8 @@
 
   <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
-    <div class="filter-grid no-print" style="margin-bottom:12px;">
-      <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Karat, Product, Store..." oninput="resetAndRender()" />
+    <div class="filter-grid" style="margin-bottom:12px;">
+      <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Karat, Size, Product, Store..." oninput="resetAndRender()" />
 
       <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
@@ -261,6 +254,19 @@
         </div>
       </div>
 
+      <!-- Multi-Select Size -->
+      <div class="ms-wrap" id="ms-size">
+        <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-size">
+          <input type="text" class="ms-search" placeholder="Filter size..." oninput="filterMenuList('size', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('size', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('size', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-size"></div>
+        </div>
+      </div>
+
       <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
@@ -295,8 +301,8 @@
       <div class="status-left">
         <div class="stat-pill blue" id="totalProdCount">Total Products: 0 pcs</div>
         <div class="stat-pill" id="uniqueCount">Unique Variants: 0</div>
-        <button type="button" class="btn btn-light no-print" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;" onclick="toggleSelectPage()">Select Page</button>
-        <button type="button" class="btn btn-light no-print" id="clearSelBtn" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;display:none;" onclick="clearSelection()">Clear Selected</button>
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;" onclick="toggleSelectPage()">Select Page</button>
+        <button type="button" class="btn btn-light" id="clearSelBtn" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;display:none;" onclick="clearSelection()">Clear Selected</button>
       </div>
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
@@ -304,8 +310,8 @@
     <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
-    <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Click any image to view Variant Code, Karat, Lot Number &amp; all different Weights</div>
+    <div class="pager">
+      <div style="font-size:0.82rem;color:#6b7280;">Select items to download only their images • Click any image for details</div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
@@ -356,11 +362,11 @@
 <script>
   const ACCESS_PASSWORD = "15061996";
   const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
-  const DB_NAME = "pef_unique_catalog_v6";
-  const STORE_KEY = "unique_items_v6";
+  const DB_NAME = "pef_unique_catalog_v7";
+  const STORE_KEY = "unique_items_v7";
   const PAGE_SIZE = 48;
 
-  const FILTER_TYPES = ["product", "category", "karat", "store", "weight"];
+  const FILTER_TYPES = ["product", "category", "karat", "size", "store", "weight"];
 
   const WEIGHT_RANGES = [
     { id: "0-2", label: "Under 2g", min: 0, max: 2 },
@@ -376,6 +382,7 @@
     product: new Set(),
     category: new Set(),
     karat: new Set(),
+    size: new Set(),
     store: new Set(),
     weight: new Set()
   };
@@ -383,6 +390,7 @@
     product: [],
     category: [],
     karat: [],
+    size: [],
     store: [],
     weight: WEIGHT_RANGES.map(w => w.id)
   };
@@ -404,6 +412,12 @@
 
   document.addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === "p") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      downloadSelectedImages();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) { e.preventDefault(); showToast("Saving or viewing source is restricted."); }
     if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) { e.preventDefault(); showToast("Developer tools are restricted."); }
     if (document.getElementById("imgModal").classList.contains("open") && document.activeElement?.id !== "lotSearchInput") {
@@ -411,7 +425,12 @@
       if (e.key === "ArrowLeft") stepModal(-1);
       if (e.key === "Escape") closeModal();
     }
+  }, true);
+
+  window.addEventListener("beforeprint", e => {
+    e.preventDefault();
   });
+
   document.addEventListener("contextmenu", e => { e.preventDefault(); showToast("Right-click is restricted."); });
 
   document.addEventListener("click", e => {
@@ -433,9 +452,18 @@
     return /^\d+(\.\d+)?$/.test(s) ? `${s}K` : s;
   }
 
+  function formatSize(rawSz) {
+    return String(rawSz ?? "").replace(/\.0$/, "").trim().toUpperCase();
+  }
+
   function normalizeItem(raw) {
-    const details = Array.isArray(raw.d) ? raw.d : [];
+    const details = Array.isArray(raw.d) ? raw.d.map(r => [...r]) : [];
     const storesObj = raw.s ? { ...raw.s } : {};
+    const sizeSet = new Set();
+    if (Array.isArray(raw.szList)) raw.szList.forEach(s => { const fs = formatSize(s); if (fs) sizeSet.add(fs); });
+    const directSz = formatSize(raw.sz || raw.size || "");
+    if (directSz) sizeSet.add(directSz);
+
     let minW = raw.minW !== undefined && raw.minW !== null ? Number(raw.minW) : null;
     let maxW = raw.maxW !== undefined && raw.maxW !== null ? Number(raw.maxW) : null;
     let firstW = raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : null;
@@ -449,6 +477,8 @@
         const st = String(row[0] || "").trim().toUpperCase();
         const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
         const qty = row[3] !== undefined && row[3] !== null ? Math.max(1, Number(row[3])) : 1;
+        const sz = formatSize(row[4] || "");
+        if (sz) sizeSet.add(sz);
         calcQ += qty;
         if (!hasS && st) {
           storesObj[st] = (storesObj[st] || 0) + qty;
@@ -471,6 +501,7 @@
       minW: minW,
       maxW: maxW,
       k: formatKarat(raw.k || raw.kt || raw.karat || ""),
+      sizes: [...sizeSet],
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
       q: totalQ,
@@ -574,6 +605,7 @@
     const prodSet = new Set();
     const catSet = new Set();
     const karatSet = new Set();
+    const sizeSet = new Set();
     const storeSet = new Set();
 
     for (let i = 0; i < items.length; i++) {
@@ -581,19 +613,23 @@
       if (it.p) prodSet.add(it.p);
       if (it.c) catSet.add(it.c);
       if (it.k) karatSet.add(it.k);
+      if (Array.isArray(it.sizes)) it.sizes.forEach(sz => { if (sz) sizeSet.add(sz); });
       if (it.s) Object.keys(it.s).forEach(st => { if (st) storeSet.add(st); });
     }
 
-    menuOptions.product = [...prodSet].sort();
-    menuOptions.category = [...catSet].sort();
-    menuOptions.karat = [...karatSet].sort((a, b) => {
+    const naturalSort = (a, b) => {
       const na = parseFloat(a), nb = parseFloat(b);
       if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
       return a.localeCompare(b);
-    });
+    };
+
+    menuOptions.product = [...prodSet].sort();
+    menuOptions.category = [...catSet].sort();
+    menuOptions.karat = [...karatSet].sort(naturalSort);
+    menuOptions.size = [...sizeSet].sort(naturalSort);
     menuOptions.store = [...storeSet].sort();
 
-    for (const key of ["product", "category", "karat", "store"]) {
+    for (const key of ["product", "category", "karat", "size", "store"]) {
       for (const val of selectedFilters[key]) {
         if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
       }
@@ -602,6 +638,7 @@
     renderMenuItems("product", "");
     renderMenuItems("category", "");
     renderMenuItems("karat", "");
+    renderMenuItems("size", "");
     renderMenuItems("store", "");
     renderMenuItems("weight", "");
     updateMenuButtons();
@@ -653,6 +690,7 @@
       product: ["All Products", "Products"],
       category: ["All Categories", "Categories"],
       karat: ["All Karats", "Karats"],
+      size: ["All Sizes", "Sizes"],
       store: ["All Stores", "Stores"],
       weight: ["All Weights", "Weights"]
     };
@@ -687,6 +725,9 @@
     if (selectedFilters.category.size && !selectedFilters.category.has(it.c)) return false;
     if (selectedFilters.karat.size && !selectedFilters.karat.has(it.k)) return false;
 
+    const itemSizes = Array.isArray(it.sizes) ? it.sizes : [];
+    if (selectedFilters.size.size && !itemSizes.some(sz => selectedFilters.size.has(sz))) return false;
+
     const storeKeys = Object.keys(it.s || {});
     if (selectedFilters.store.size && !storeKeys.some(st => selectedFilters.store.has(st))) return false;
 
@@ -711,10 +752,12 @@
         it.p.toUpperCase().includes(q) ||
         it.c.includes(q) ||
         it.k.toUpperCase().includes(q) ||
+        itemSizes.some(sz => sz.includes(q)) ||
         storeKeys.some(st => st.includes(q));
       const inLots = Array.isArray(it.d) && it.d.some(row =>
         String(row[0] || "").toUpperCase().includes(q) ||
-        String(row[1] || "").toUpperCase().includes(q)
+        String(row[1] || "").toUpperCase().includes(q) ||
+        String(row[4] || "").toUpperCase().includes(q)
       );
       if (!inBasic && !inLots) return false;
     }
@@ -764,6 +807,9 @@
       const isSel = selectedVariants.has(it.v);
       const wtLabel = formatWeightBadge(it);
       const catTag = it.c || getAutoCat(it.v);
+      const szLabel = (it.sizes && it.sizes.length)
+        ? (it.sizes.length <= 2 ? `Sz: ${it.sizes.join(", ")}` : `Sz: ${it.sizes.length} sizes`)
+        : "";
       const storeEntries = Object.entries(it.s || {});
       const storeSummary = storeEntries.length
         ? storeEntries.slice(0, 4).map(([st, q]) => `${esc(st)} (${q})`).join(", ") + (storeEntries.length > 4 ? ` +${storeEntries.length - 4}` : "")
@@ -790,6 +836,7 @@
             <div class="meta-row">
               ${catTag ? `<span class="tag tag-cat">${esc(catTag)}</span>` : ""}
               ${it.k ? `<span class="tag tag-kt">${esc(it.k)}</span>` : ""}
+              ${szLabel ? `<span class="tag tag-sz">${esc(szLabel)}</span>` : ""}
               ${wtLabel ? `<span class="tag tag-wt">${esc(wtLabel)}</span>` : ""}
               ${it.p ? `<span class="tag">${esc(it.p)}</span>` : ""}
             </div>
@@ -839,12 +886,60 @@
     const expBtn = document.getElementById("exportSelBtn");
     const clrBtn = document.getElementById("clearSelBtn");
     if (expBtn) {
-      expBtn.textContent = `Export Selected (${count})`;
+      expBtn.textContent = `Download Selected Images (${count})`;
       expBtn.style.display = count > 0 ? "inline-block" : "none";
     }
     if (clrBtn) {
       clrBtn.style.display = count > 0 ? "inline-block" : "none";
     }
+  }
+
+  async function downloadSelectedImages() {
+    const targets = selectedVariants.size > 0
+      ? items.filter(it => selectedVariants.has(it.v))
+      : filteredCache;
+
+    const imgEntries = targets
+      .map(it => ({ v: it.v, url: getImageUrl(it.v) }))
+      .filter(x => x.url);
+
+    if (!imgEntries.length) {
+      showToast("No images available to download.");
+      return;
+    }
+
+    showToast(`Downloading ${imgEntries.length} image(s)...`);
+    let downloaded = 0;
+
+    for (const entry of imgEntries) {
+      try {
+        const resp = await fetch(entry.url, { mode: "cors" });
+        if (!resp.ok) throw new Error("Network response not ok");
+        const blob = await resp.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = `${entry.v}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        downloaded++;
+        await new Promise(r => setTimeout(r, 120));
+      } catch (err) {
+        const a = document.createElement("a");
+        a.href = entry.url;
+        a.download = `${entry.v}.jpg`;
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        downloaded++;
+      }
+    }
+
+    showToast(`Triggered download for ${downloaded} image(s).`);
   }
 
   function openModal(pos) {
@@ -858,11 +953,13 @@
     document.getElementById("modalCaption").textContent = `${it.v}${it.p ? " — " + it.p : ""}${it.k ? " (" + it.k + ")" : ""}`;
 
     const wtDisplay = formatWeightBadge(it) || "—";
+    const szDisplay = (it.sizes && it.sizes.length) ? it.sizes.join(", ") : "—";
     document.getElementById("modalDetails").innerHTML = [
       ["Variant", it.v || "—"],
       ["Product", it.p || "—"],
       ["Category", it.c || getAutoCat(it.v) || "—"],
       ["Karat", it.k || "—"],
+      ["Size", szDisplay],
       ["Weight Range", wtDisplay],
       ["Total Qty", `${it.q || 1} pcs`]
     ].map(([lbl, val]) => `
@@ -904,7 +1001,9 @@
     const rows = Array.isArray(it.d) ? it.d : [];
     const matched = rows.filter(r => {
       if (!q) return true;
-      return String(r[0] || "").toUpperCase().includes(q) || String(r[1] || "").toUpperCase().includes(q);
+      return String(r[0] || "").toUpperCase().includes(q)
+        || String(r[1] || "").toUpperCase().includes(q)
+        || String(r[4] || "").toUpperCase().includes(q);
     });
 
     head.textContent = `Store Location, Lot Number & Individual Weights (${matched.length}${q ? " filtered" : ""})`;
@@ -918,7 +1017,7 @@
       const lot = String(r[1] || "—");
       const wt = r[2] !== undefined && r[2] !== null && r[2] !== "" ? `${Number(r[2]).toFixed(2)}g` : "—";
       const qty = r[3] !== undefined && r[3] !== null ? r[3] : 1;
-      const sz = r[4] !== undefined && r[4] !== null && String(r[4]).trim() !== "" ? String(r[4]) : "—";
+      const sz = formatSize(r[4] || "") || "—";
       return `
         <tr>
           <td>${i + 1}</td>
@@ -953,29 +1052,6 @@
     URL.revokeObjectURL(a.href);
   }
 
-  function exportExcel(onlySelected) {
-    if (typeof XLSX === "undefined") { showToast("Excel library not loaded."); return; }
-    const source = onlySelected
-      ? items.filter(it => selectedVariants.has(it.v))
-      : filteredCache;
-    if (!source.length) { showToast("No items to export."); return; }
-
-    const rows = source.map(it => ({
-      Variant: it.v,
-      Product: it.p,
-      Category: it.c,
-      Karat: it.k,
-      Min_Wt: it.minW ?? it.w ?? "",
-      Max_Wt: it.maxW ?? it.w ?? "",
-      Qty: it.q || 1,
-      Stores: Object.entries(it.s || {}).map(([st, q]) => `${st}:${q}`).join(", ")
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Catalogue");
-    XLSX.writeFile(wb, onlySelected ? "selected_products.xlsx" : "product_catalogue.xlsx");
-  }
-
   document.getElementById("excelInput").addEventListener("change", async e => {
     const file = e.target.files?.[0];
     if (!file || typeof XLSX === "undefined") return;
@@ -999,16 +1075,17 @@
         const wt = wtRaw !== "" && !isNaN(Number(wtRaw)) ? Number(wtRaw) : null;
         const qtyRaw = row.Qty ?? row.QTY ?? row.Quantity ?? row.Pcs ?? row.q ?? 1;
         const qty = !isNaN(Number(qtyRaw)) && Number(qtyRaw) > 0 ? Number(qtyRaw) : 1;
-        const sz = String(row.Size || row.SIZE || "").trim();
+        const sz = formatSize(row.Size || row.SIZE || row.Sz || row.SZ || "");
 
         let entry = map.get(v);
         if (!entry) {
-          entry = { v, p, c, w: wt, minW: wt, maxW: wt, k, pb: "", ms: "", q: 0, s: {}, d: [] };
+          entry = { v, p, c, w: wt, minW: wt, maxW: wt, k, sizes: sz ? [sz] : [], pb: "", ms: "", q: 0, s: {}, d: [] };
           map.set(v, entry);
         } else {
           if (!entry.p && p) entry.p = p;
           if (!entry.c && c) entry.c = c;
           if (!entry.k && k) entry.k = k;
+          if (sz && !entry.sizes.includes(sz)) entry.sizes.push(sz);
           if (wt !== null) {
             if (entry.w === null) entry.w = wt;
             entry.minW = entry.minW === null ? wt : Math.min(entry.minW, wt);
