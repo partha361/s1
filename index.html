@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Product Easy Finder</title>
+  <title>EASY PRODUCT FINDER</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
     input, select, .selectable { user-select: text; -webkit-user-select: text; }
@@ -29,12 +29,10 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
-    .sync-banner {
-      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46;
-      border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.88rem; font-weight: 700;
+    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
+    .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
+      display: none !important;
     }
-    .sync-banner.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
 
     .filter-grid { display: grid; grid-template-columns: 1.5fr 1.05fr 1.05fr 1.05fr 1.0fr 1.05fr 1.0fr 0.68fr 0.68fr auto; gap: 7px; align-items: center; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
@@ -67,7 +65,6 @@
     .status-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
-    .stat-pill.green { background: #f0fdf4; border-color: #bbf7d0; color: #166534; font-size: 0.78rem; }
 
     /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
@@ -79,16 +76,22 @@
     .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); border-color: #d6a3a4; }
     .card.selected { border: 2px solid #832729; background: #fffafa; }
     .card-top-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 6px 10px; background: #faf5f5; border-bottom: 1px solid #f1e4e4;
-      font-size: 0.76rem; font-weight: 700; color: #832729;
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+      padding: 6px 8px; background: #faf5f5; border-bottom: 1px solid #f1e4e4;
+      font-size: 0.74rem; font-weight: 700; color: #832729;
     }
-    .card-chk-wrap { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-    .card-chk-wrap input { accent-color: #832729; width: 15px; height: 15px; cursor: pointer; }
+    .card-sel-pill {
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+      padding: 2px 7px; border-radius: 6px; border: 1px solid #832729;
+      background: #fff; color: #832729; font-size: 0.72rem; font-weight: 800;
+      transition: background 0.15s, color 0.15s;
+    }
+    .card-sel-pill.active { background: #832729; color: #fff; }
+    .card-sel-pill input { accent-color: #832729; width: 13px; height: 13px; margin: 0; cursor: pointer; }
 
     .zoom-pill-btn {
       background: #832729; color: #fff; border: none; border-radius: 6px;
-      padding: 3px 9px; font-size: 0.73rem; font-weight: 700; cursor: pointer;
+      padding: 3px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
     }
     .zoom-pill-btn:hover { background: #681d1f; }
 
@@ -121,12 +124,12 @@
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
     /* Full Details & Interactive Zoom Modal */
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 14px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 16px; text-align: center; max-height: 94vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 14px; text-align: center; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
 
     .zoom-stage {
-      position: relative; width: 100%; height: 48vh; min-height: 280px;
+      position: relative; width: 100%; height: 46vh; min-height: 260px;
       background: #111827; border-radius: 10px; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
       border: 1px solid #374151; touch-action: none; cursor: zoom-in;
@@ -154,6 +157,13 @@
       border-radius: 8px; padding: 8px 14px; font-size: 0.86rem; font-weight: 800; cursor: pointer; z-index: 310;
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
+
+    /* Immediate Prev / Next / Select Bar Right Below Image (Ideal for Mobile) */
+    .modal-quick-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-top: 9px;
+    }
+    .modal-quick-nav .btn { padding: 10px 12px; font-size: 0.9rem; }
 
     .zoom-controls {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -203,6 +213,17 @@
 
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+
+    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
+    .sel-float-bar {
+      display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.34); z-index: 90;
+      align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+      border: 1px solid rgba(255,255,255,0.18); max-width: 95vw;
+    }
+    .sel-float-bar.open { display: flex; }
+
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .toast.show { opacity: 1; }
 
@@ -220,7 +241,7 @@
       .user-name { font-size: 0.8rem; }
     }
     @media print {
-      .actions, .no-print, .pager, .lock-overlay, .toast, .card-chk-wrap input, .sync-banner, .zoom-pill-btn { display: none !important; }
+      .actions, .no-print, .pager, .lock-overlay, .toast, .card-sel-pill, .sync-banner, .zoom-pill-btn, .sel-float-bar { display: none !important; }
       .quote-banner { display: none !important; }
       header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; }
       .user-tag { border-color: #832729; }
@@ -232,6 +253,13 @@
 </head>
 <body>
 
+<div id="selFloatBar" class="sel-float-bar no-print">
+  <span id="selFloatCount" style="font-size:0.84rem;font-weight:800;color:#fde68a;">0 Selected</span>
+  <button type="button" class="btn btn-gold" style="padding:6px 12px;font-size:0.82rem;" onclick="printCatalogPdf(true)">&#128196; PDF</button>
+  <button type="button" class="btn btn-green" style="padding:6px 12px;font-size:0.82rem;" onclick="exportExcel(true)">&#128202; Excel</button>
+  <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
+</div>
+
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -240,7 +268,7 @@
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
   <form class="lock-card" onsubmit="unlockApp(event)">
-    <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">PRODUCT EASY FINDER</h2>
+    <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">EASY PRODUCT FINDER</h2>
     <p style="margin:0 0 14px;color:#6b7280;font-size:0.88rem;">Enter password to access catalogue</p>
     <input type="password" id="passInput" inputmode="numeric" placeholder="Enter Password" required autofocus style="text-align:center;font-size:1.1rem;letter-spacing:3px;margin-bottom:8px;" />
     <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:0.82rem;color:#4b5563;margin-bottom:8px;cursor:pointer;">
@@ -253,19 +281,17 @@
 
 <header>
   <div class="header-top">
-    <h1>PRODUCT EASY FINDER</h1>
+    <h1>EASY PRODUCT FINDER</h1>
     <div class="user-tag">
       <div class="user-name">PARTHASARATHY</div>
       <div class="user-org">TANISHQ</div>
     </div>
   </div>
   <div class="actions">
-    <button type="button" class="btn btn-light" id="linkFolderBtn" onclick="linkLocalFolder()" title="Select your PC stock folder once; any Excel file saved there updates this site automatically">&#128193; Link Local Folder</button>
+    <button type="button" class="btn btn-light" id="linkFolderBtn" onclick="linkLocalFolder()" style="display:none;">&#128193; Link Local Folder</button>
     <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
-    <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Selected (0)</button>
-    <button class="btn btn-light" onclick="exportExcel(false)">Export Excel</button>
-    <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF Selected (0)</button>
-    <button class="btn btn-light" onclick="printCatalogPdf(false)">Print / PDF</button>
+    <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
+    <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" onclick="clearAll()">Reset Data</button>
   </div>
@@ -273,19 +299,16 @@
 
 <div class="container">
   <div id="syncBanner" class="sync-banner no-print">
-    <span id="syncBannerText">Local Folder Auto-Fetch Active</span>
+    <span id="syncBannerText"></span>
     <div style="display:flex;gap:8px;">
-      <button type="button" class="btn btn-primary" id="reconnectFolderBtn" style="display:none;padding:5px 11px;font-size:0.8rem;" onclick="resumeLinkedFolder()">Reconnect Folder (1-Click)</button>
-      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="syncLinkedFolder(true)">Refresh Folder</button>
-      <button type="button" class="btn btn-danger" style="padding:5px 10px;font-size:0.78rem;" onclick="unlinkLocalFolder()">Unlink</button>
+      <button type="button" class="btn btn-primary" id="reconnectFolderBtn" style="display:none;" onclick="resumeLinkedFolder()">Reconnect</button>
+      <button type="button" class="btn btn-light" onclick="syncLinkedFolder(true)">Refresh</button>
+      <button type="button" class="btn btn-danger" onclick="unlinkLocalFolder()">Unlink</button>
     </div>
   </div>
 
-  <div id="mobileNoticeBanner" class="panel no-print" style="background:#ecfdf5;border-color:#6ee7b7;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-    <div id="mobileNoticeText" style="font-size:0.84rem;color:#065f46;font-weight:600;">
-      <b>Auto-Sync Ready:</b> Automatically loads your latest stock from GitHub on mobile and laptop.
-    </div>
-    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.8rem;" onclick="forceSyncServerStock()">&#8635; Refresh Stock</button>
+  <div id="mobileNoticeBanner" class="panel no-print" style="display:none !important;">
+    <div id="mobileNoticeText"></div>
   </div>
 
   <div class="quote-banner">
@@ -383,7 +406,7 @@
       <div class="status-left">
         <div class="stat-pill blue" id="totalProdCount">Total Products: 0 pcs</div>
         <div class="stat-pill" id="uniqueCount">Unique Variants: 0</div>
-        <div class="stat-pill green" id="storageBadge" style="display:none;"></div>
+        <div class="stat-pill green" id="storageBadge" style="display:none !important;"></div>
         <button type="button" class="btn btn-light no-print" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;" onclick="toggleSelectPage()">Select Page</button>
         <button type="button" class="btn btn-light no-print" id="clearSelBtn" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;display:none;" onclick="clearSelection()">Clear Selected</button>
       </div>
@@ -411,6 +434,15 @@
       <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
       <img id="modalImg" src="" alt="Design" />
     </div>
+
+    <!-- Immediate Prev / Next / Select Controls Below Image for Mobile & Desktop -->
+    <div class="modal-quick-nav">
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
+      <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
+      <button type="button" class="btn btn-primary" style="flex:1.3;" onclick="stepModal(1)">Next &rarr;</button>
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="closeModal()">Close</button>
+    </div>
+
     <div class="zoom-controls">
       <button type="button" class="z-btn" onclick="adjustZoom(-0.5)">&minus; Zoom Out</button>
       <input type="range" id="zoomSlider" class="z-slider" min="100" max="450" value="100" oninput="setZoomPercent(this.value)" />
@@ -462,7 +494,6 @@
   const DIR_HANDLE_KEY = "linked_stock_dir_handle";
   const PAGE_SIZE = 48;
 
-  // Detect iOS / Android mobile browsers so we never crash WebKit RAM by parsing huge 18MB+ .xlsb binary files on phone
   const IS_MOBILE = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "");
 
   const WEIGHT_RANGES = [
@@ -500,8 +531,9 @@
   let dragStartY = 0;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+  let swipeStartX = 0;
+  let swipeStartY = 0;
 
-  // Dynamically load SheetJS only on Desktop when needed so iOS Safari never allocates extra memory
   function loadSheetJS() {
     return new Promise((resolve, reject) => {
       if (window.XLSX) return resolve(window.XLSX);
@@ -634,7 +666,10 @@
     }, { passive: false });
 
     stage.addEventListener("touchstart", e => {
-      if (e.touches.length === 2) {
+      if (e.touches.length === 1) {
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
         isDragging = false;
         pinchStartDist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
@@ -653,6 +688,18 @@
         zoomLevel = Math.min(4.5, Math.max(1, +(pinchStartZoom * (dist / pinchStartDist)).toFixed(2)));
         applyZoomTransform();
       }
+    }, { passive: true });
+
+    stage.addEventListener("touchend", e => {
+      if (zoomLevel === 1 && e.changedTouches.length === 1 && swipeStartX) {
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepModal(dx < 0 ? 1 : -1);
+        }
+      }
+      swipeStartX = 0;
+      swipeStartY = 0;
     }, { passive: true });
   })();
 
@@ -812,18 +859,7 @@
     await putKV(STORE_KEY, items);
     if (sourceLabel !== undefined) {
       localStorage.setItem("pef_data_source", sourceLabel);
-      updateStorageBadge(sourceLabel);
     }
-  }
-
-  function updateStorageBadge(sourceLabel) {
-    const badge = document.getElementById("storageBadge");
-    if (!items.length) {
-      badge.style.display = "none";
-      return;
-    }
-    badge.style.display = "inline-block";
-    badge.textContent = sourceLabel || localStorage.getItem("pef_data_source") || "Auto-Loaded";
   }
 
   async function parseExcelBuffer(arrayBuffer) {
@@ -904,7 +940,7 @@
       if (!arr.length) return false;
       items = arr.map(normalizeItem);
       selectedVariants.clear();
-      await saveItemsToDB("Auto-Synced (GitHub)");
+      await saveItemsToDB("Synced");
       return true;
     } catch (e) {
       return false;
@@ -912,42 +948,27 @@
   }
 
   async function tryFetchAndLoadExcelUrl(fileUrl, labelName, expectedSig = "") {
-    const pageInfo = document.getElementById("pageInfo");
-    if (pageInfo) pageInfo.textContent = `Downloading ${labelName}...`;
     const resp = await fetch(fileUrl, { cache: "no-store" });
     if (!resp.ok) return false;
     const buf = await resp.arrayBuffer();
     if (!buf || buf.byteLength < 64) return false;
-    if (pageInfo) pageInfo.textContent = `Parsing ${labelName} (${(buf.byteLength / 1048576).toFixed(1)} MB)...`;
     await new Promise(r => setTimeout(r, 20));
     const imported = await parseExcelBuffer(buf);
     if (!imported.length) return false;
     items = imported;
     selectedVariants.clear();
     if (expectedSig) localStorage.setItem("pef_repo_excel_sig", expectedSig);
-    await saveItemsToDB(`Auto-Fetched: ${labelName}`);
+    await saveItemsToDB(labelName);
     document.getElementById("saveRepoBtn").style.display = "inline-block";
     return true;
   }
 
   async function autoFetchFromGitHub(forceRefresh = false) {
-    // 1. Always try lightweight stock_data.json first — loads cleanly on BOTH iPhone/Android & Laptop without crashing WebKit memory!
     if (await tryLoadJsonFromGitHub()) {
       return true;
     }
 
-    // 2. If stock_data.json is not yet in the repo:
-    // On Desktop, parse the uploaded .xlsb/.xlsx file in-browser and prompt to download stock_data.json once.
-    // On Mobile (iPhone/Android), avoid parsing huge >3 MB binary .xlsb files that exceed Safari's per-tab RAM limit!
     if (IS_MOBILE) {
-      const notice = document.getElementById("mobileNoticeBanner");
-      const noticeTxt = document.getElementById("mobileNoticeText");
-      if (notice && noticeTxt) {
-        notice.style.background = "#fffbeb";
-        notice.style.borderColor = "#fcd34d";
-        noticeTxt.style.color = "#92400e";
-        noticeTxt.innerHTML = `<b>iPhone / Mobile Mode:</b> Upload <code>stock_data.json</code> once to <code>partha361/s1</code> (generated from your laptop or GitHub Action) so mobile opens instantly without crashing.`;
-      }
       return false;
     }
 
@@ -966,7 +987,6 @@
           for (const ef of excelFiles) {
             const repoSig = `${ef.name}|${ef.sha || ef.size}`;
             if (!forceRefresh && items.length > 0 && savedRepoSig === repoSig) {
-              updateStorageBadge(`Auto-Fetched: ${ef.name}`);
               return true;
             }
             const pagesUrl = "./" + encodeURIComponent(ef.name) + "?t=" + Date.now();
@@ -985,9 +1005,7 @@
   }
 
   async function linkLocalFolder() {
-    if (!window.showDirectoryPicker) {
-      return alert("Direct local folder linking works in Google Chrome or Microsoft Edge on PC.");
-    }
+    if (!window.showDirectoryPicker) return;
     try {
       const handle = await window.showDirectoryPicker({ mode: "read" });
       linkedDirHandle = handle;
@@ -996,9 +1014,7 @@
       localStorage.removeItem("pef_last_synced_sig");
       await syncLinkedFolder(true);
       startFolderWatcher();
-    } catch (e) {
-      if (e.name !== "AbortError") alert("Could not link folder: " + e.message);
-    }
+    } catch (e) {}
   }
 
   async function resumeLinkedFolder() {
@@ -1009,9 +1025,7 @@
         await syncLinkedFolder(true);
         startFolderWatcher();
       }
-    } catch (e) {
-      linkLocalFolder();
-    }
+    } catch (e) {}
   }
 
   async function unlinkLocalFolder() {
@@ -1020,8 +1034,6 @@
     localStorage.removeItem("pef_last_synced_sig");
     await putKV(DIR_HANDLE_KEY, null);
     if (folderWatchTimer) clearInterval(folderWatchTimer);
-    document.getElementById("syncBanner").style.display = "none";
-    showToast("Local folder unlinked.");
   }
 
   function startFolderWatcher() {
@@ -1033,22 +1045,9 @@
 
   async function syncLinkedFolder(forceReload) {
     if (!linkedDirHandle || isSyncingFolder) return;
-    const banner = document.getElementById("syncBanner");
-    const bannerText = document.getElementById("syncBannerText");
-    const reconBtn = document.getElementById("reconnectFolderBtn");
-
     try {
       const perm = await linkedDirHandle.queryPermission({ mode: "read" });
-      banner.style.display = "flex";
-      if (perm !== "granted") {
-        banner.classList.add("warn");
-        bannerText.textContent = `Local Folder "${linkedDirHandle.name}" linked — click Reconnect once:`;
-        reconBtn.style.display = "inline-block";
-        return;
-      }
-
-      banner.classList.remove("warn");
-      reconBtn.style.display = "none";
+      if (perm !== "granted") return;
 
       let latestFile = null;
       for await (const entry of linkedDirHandle.values()) {
@@ -1058,22 +1057,12 @@
         }
       }
 
-      if (!latestFile) {
-        bannerText.textContent = `Watching Local Folder "${linkedDirHandle.name}" — save any .xlsb or .xlsx file inside`;
-        return;
-      }
+      if (!latestFile) return;
 
       const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}`;
-      const timeStr = new Date(latestFile.lastModified).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-      if (!forceReload && sig === lastSyncedSig && items.length > 0) {
-        bannerText.textContent = `Auto-Fetched from "${linkedDirHandle.name} / ${latestFile.name}" (${timeStr})`;
-        return;
-      }
+      if (!forceReload && sig === lastSyncedSig && items.length > 0) return;
 
       isSyncingFolder = true;
-      bannerText.textContent = `Auto-fetching "${latestFile.name}"...`;
-
       const buf = await latestFile.arrayBuffer();
       const imported = await parseExcelBuffer(buf);
       if (imported.length) {
@@ -1081,56 +1070,36 @@
         selectedVariants.clear();
         lastSyncedSig = sig;
         localStorage.setItem("pef_last_synced_sig", sig);
-        await saveItemsToDB(`Auto-Fetched: ${latestFile.name}`);
+        await saveItemsToDB(latestFile.name);
         rebuildFilterOptions();
         resetAndRender();
         updateSelectionUI();
         document.getElementById("saveRepoBtn").style.display = "inline-block";
-        bannerText.textContent = `Auto-Fetched from "${linkedDirHandle.name} / ${latestFile.name}" (${imported.length.toLocaleString()} designs • ${timeStr})`;
-        showToast(`Auto-fetched ${imported.length.toLocaleString()} designs from ${latestFile.name}`);
       }
     } catch (e) {
-      banner.style.display = "flex";
-      banner.classList.add("warn");
-      bannerText.textContent = `Folder access paused — click Reconnect Folder`;
-      reconBtn.style.display = "inline-block";
     } finally {
       isSyncingFolder = false;
     }
   }
 
   async function initData() {
-    if (IS_MOBILE) {
-      const linkBtn = document.getElementById("linkFolderBtn");
-      if (linkBtn) linkBtn.style.display = "none";
-    }
-
     let loadedFromDB = false;
     const cached = await getKV(STORE_KEY, DB_NAME);
     if (Array.isArray(cached) && cached.length) {
       items = cached.map(normalizeItem);
       loadedFromDB = true;
-      const prevLabel = localStorage.getItem("pef_data_source") || "Auto-Loaded";
-      updateStorageBadge(prevLabel);
       if (!IS_MOBILE) document.getElementById("saveRepoBtn").style.display = "inline-block";
     }
 
     rebuildFilterOptions();
     resetAndRender();
 
-    // Sync from GitHub in background
-    document.getElementById("pageInfo").textContent = loadedFromDB
-      ? "Checking GitHub for updates..."
-      : "Loading stock from GitHub...";
-
     const synced = await autoFetchFromGitHub(false);
     if (synced) {
       rebuildFilterOptions();
       resetAndRender();
     } else if (!loadedFromDB) {
-      document.getElementById("pageInfo").textContent = IS_MOBILE
-        ? "Upload stock_data.json to GitHub partha361/s1 to view on mobile"
-        : "No stock loaded — click Link Local Folder or upload stock_data.json to GitHub";
+      document.getElementById("pageInfo").textContent = "Loading catalogue...";
     }
 
     if (!IS_MOBILE) {
@@ -1164,7 +1133,7 @@
 
   function printCatalogPdf(onlySelected) {
     if (onlySelected && selectedVariants.size === 0) {
-      return alert("Please select at least one design image first.");
+      return alert("Please select at least one product first.");
     }
     if (onlySelected) document.body.classList.add("print-selected-mode");
     else document.body.classList.remove("print-selected-mode");
@@ -1172,23 +1141,8 @@
     setTimeout(() => document.body.classList.remove("print-selected-mode"), 500);
   }
 
-  async function forceSyncServerStock() {
-    showToast("Refreshing stock from GitHub...");
-    const ok = await autoFetchFromGitHub(true);
-    if (ok) {
-      rebuildFilterOptions();
-      resetAndRender();
-      updateSelectionUI();
-      showToast(`Loaded ${items.length.toLocaleString()} unique variants!`);
-    } else if (IS_MOBILE) {
-      alert("Mobile browsers need stock_data.json in your GitHub repository (partha361/s1). On your laptop, open the site and click 'Download stock_data.json', then upload it to GitHub.");
-    } else {
-      alert("No Excel or stock_data.json found in partha361/s1.");
-    }
-  }
-
   async function clearAll() {
-    if (!confirm("Reset local cache and reload from GitHub?")) return;
+    if (!confirm("Reset local cache and reload catalogue?")) return;
     items = []; selectedVariants.clear();
     lastSyncedSig = "";
     localStorage.removeItem("pef_data_source");
@@ -1196,7 +1150,6 @@
     localStorage.removeItem("pef_repo_excel_sig");
     await saveItemsToDB("");
     document.getElementById("saveRepoBtn").style.display = "none";
-    updateStorageBadge("");
     await initData();
     updateSelectionUI();
   }
@@ -1352,6 +1305,27 @@
     else selectedVariants.delete(variant);
     updateSelectionUI();
     renderGrid();
+    updateModalSelectBtn();
+  }
+
+  function toggleCurrentModalSelect() {
+    if (!currentModalItem) return;
+    const v = currentModalItem.v;
+    if (selectedVariants.has(v)) selectedVariants.delete(v);
+    else selectedVariants.add(v);
+    updateSelectionUI();
+    renderGrid();
+    updateModalSelectBtn();
+  }
+
+  function updateModalSelectBtn() {
+    const btn = document.getElementById("modalSelectBtn");
+    if (!btn || !currentModalItem) return;
+    const isSel = selectedVariants.has(currentModalItem.v);
+    btn.textContent = isSel ? "✓ Selected" : "Select";
+    btn.style.background = isSel ? "#166534" : "#fef3c7";
+    btn.style.color = isSel ? "#fff" : "#92400e";
+    btn.style.borderColor = isSel ? "#166534" : "#fcd34d";
   }
 
   function toggleSelectPage() {
@@ -1370,6 +1344,7 @@
     selectedVariants.clear();
     updateSelectionUI();
     renderGrid();
+    updateModalSelectBtn();
   }
 
   function updateSelectionUI() {
@@ -1377,15 +1352,20 @@
     const expBtn = document.getElementById("exportSelBtn");
     const clrBtn = document.getElementById("clearSelBtn");
     const prtBtn = document.getElementById("printSelBtn");
+    const fltBar = document.getElementById("selFloatBar");
+    const fltCnt = document.getElementById("selFloatCount");
     if (n > 0) {
       expBtn.style.display = "inline-block";
-      expBtn.textContent = `Export Selected (${n})`;
-      if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `PDF Selected (${n})`; }
+      expBtn.textContent = `Export Excel (${n})`;
+      if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `PDF (${n})`; }
       clrBtn.style.display = "inline-block";
+      if (fltBar) fltBar.classList.add("open");
+      if (fltCnt) fltCnt.textContent = `${n} Selected`;
     } else {
       expBtn.style.display = "none";
       if (prtBtn) prtBtn.style.display = "none";
       clrBtn.style.display = "none";
+      if (fltBar) fltBar.classList.remove("open");
     }
   }
 
@@ -1454,6 +1434,7 @@
     panX = 0;
     panY = 0;
     applyZoomTransform();
+    updateModalSelectBtn();
     document.getElementById("zoomStage").classList.remove("fullscreen");
     document.getElementById("lotSearchInput").value = "";
     document.getElementById("modalImg").src = url;
@@ -1584,7 +1565,7 @@
 
     const grid = document.getElementById("catalogGrid");
     if (!slice.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No variants loaded yet.</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No matching variants found.</div>`;
       return;
     }
 
@@ -1603,15 +1584,16 @@
       return `
         <div class="card ${isSel ? "selected" : ""}">
           <div class="card-top-bar">
-            <label class="card-chk-wrap">
+            <label class="card-sel-pill ${isSel ? "active" : ""}">
               <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
-              <span>#${filteredPos + 1} &bull; ${it.q} pc${it.q === 1 ? "" : "s"}</span>
+              <span>${isSel ? "Selected" : "Select"}</span>
             </label>
+            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${it.q} pc${it.q === 1 ? "" : "s"}</span>
             <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
           </div>
           <div class="img-box" onmousemove="hoverZoomCard(this, event)" onmouseleave="resetCardHover(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
-              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'no-img\'>No Photo Available</span>'">`
+              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class='no-img'>No Photo Available</span>'">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
@@ -1639,7 +1621,7 @@
     a.href = URL.createObjectURL(blob);
     a.download = "stock_data.json";
     a.click();
-    showToast("Downloaded stock_data.json! Upload this file to GitHub so all phones & laptops open fast.");
+    showToast("Downloaded stock_data.json!");
   }
 
   function exportExcel(onlySelected) {
