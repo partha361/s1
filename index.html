@@ -7,7 +7,7 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
-    input, select { user-select: text; -webkit-user-select: text; }
+    input, select, .selectable { user-select: text; -webkit-user-select: text; }
     body { margin: 0; background: #f4f5f9; color: #1f2937; }
     header { background: #832729; color: #fff; padding: 12px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.16); }
     .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
@@ -28,31 +28,6 @@
     .quote-banner { background: #141414; color: #fff; border-radius: 12px; padding: 11px 16px; margin-bottom: 14px; text-align: left; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
-
-    /* Running Slide Showcase Strip */
-    .slide-panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; overflow: hidden; }
-    .slide-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .slide-title { font-size: 0.84rem; font-weight: 800; color: #832729; letter-spacing: 0.4px; text-transform: uppercase; }
-    .marquee-viewport { overflow: hidden; width: 100%; position: relative; }
-    .marquee-track {
-      display: flex; gap: 12px; width: max-content;
-      animation: runSlide 38s linear infinite;
-    }
-    .marquee-viewport:hover .marquee-track,
-    .marquee-track.paused { animation-play-state: paused; }
-    @keyframes runSlide {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .slide-card {
-      width: 155px; flex-shrink: 0; border: 1px solid #e5e7eb; border-radius: 10px;
-      background: #fff; overflow: hidden; cursor: pointer; transition: border-color 0.15s;
-    }
-    .slide-card:hover { border-color: #832729; }
-    .slide-card img { width: 100%; height: 125px; object-fit: contain; background: #fff; display: block; padding: 4px; pointer-events: none; }
-    .slide-meta { padding: 5px 8px; background: #faf5f5; border-top: 1px solid #f3e4e4; font-size: 0.72rem; }
-    .slide-meta b { display: block; color: #111827; font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .slide-meta span { color: #832729; font-weight: 700; }
 
     .filter-grid { display: grid; grid-template-columns: 1.8fr 1.3fr 1.2fr 1.2fr 1.2fr 0.75fr 0.75fr auto; gap: 8px; align-items: center; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
@@ -106,13 +81,14 @@
     .img-box {
       width: 100%; height: 235px; background: #ffffff;
       display: flex; align-items: center; justify-content: center;
-      padding: 8px; cursor: zoom-in; border-bottom: 1px solid #f3f4f6;
+      padding: 8px; cursor: pointer; border-bottom: 1px solid #f3f4f6;
     }
     .img-box img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     .no-img { font-size: 0.8rem; color: #9ca3af; text-align: center; }
 
     .card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .sku-title { font-size: 0.96rem; font-weight: 800; color: #111827; letter-spacing: 0.3px; }
+    .sku-title { font-size: 0.96rem; font-weight: 800; color: #111827; letter-spacing: 0.3px; cursor: pointer; }
+    .sku-title:hover { color: #832729; text-decoration: underline; }
     .meta-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 0.76rem; }
     .tag { background: #f3f4f6; color: #374151; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
     .tag-cat { background: #fdf2f2; color: #832729; border: 1px solid #f5d0d0; }
@@ -127,22 +103,43 @@
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
     /* Full Details Image Modal */
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; align-items: center; justify-content: center; padding: 14px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 780px; width: 100%; padding: 18px; text-align: center; max-height: 92vh; overflow-y: auto; }
-    .modal-box img { width: 100%; max-height: 54vh; object-fit: contain; pointer-events: none; border-radius: 8px; background: #fafafa; border: 1px solid #f3f4f6; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 880px; width: 100%; padding: 18px; text-align: center; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-box img { width: 100%; max-height: 44vh; object-fit: contain; pointer-events: none; border-radius: 8px; background: #fafafa; border: 1px solid #f3f4f6; }
     .detail-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 8px; margin-top: 12px; text-align: left;
     }
-    .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 10px; }
+    .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; }
     .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
-    .detail-val { font-size: 0.92rem; font-weight: 800; color: #111827; margin-top: 2px; }
-    .modal-stores {
-      margin-top: 10px; padding: 10px 12px; background: #eff6ff; border: 1px solid #bfdbfe;
-      border-radius: 8px; color: #1e3a8a; font-size: 0.85rem; text-align: left; line-height: 1.5;
+    .detail-val { font-size: 0.94rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
+
+    .wt-pills-box {
+      margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a;
+      border-radius: 8px; text-align: left;
     }
-    .modal-nav { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .wt-pills-title { font-size: 0.76rem; font-weight: 800; color: #92400e; text-transform: uppercase; margin-bottom: 6px; }
+    .wt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wt-pill { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; padding: 3px 9px; border-radius: 6px; font-size: 0.8rem; font-weight: 800; }
+
+    .lot-table-wrap {
+      margin-top: 10px; border: 1px solid #dbeafe; border-radius: 8px; overflow: hidden; text-align: left;
+    }
+    .lot-table-head {
+      background: #eff6ff; padding: 8px 12px; font-size: 0.82rem; font-weight: 800; color: #1e3a8a;
+      border-bottom: 1px solid #dbeafe; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .lot-filter-inp { max-width: 210px; padding: 4px 8px !important; font-size: 0.8rem !important; border-radius: 6px !important; }
+    .lot-scroll { max-height: 230px; overflow-y: auto; }
+    .lot-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .lot-table th { position: sticky; top: 0; background: #f8fafc; color: #475569; text-align: left; padding: 7px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.74rem; text-transform: uppercase; }
+    .lot-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
+    .lot-table tr:nth-child(even) td { background: #fafcff; }
+    .lot-code { font-family: ui-monospace, SFMono-Regular, monospace; font-weight: 800; color: #0f172a; }
+    .wt-cell { font-weight: 800; color: #92400e; }
+
+    .modal-nav { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
@@ -162,7 +159,7 @@
       .user-name { font-size: 0.8rem; }
     }
     @media print {
-      .actions, .no-print, .pager, .lock-overlay, .toast, .card-chk-wrap input, .slide-panel { display: none !important; }
+      .actions, .no-print, .pager, .lock-overlay, .toast, .card-chk-wrap input { display: none !important; }
       header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; }
       .user-tag { border-color: #832729; }
       .user-name, .user-org { color: #832729; }
@@ -217,24 +214,10 @@
     <div class="quote-text">எண்ணங்கள் அழகானால்,<br>எல்லாமே அழகாக மாறும்.</div>
   </div>
 
-  <!-- Running Slide Showcase -->
-  <div class="slide-panel no-print" id="runningSlidePanel" style="display:none;">
-    <div class="slide-head">
-      <span class="slide-title">&#9654; Running Design Slide (Click any photo for details)</span>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:3px 10px;font-size:0.76rem;" id="toggleMarqueeBtn" onclick="toggleMarquee()">Pause</button>
-        <button type="button" class="btn btn-primary" style="padding:3px 10px;font-size:0.76rem;" onclick="startFullscreenSlide()">Full Screen Slide</button>
-      </div>
-    </div>
-    <div class="marquee-viewport">
-      <div class="marquee-track" id="marqueeTrack"></div>
-    </div>
-  </div>
-
   <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
-      <input type="text" id="searchInput" placeholder="Search Variant, Product, Store..." oninput="resetAndRender()" />
+      <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Product, Store..." oninput="resetAndRender()" />
 
       <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
@@ -306,7 +289,7 @@
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Click any image to view Store Location, Weight &amp; full details</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Click any image to view Variant Code, Lot Number &amp; all different Weights</div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
@@ -315,16 +298,39 @@
   </div>
 </div>
 
-<!-- Full Details Zoom & Running Slideshow Modal -->
+<!-- Full Details Image Popup Modal -->
 <div class="modal" id="imgModal" onclick="closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <img id="modalImg" src="" alt="Design" />
-    <div id="modalCaption" style="margin-top:10px;font-weight:800;font-size:1.12rem;color:#832729;"></div>
+    <div id="modalCaption" class="selectable" style="margin-top:10px;font-weight:800;font-size:1.18rem;color:#832729;"></div>
     <div class="detail-grid" id="modalDetails"></div>
-    <div class="modal-stores" id="modalStores"></div>
+    <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
+      <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
+      <div class="wt-pills" id="modalWeightsPills"></div>
+    </div>
+    <div class="lot-table-wrap" id="modalLotWrap">
+      <div class="lot-table-head">
+        <span id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</span>
+        <input type="text" id="lotSearchInput" class="lot-filter-inp" placeholder="Filter store or lot no..." oninput="filterModalLots()" />
+      </div>
+      <div class="lot-scroll">
+        <table class="lot-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Store</th>
+              <th>Lot Number</th>
+              <th>Weight (WT)</th>
+              <th>Qty</th>
+              <th>Size</th>
+            </tr>
+          </thead>
+          <tbody id="modalLotBody"></tbody>
+        </table>
+      </div>
+    </div>
     <div class="modal-nav">
       <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(-1)">&larr; Prev</button>
-      <button class="btn btn-gold" id="autoSlideBtn" onclick="toggleAutoSlide()">&#9654; Auto Slide</button>
       <button class="btn btn-primary" onclick="closeModal()">Close</button>
       <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(1)">Next &rarr;</button>
     </div>
@@ -334,7 +340,8 @@
 <script>
   const ACCESS_PASSWORD = "15061996";
   const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
-  const DB_NAME = "pef_unique_catalog_v4";
+  const DB_NAME = "pef_unique_catalog_v6";
+  const STORE_KEY = "unique_items_v6";
   const PAGE_SIZE = 48;
 
   const WEIGHT_RANGES = [
@@ -346,7 +353,6 @@
     { id: "50-99999", label: "Above 50g", min: 50, max: 99999 }
   ];
 
-  // Starts empty (no 3 dummy images) and auto-loads from ./stock_data.json or IndexedDB
   let items = [];
   const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set() };
   let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id) };
@@ -355,7 +361,7 @@
   let filteredCache = [];
   let currentPage = 1;
   let currentModalPos = -1;
-  let autoSlideTimer = null;
+  let currentModalItem = null;
 
   let toastTimer;
   function showToast(msg) {
@@ -370,7 +376,7 @@
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) { e.preventDefault(); showToast("Saving or viewing source is restricted."); }
     if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) { e.preventDefault(); showToast("Developer tools are restricted."); }
-    if (document.getElementById("imgModal").classList.contains("open")) {
+    if (document.getElementById("imgModal").classList.contains("open") && document.activeElement?.id !== "lotSearchInput") {
       if (e.key === "ArrowRight") stepModal(1);
       if (e.key === "ArrowLeft") stepModal(-1);
       if (e.key === "Escape") closeModal();
@@ -392,18 +398,48 @@
   }
 
   function normalizeItem(raw) {
+    const details = Array.isArray(raw.d) ? raw.d : [];
+    const storesObj = raw.s ? { ...raw.s } : {};
+    let minW = raw.minW !== undefined && raw.minW !== null ? Number(raw.minW) : null;
+    let maxW = raw.maxW !== undefined && raw.maxW !== null ? Number(raw.maxW) : null;
+    let firstW = raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : null;
+    let totalQ = raw.q !== undefined && raw.q !== null ? Number(raw.q) : 0;
+
+    if (details.length) {
+      const hasS = raw.s && Object.keys(raw.s).length > 0;
+      let calcQ = 0;
+      for (let i = 0; i < details.length; i++) {
+        const row = details[i];
+        const st = String(row[0] || "").trim().toUpperCase();
+        const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
+        const qty = row[3] !== undefined && row[3] !== null ? Math.max(1, Number(row[3])) : 1;
+        calcQ += qty;
+        if (!hasS && st) {
+          storesObj[st] = (storesObj[st] || 0) + qty;
+        }
+        if (wt !== null && !isNaN(wt)) {
+          if (firstW === null) firstW = wt;
+          if (minW === null || wt < minW) minW = wt;
+          if (maxW === null || wt > maxW) maxW = wt;
+        }
+      }
+      if (!totalQ) totalQ = calcQ;
+    }
+    if (!totalQ) totalQ = 1;
+
     return {
       v: String(raw.v || raw.variant || "").trim().toUpperCase(),
       p: String(raw.p || raw.product || "").trim(),
       c: String(raw.c || raw.category || "").trim().toUpperCase(),
-      w: raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : (raw.wt !== undefined && raw.wt !== null && raw.wt !== "" ? Number(raw.wt) : null),
-      minW: raw.minW !== undefined && raw.minW !== null ? Number(raw.minW) : (raw.w !== undefined && raw.w !== null ? Number(raw.w) : null),
-      maxW: raw.maxW !== undefined && raw.maxW !== null ? Number(raw.maxW) : (raw.w !== undefined && raw.w !== null ? Number(raw.w) : null),
+      w: firstW,
+      minW: minW,
+      maxW: maxW,
       k: String(raw.k || raw.kt || "").replace(/\.0$/, "").trim(),
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
-      q: Number(raw.q || raw.count || 1),
-      s: raw.s || raw.stores || {}
+      q: totalQ,
+      s: storesObj,
+      d: details
     };
   }
 
@@ -419,18 +455,17 @@
     try {
       const db = await openDB();
       const tx = db.transaction("kv", "readwrite");
-      tx.objectStore("kv").put(items, "unique_items_v4");
+      tx.objectStore("kv").put(items, STORE_KEY);
     } catch (e) {}
   }
 
   async function initData() {
-    // 1. Try loading from local IndexedDB first (in case user uploaded a newer Excel)
     let loadedFromDB = false;
     try {
       const db = await openDB();
       await new Promise(resolve => {
         const tx = db.transaction("kv", "readonly");
-        const req = tx.objectStore("kv").get("unique_items_v4");
+        const req = tx.objectStore("kv").get(STORE_KEY);
         req.onsuccess = () => {
           if (Array.isArray(req.result) && req.result.length) {
             items = req.result.map(normalizeItem);
@@ -442,7 +477,6 @@
       });
     } catch (e) {}
 
-    // 2. If IndexedDB is empty, automatically fetch ./stock_data.json from GitHub repo
     if (!loadedFromDB) {
       try {
         document.getElementById("pageInfo").textContent = "Auto-fetching catalogue data...";
@@ -646,49 +680,108 @@
     return `${it.w.toFixed(3)}g`;
   }
 
-  function formatStoresText(storesObj, withCounts) {
-    if (!storesObj) return "";
-    const keys = Object.keys(storesObj).sort();
-    if (!keys.length) return "";
-    return withCounts ? keys.map(k => `${k} (${storesObj[k]})`).join(", ") : keys.join(", ");
+  function renderModalLotRows(it, query) {
+    const lotBody = document.getElementById("modalLotBody");
+    const lotHead = document.getElementById("modalLotHead");
+    const details = Array.isArray(it.d) ? it.d : [];
+    const q = String(query || "").trim().toUpperCase();
+
+    if (details.length > 0) {
+      const filteredRows = q
+        ? details.filter(r => String(r[0] || "").toUpperCase().includes(q) || String(r[1] || "").toUpperCase().includes(q))
+        : details;
+
+      lotHead.textContent = `All Lots & Store Locations (${filteredRows.length} of ${details.length} records, ${it.q} total pcs)`;
+      lotBody.innerHTML = filteredRows.length
+        ? filteredRows.map((row, idx) => {
+            const st = row[0] || "-";
+            const lot = row[1] || "-";
+            const wt = (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) ? `${Number(row[2]).toFixed(3)}g` : "-";
+            const qty = row[3] !== undefined && row[3] !== null ? row[3] : 1;
+            const sz = row[4] || "-";
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td class="selectable"><b>${esc(st)}</b></td>
+                <td class="lot-code selectable">${esc(lot)}</td>
+                <td class="wt-cell selectable">${esc(wt)}</td>
+                <td>${esc(qty)}</td>
+                <td>${esc(sz)}</td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No matching store or lot number</td></tr>`;
+    } else {
+      const stKeys = it.s ? Object.keys(it.s).sort().filter(st => !q || st.includes(q)) : [];
+      lotHead.textContent = `Stores Available (${stKeys.length})`;
+      lotBody.innerHTML = stKeys.length
+        ? stKeys.map((st, idx) => `<tr><td>${idx + 1}</td><td class="selectable"><b>${esc(st)}</b></td><td>-</td><td class="wt-cell">${esc(formatWeight(it))}</td><td>${it.s[st]}</td><td>-</td></tr>`).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">Upload the updated stock_data.json to view Lot Numbers &amp; piece-wise weights</td></tr>`;
+    }
+  }
+
+  function filterModalLots() {
+    if (!currentModalItem) return;
+    renderModalLotRows(currentModalItem, document.getElementById("lotSearchInput").value);
   }
 
   function openModalAt(filteredPos) {
     if (filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
     const it = items[filteredCache[filteredPos]];
+    currentModalItem = it;
     const url = getImageUrl(it.v);
     if (!url) return;
 
+    document.getElementById("lotSearchInput").value = "";
     document.getElementById("modalImg").src = url;
     document.getElementById("modalCaption").textContent = `${it.v}  (#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})`;
 
+    const stCount = it.s ? Object.keys(it.s).length : 0;
     const cells = [
+      ["Variant Code", it.v],
       ["Product", it.p || "N/A"],
       ["Category", it.c || "N/A"],
-      ["Weight (WT)", formatWeight(it)],
       ["Karat (KT)", it.k ? `${it.k}KT` : "N/A"],
-      ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"}`],
-      ["Price Band", it.pb || "N/A"]
+      ["Weight Range", formatWeight(it)],
+      ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"} (${stCount} store${stCount === 1 ? "" : "s"})`],
+      ["Price Band", it.pb || "N/A"],
+      ["MS Status", it.ms || "N/A"]
     ];
     document.getElementById("modalDetails").innerHTML = cells.map(([lbl, val]) => `
       <div class="detail-cell">
         <div class="detail-lbl">${esc(lbl)}</div>
-        <div class="detail-val">${esc(val)}</div>
+        <div class="detail-val selectable">${esc(val)}</div>
       </div>
     `).join("");
 
-    const stText = formatStoresText(it.s, true);
-    const stCount = it.s ? Object.keys(it.s).length : 0;
-    document.getElementById("modalStores").innerHTML = stText
-      ? `<b>Available in ${stCount} Store${stCount === 1 ? "" : "s"}:</b><br>${esc(stText)}`
-      : `<b>Store Location:</b> Not listed`;
+    // Show all distinct weights as pills
+    const wtSet = new Set();
+    if (Array.isArray(it.d)) {
+      it.d.forEach(row => {
+        if (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) {
+          wtSet.add(Number(row[2]).toFixed(3));
+        }
+      });
+    }
+    if (wtSet.size === 0 && typeof it.w === "number" && !isNaN(it.w)) {
+      wtSet.add(it.w.toFixed(3));
+    }
+    const sortedWts = [...wtSet].sort((a, b) => Number(a) - Number(b));
+    const wtBox = document.getElementById("modalWeightsBox");
+    if (sortedWts.length > 0) {
+      wtBox.style.display = "block";
+      document.getElementById("modalWeightsTitle").textContent = `Different Weights Shown (${sortedWts.length} unique weight${sortedWts.length === 1 ? "" : "s"})`;
+      document.getElementById("modalWeightsPills").innerHTML = sortedWts.map(w => `<span class="wt-pill selectable">${esc(w)}g</span>`).join("");
+    } else {
+      wtBox.style.display = "none";
+    }
 
+    renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
   }
 
   function closeModal() {
-    stopAutoSlide();
     document.getElementById("imgModal").classList.remove("open");
   }
 
@@ -696,66 +789,6 @@
     if (!filteredCache.length) return;
     const next = (currentModalPos + delta + filteredCache.length) % filteredCache.length;
     openModalAt(next);
-  }
-
-  function startFullscreenSlide() {
-    if (!filteredCache.length) return showToast("No items to slide.");
-    openModalAt(0);
-    if (!autoSlideTimer) toggleAutoSlide();
-  }
-
-  function toggleAutoSlide() {
-    const btn = document.getElementById("autoSlideBtn");
-    if (autoSlideTimer) {
-      stopAutoSlide();
-    } else {
-      btn.innerHTML = "&#9208; Pause Slide";
-      autoSlideTimer = setInterval(() => stepModal(1), 2500);
-    }
-  }
-
-  function stopAutoSlide() {
-    if (autoSlideTimer) {
-      clearInterval(autoSlideTimer);
-      autoSlideTimer = null;
-    }
-    const btn = document.getElementById("autoSlideBtn");
-    if (btn) btn.innerHTML = "&#9654; Auto Slide";
-  }
-
-  function toggleMarquee() {
-    const track = document.getElementById("marqueeTrack");
-    const btn = document.getElementById("toggleMarqueeBtn");
-    const paused = track.classList.toggle("paused");
-    btn.textContent = paused ? "Play" : "Pause";
-  }
-
-  function renderRunningSlide() {
-    const panel = document.getElementById("runningSlidePanel");
-    const track = document.getElementById("marqueeTrack");
-    if (!filteredCache.length) {
-      panel.style.display = "none";
-      track.innerHTML = "";
-      return;
-    }
-    panel.style.display = "block";
-    const sample = filteredCache.slice(0, 24);
-    const doubled = sample.concat(sample);
-    track.innerHTML = doubled.map((origIdx, i) => {
-      const it = items[origIdx];
-      const pos = i % sample.length;
-      const url = getImageUrl(it.v);
-      const wt = typeof it.w === "number" && !isNaN(it.w) ? `${it.w.toFixed(2)}g` : "";
-      return `
-        <div class="slide-card" onclick="openModalAt(${pos})">
-          <img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.style.opacity='0.25'" />
-          <div class="slide-meta">
-            <b>${esc(it.v)}</b>
-            <span>${esc(it.p || it.c)} ${wt ? "• " + wt : ""}</span>
-          </div>
-        </div>
-      `;
-    }).join("");
   }
 
   function resetAndRender() { currentPage = 1; renderGrid(); }
@@ -793,13 +826,15 @@
       if (!isNaN(minWtVal) && (w === null || w < minWtVal)) continue;
       if (!isNaN(maxWtVal) && (w === null || w > maxWtVal)) continue;
 
-      if (q && !(
-        it.v.includes(q) ||
-        (it.p && it.p.toUpperCase().includes(q)) ||
-        (it.c && it.c.toUpperCase().includes(q)) ||
-        itemStoreKeys.some(st => st.includes(q)) ||
-        (w !== null && String(w).includes(q))
-      )) continue;
+      if (q) {
+        const matchBasic = it.v.includes(q) ||
+          (it.p && it.p.toUpperCase().includes(q)) ||
+          (it.c && it.c.toUpperCase().includes(q)) ||
+          itemStoreKeys.some(st => st.includes(q)) ||
+          (w !== null && String(w).includes(q));
+        const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
+        if (!matchBasic && !matchLot) continue;
+      }
 
       filteredCache.push(i);
       totalPieces += (it.q || 1);
@@ -809,8 +844,6 @@
     document.getElementById("totalProdCount").textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
     document.getElementById("uniqueCount").textContent = `Unique Variants: ${totalUnique.toLocaleString()}`;
 
-    renderRunningSlide();
-
     const maxPage = Math.max(1, Math.ceil(totalUnique / PAGE_SIZE));
     if (currentPage > maxPage) currentPage = maxPage;
     const start = (currentPage - 1) * PAGE_SIZE;
@@ -818,7 +851,7 @@
 
     document.getElementById("pageInfo").textContent = totalUnique
       ? `Showing ${start + 1}–${start + slice.length} of ${totalUnique.toLocaleString()} unique (Page ${currentPage}/${maxPage})`
-      : "No stock loaded — upload Excel or stock_data.json";
+      : "No stock loaded — upload stock_data.json or Excel";
     document.getElementById("prevBtn").disabled = currentPage <= 1;
     document.getElementById("nextBtn").disabled = currentPage >= maxPage;
 
@@ -848,7 +881,7 @@
               <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
               <span>#${filteredPos + 1} &bull; ${it.q} pc${it.q === 1 ? "" : "s"}</span>
             </label>
-            <span style="font-size:0.72rem;color:#6b7280;">Click photo &rarr;</span>
+            <span style="font-size:0.72rem;color:#6b7280;cursor:pointer;" onclick="openModalAt(${filteredPos})">All details &rarr;</span>
           </div>
           <div class="img-box" onclick="openModalAt(${filteredPos})">
             ${url
@@ -856,7 +889,7 @@
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
-            <div class="sku-title">${esc(it.v)}</div>
+            <div class="sku-title" onclick="openModalAt(${filteredPos})">${esc(it.v)}</div>
             <div class="meta-row">
               ${it.p ? `<span class="tag">${esc(it.p)}</span>` : ""}
               ${it.c ? `<span class="tag tag-cat">${esc(it.c)}</span>` : ""}
@@ -873,7 +906,7 @@
   document.getElementById("excelInput").addEventListener("change", e => {
     const file = e.target.files[0]; if (!file) return;
     const lbl = document.getElementById("uploadLabel");
-    lbl.textContent = "Processing unique variants...";
+    lbl.textContent = "Processing lots, weights & variants...";
 
     setTimeout(() => {
       const reader = new FileReader();
@@ -887,7 +920,9 @@
 
           const slCol = h.findIndex(x => x === "STORE LOCATION" || x === "SL" || x === "STORE");
           const vCol = h.findIndex(x => x === "VARIENT CODE" || x === "VARIANT CODE" || x === "SKU");
+          const lotCol = h.findIndex(x => x === "LOT_NUMBER" || x === "LOT NUMBER" || x === "LOT NO");
           const qtyCol = h.findIndex(x => x === "QTY");
+          const sizeCol = h.findIndex(x => x === "SIZE");
           const wtCol = h.findIndex(x => x === "WT" || x === "WEIGHT" || x === "NET WT");
           const prodCol = h.findIndex(x => x === "CATEGORY" || x === "PRODUCT");
           const clusCol = h.findIndex(x => x === "CLUSTER");
@@ -902,9 +937,13 @@
             if (!variant) continue;
 
             const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
+            const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
+            const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
             const rowQty = qtyCol >= 0 && !isNaN(parseFloat(r[qtyCol])) ? Math.max(1, parseInt(r[qtyCol], 10)) : 1;
             const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
             const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
+
+            const piece = szVal ? [storeCode, lotNo, wtVal, rowQty, szVal] : (rowQty !== 1 ? [storeCode, lotNo, wtVal, rowQty] : [storeCode, lotNo, wtVal]);
 
             if (!uniqueMap.has(variant)) {
               const storesObj = {};
@@ -920,7 +959,8 @@
                 pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
                 ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
                 q: rowQty,
-                s: storesObj
+                s: storesObj,
+                d: [piece]
               });
             } else {
               const entry = uniqueMap.get(variant);
@@ -933,6 +973,7 @@
                 }
               }
               if (storeCode) entry.s[storeCode] = (entry.s[storeCode] || 0) + rowQty;
+              entry.d.push(piece);
             }
           }
 
@@ -946,7 +987,7 @@
           selectedVariants.clear();
           saveItemsToDB(); rebuildFilterOptions(); resetAndRender(); updateSelectionUI();
           document.getElementById("saveRepoBtn").style.display = "inline-block";
-          showToast(`Loaded ${imported.length.toLocaleString()} unique variants`);
+          showToast(`Loaded ${imported.length.toLocaleString()} unique variants with lot & weight details`);
         } catch (err) {
           alert("Error reading file: " + err.message);
         } finally {
@@ -960,7 +1001,10 @@
 
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
-    const blob = new Blob([JSON.stringify({ items })], { type: "application/json" });
+    const compact = items.map(it => ({
+      v: it.v, p: it.p, c: it.c, k: it.k, pb: it.pb, ms: it.ms, q: it.q, d: it.d
+    }));
+    const blob = new Blob([JSON.stringify({ items: compact })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "stock_data.json";
@@ -982,11 +1026,11 @@
     const rows = targetItems.map((it, i) => {
       const u = getImageUrl(it.v);
       const wtStr = formatWeight(it);
-      const storesStr = formatStoresText(it.s, true);
-      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(storesStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
+      const lotsStr = Array.isArray(it.d) ? it.d.map(r => `${r[0]}:${r[1]}(${r[2]}g)`).join(", ") : "";
+      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
     }).join("");
 
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>WEIGHT</th><th>KT</th><th>TOTAL PCS</th><th>STORES AVAILABLE</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>WEIGHT RANGE</th><th>KT</th><th>TOTAL PCS</th><th>STORE : LOT NO (WT)</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
     a.download = onlySelected ? "Selected_Variants_Catalog.xls" : "Unique_Variants_Catalog.xls";
