@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Product Easy Finder</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
     input, select, .selectable { user-select: text; -webkit-user-select: text; }
@@ -237,8 +236,8 @@
 
 <div id="lockScreen" class="lock-overlay">
   <div class="quote-banner" style="max-width:340px;width:100%;">
-    <div class="quote-title">நல்லெண்ணம்</div>
-    <div class="quote-text">எண்ணங்கள் அழகானால்,<br>எல்லாமே அழகாக மாறும்.</div>
+    <div class="quote-title">Right product, right customer, right approach</div>
+    <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
   <form class="lock-card" onsubmit="unlockApp(event)">
     <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">PRODUCT EASY FINDER</h2>
@@ -261,8 +260,8 @@
     </div>
   </div>
   <div class="actions">
-    <button type="button" class="btn btn-light" id="linkFolderBtn" onclick="linkLocalFolder()" title="Select your PC stock folder once; any Excel file saved there updates this site automatically">&#128193; Link Local Folder (Auto-Fetch)</button>
-    <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all phones & store PCs">Download stock_data.json</button>
+    <button type="button" class="btn btn-light" id="linkFolderBtn" onclick="linkLocalFolder()" title="Select your PC stock folder once; any Excel file saved there updates this site automatically">&#128193; Link Local Folder</button>
+    <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Selected (0)</button>
     <button class="btn btn-light" onclick="exportExcel(false)">Export Excel</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF Selected (0)</button>
@@ -282,16 +281,16 @@
     </div>
   </div>
 
-  <div class="panel no-print" style="background:#ecfdf5;border-color:#6ee7b7;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-    <div style="font-size:0.84rem;color:#065f46;font-weight:600;">
-      <b>GitHub Auto-Sync Active:</b> Automatically fetches your uploaded Excel file from <code>partha361/s1</code> on every mobile and laptop—no manual upload needed.
+  <div id="mobileNoticeBanner" class="panel no-print" style="background:#ecfdf5;border-color:#6ee7b7;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+    <div id="mobileNoticeText" style="font-size:0.84rem;color:#065f46;font-weight:600;">
+      <b>Auto-Sync Ready:</b> Automatically loads your latest stock from GitHub on mobile and laptop.
     </div>
-    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.8rem;" onclick="forceSyncServerStock()">&#8635; Refresh GitHub Excel</button>
+    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.8rem;" onclick="forceSyncServerStock()">&#8635; Refresh Stock</button>
   </div>
 
   <div class="quote-banner">
-    <div class="quote-title">நல்லெண்ணம்</div>
-    <div class="quote-text">எண்ணங்கள் அழகானால்,<br>எல்லாமே அழகாக மாறும்.</div>
+    <div class="quote-title">Right product, right customer, right approach</div>
+    <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
   <!-- Multi-Select Filters & Catalogue -->
@@ -395,7 +394,7 @@
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Hover photo to magnify &bull; Click photo or <b>Zoom</b> for full-screen zoom &amp; lot details</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Click photo or <b>Zoom</b> for full-screen zoom, Karat, Size, Lot No &amp; Weights</div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
@@ -461,8 +460,10 @@
   const DB_NAME = "pef_catalog_permanent";
   const STORE_KEY = "unique_items_permanent";
   const DIR_HANDLE_KEY = "linked_stock_dir_handle";
-  const LEGACY_DBS = ["pef_unique_catalog_v6", "pef_unique_catalog_v5"];
   const PAGE_SIZE = 48;
+
+  // Detect iOS / Android mobile browsers so we never crash WebKit RAM by parsing huge 18MB+ .xlsb binary files on phone
+  const IS_MOBILE = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "");
 
   const WEIGHT_RANGES = [
     { id: "0-2", label: "Under 2g", min: 0, max: 2 },
@@ -485,13 +486,11 @@
   let currentModalPos = -1;
   let currentModalItem = null;
 
-  // Local Folder Auto-Watch State
   let linkedDirHandle = null;
   let lastSyncedSig = localStorage.getItem("pef_last_synced_sig") || "";
   let folderWatchTimer = null;
   let isSyncingFolder = false;
 
-  // Interactive Zoom & Pan State
   let zoomLevel = 1;
   let panX = 0;
   let panY = 0;
@@ -501,6 +500,18 @@
   let dragStartY = 0;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+
+  // Dynamically load SheetJS only on Desktop when needed so iOS Safari never allocates extra memory
+  function loadSheetJS() {
+    return new Promise((resolve, reject) => {
+      if (window.XLSX) return resolve(window.XLSX);
+      const s = document.createElement("script");
+      s.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+      s.onload = () => resolve(window.XLSX);
+      s.onerror = () => reject(new Error("Failed to load Excel parser"));
+      document.head.appendChild(s);
+    });
+  }
 
   function applyZoomTransform() {
     const stage = document.getElementById("zoomStage");
@@ -548,8 +559,8 @@
     }
   }
 
-  // Hover Magnifier on Card Images
   function hoverZoomCard(box, e) {
+    if (IS_MOBILE) return;
     const img = box.querySelector("img");
     if (!img) return;
     const rect = box.getBoundingClientRect();
@@ -559,6 +570,7 @@
     img.style.transform = "scale(2.1)";
   }
   function resetCardHover(box) {
+    if (IS_MOBILE) return;
     const img = box.querySelector("img");
     if (!img) return;
     img.style.transformOrigin = "center center";
@@ -684,6 +696,37 @@
     if (!wasOpen) menu.classList.add("open");
   }
 
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
+  const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
+
+  function formatKaratRaw(rawVal) {
+    return String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
+  }
+
+  function formatKaratDisplay(kVal) {
+    const s = String(kVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
+    if (!s) return "N/A";
+    if (/KT$/.test(s)) return s;
+    if (/K$/.test(s)) return s + "T";
+    if (/^\d+$/.test(s)) return s + "KT";
+    return s;
+  }
+
+  function getItemSizes(it) {
+    const out = new Set();
+    if (it && typeof it.sz === "string" && it.sz.trim()) {
+      it.sz.split(",").forEach(x => { const t = x.trim(); if (t) out.add(t); });
+    }
+    if (it && Array.isArray(it.d)) {
+      for (let i = 0; i < it.d.length; i++) {
+        const s = String(it.d[i][4] ?? "").trim();
+        if (s) out.add(s);
+      }
+    }
+    return [...out];
+  }
+
   function normalizeItem(raw) {
     const details = Array.isArray(raw.d) ? raw.d : [];
     const storesObj = raw.s ? { ...raw.s } : {};
@@ -721,7 +764,7 @@
       w: firstW,
       minW: minW,
       maxW: maxW,
-      k: formatKaratRaw(raw.k || raw.kt || raw.karat || "", raw.v || raw.variant || ""),
+      k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
       sz: String(raw.sz || raw.size || "").trim(),
@@ -783,9 +826,10 @@
     badge.textContent = sourceLabel || localStorage.getItem("pef_data_source") || "Auto-Loaded";
   }
 
-  function parseExcelBuffer(arrayBuffer) {
-    const wb = XLSX.read(new Uint8Array(arrayBuffer), { type: "array" });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+  async function parseExcelBuffer(arrayBuffer) {
+    const XLSXLib = await loadSheetJS();
+    const wb = XLSXLib.read(new Uint8Array(arrayBuffer), { type: "array" });
+    const rows = XLSXLib.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
     let hIdx = rows.findIndex(r => r.some(c => /^(sku|vari[ae]nt\s*code)$/i.test(String(c).trim())));
     if (hIdx < 0) hIdx = 0;
     const h = rows[hIdx].map(x => String(x).trim().toUpperCase());
@@ -827,7 +871,7 @@
           w: wtVal,
           minW: wtVal,
           maxW: wtVal,
-          k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : "", variant),
+          k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
           q: rowQty,
@@ -851,6 +895,95 @@
     return Array.from(uniqueMap.values());
   }
 
+  async function tryLoadJsonFromGitHub() {
+    try {
+      const resp = await fetch("./stock_data.json?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) return false;
+      const data = await resp.json();
+      const arr = Array.isArray(data) ? data : (data.items || []);
+      if (!arr.length) return false;
+      items = arr.map(normalizeItem);
+      selectedVariants.clear();
+      await saveItemsToDB("Auto-Synced (GitHub)");
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function tryFetchAndLoadExcelUrl(fileUrl, labelName, expectedSig = "") {
+    const pageInfo = document.getElementById("pageInfo");
+    if (pageInfo) pageInfo.textContent = `Downloading ${labelName}...`;
+    const resp = await fetch(fileUrl, { cache: "no-store" });
+    if (!resp.ok) return false;
+    const buf = await resp.arrayBuffer();
+    if (!buf || buf.byteLength < 64) return false;
+    if (pageInfo) pageInfo.textContent = `Parsing ${labelName} (${(buf.byteLength / 1048576).toFixed(1)} MB)...`;
+    await new Promise(r => setTimeout(r, 20));
+    const imported = await parseExcelBuffer(buf);
+    if (!imported.length) return false;
+    items = imported;
+    selectedVariants.clear();
+    if (expectedSig) localStorage.setItem("pef_repo_excel_sig", expectedSig);
+    await saveItemsToDB(`Auto-Fetched: ${labelName}`);
+    document.getElementById("saveRepoBtn").style.display = "inline-block";
+    return true;
+  }
+
+  async function autoFetchFromGitHub(forceRefresh = false) {
+    // 1. Always try lightweight stock_data.json first — loads cleanly on BOTH iPhone/Android & Laptop without crashing WebKit memory!
+    if (await tryLoadJsonFromGitHub()) {
+      return true;
+    }
+
+    // 2. If stock_data.json is not yet in the repo:
+    // On Desktop, parse the uploaded .xlsb/.xlsx file in-browser and prompt to download stock_data.json once.
+    // On Mobile (iPhone/Android), avoid parsing huge >3 MB binary .xlsb files that exceed Safari's per-tab RAM limit!
+    if (IS_MOBILE) {
+      const notice = document.getElementById("mobileNoticeBanner");
+      const noticeTxt = document.getElementById("mobileNoticeText");
+      if (notice && noticeTxt) {
+        notice.style.background = "#fffbeb";
+        notice.style.borderColor = "#fcd34d";
+        noticeTxt.style.color = "#92400e";
+        noticeTxt.innerHTML = `<b>iPhone / Mobile Mode:</b> Upload <code>stock_data.json</code> once to <code>partha361/s1</code> (generated from your laptop or GitHub Action) so mobile opens instantly without crashing.`;
+      }
+      return false;
+    }
+
+    const savedRepoSig = localStorage.getItem("pef_repo_excel_sig") || "";
+    try {
+      const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
+      if (apiResp.ok) {
+        const files = await apiResp.json();
+        if (Array.isArray(files)) {
+          const excelFiles = files.filter(f =>
+            f && f.type === "file" &&
+            !String(f.name).startsWith("~$") &&
+            /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(String(f.name))
+          );
+          excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
+          for (const ef of excelFiles) {
+            const repoSig = `${ef.name}|${ef.sha || ef.size}`;
+            if (!forceRefresh && items.length > 0 && savedRepoSig === repoSig) {
+              updateStorageBadge(`Auto-Fetched: ${ef.name}`);
+              return true;
+            }
+            const pagesUrl = "./" + encodeURIComponent(ef.name) + "?t=" + Date.now();
+            if (await tryFetchAndLoadExcelUrl(pagesUrl, ef.name, repoSig)) return true;
+            if (ef.download_url && await tryFetchAndLoadExcelUrl(ef.download_url, ef.name, repoSig)) return true;
+          }
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb")) return true;
+    } catch (e) {}
+
+    return false;
+  }
+
   async function linkLocalFolder() {
     if (!window.showDirectoryPicker) {
       return alert("Direct local folder linking works in Google Chrome or Microsoft Edge on PC.");
@@ -864,9 +997,7 @@
       await syncLinkedFolder(true);
       startFolderWatcher();
     } catch (e) {
-      if (e.name !== "AbortError") {
-        alert("Could not link folder: " + e.message);
-      }
+      if (e.name !== "AbortError") alert("Could not link folder: " + e.message);
     }
   }
 
@@ -896,9 +1027,7 @@
   function startFolderWatcher() {
     if (folderWatchTimer) clearInterval(folderWatchTimer);
     folderWatchTimer = setInterval(() => {
-      if (linkedDirHandle && !isSyncingFolder) {
-        syncLinkedFolder(false);
-      }
+      if (linkedDirHandle && !isSyncingFolder) syncLinkedFolder(false);
     }, 5000);
   }
 
@@ -913,7 +1042,7 @@
       banner.style.display = "flex";
       if (perm !== "granted") {
         banner.classList.add("warn");
-        bannerText.textContent = `Local Folder "${linkedDirHandle.name}" linked — click Reconnect once to auto-fetch latest Excel:`;
+        bannerText.textContent = `Local Folder "${linkedDirHandle.name}" linked — click Reconnect once:`;
         reconBtn.style.display = "inline-block";
         return;
       }
@@ -925,14 +1054,12 @@
       for await (const entry of linkedDirHandle.values()) {
         if (entry.kind === "file" && !entry.name.startsWith("~$") && /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(entry.name)) {
           const f = await entry.getFile();
-          if (!latestFile || f.lastModified > latestFile.lastModified) {
-            latestFile = f;
-          }
+          if (!latestFile || f.lastModified > latestFile.lastModified) latestFile = f;
         }
       }
 
       if (!latestFile) {
-        bannerText.textContent = `Watching Local Folder "${linkedDirHandle.name}" — save any .xlsb or .xlsx stock file inside to auto-fetch`;
+        bannerText.textContent = `Watching Local Folder "${linkedDirHandle.name}" — save any .xlsb or .xlsx file inside`;
         return;
       }
 
@@ -945,10 +1072,10 @@
       }
 
       isSyncingFolder = true;
-      bannerText.textContent = `Auto-fetching "${latestFile.name}" from "${linkedDirHandle.name}"...`;
+      bannerText.textContent = `Auto-fetching "${latestFile.name}"...`;
 
       const buf = await latestFile.arrayBuffer();
-      const imported = parseExcelBuffer(buf);
+      const imported = await parseExcelBuffer(buf);
       if (imported.length) {
         items = imported;
         selectedVariants.clear();
@@ -965,7 +1092,7 @@
     } catch (e) {
       banner.style.display = "flex";
       banner.classList.add("warn");
-      bannerText.textContent = `Folder access paused — click Reconnect Folder to resume auto-fetch`;
+      bannerText.textContent = `Folder access paused — click Reconnect Folder`;
       reconBtn.style.display = "inline-block";
     } finally {
       isSyncingFolder = false;
@@ -973,51 +1100,46 @@
   }
 
   async function initData() {
-    let loadedFromDB = false;
-
-    let cached = await getKV(STORE_KEY, DB_NAME);
-    if (!Array.isArray(cached) || !cached.length) {
-      for (const oldDb of LEGACY_DBS) {
-        const oldKey = oldDb.endsWith("v6") ? "unique_items_v6" : "unique_items_v5";
-        cached = await getKV(oldKey, oldDb);
-        if (Array.isArray(cached) && cached.length) break;
-      }
+    if (IS_MOBILE) {
+      const linkBtn = document.getElementById("linkFolderBtn");
+      if (linkBtn) linkBtn.style.display = "none";
     }
 
+    let loadedFromDB = false;
+    const cached = await getKV(STORE_KEY, DB_NAME);
     if (Array.isArray(cached) && cached.length) {
       items = cached.map(normalizeItem);
       loadedFromDB = true;
       const prevLabel = localStorage.getItem("pef_data_source") || "Auto-Loaded";
-      await saveItemsToDB(prevLabel);
-      document.getElementById("saveRepoBtn").style.display = "inline-block";
+      updateStorageBadge(prevLabel);
+      if (!IS_MOBILE) document.getElementById("saveRepoBtn").style.display = "inline-block";
     }
 
-    // Always check GitHub repo for latest uploaded Excel (.xlsb / .xlsx) or stock_data.json
-    try {
-      document.getElementById("pageInfo").textContent = "Checking GitHub repository for uploaded Excel files...";
-      const syncedFromRepo = await autoFetchExcelFromGitHub();
-      if (!syncedFromRepo && !loadedFromDB) {
-        const resp = await fetch("./stock_data.json?v=" + Date.now(), { cache: "no-store" });
-        if (resp.ok) {
-          const data = await resp.json();
-          const arr = Array.isArray(data) ? data : (data.items || []);
-          if (arr.length) {
-            items = arr.map(normalizeItem);
-            await saveItemsToDB("Auto-Loaded from Server");
-          }
-        }
-      }
-    } catch (e) {}
-
-    updateStorageBadge();
     rebuildFilterOptions();
     resetAndRender();
 
-    const savedHandle = await getKV(DIR_HANDLE_KEY, DB_NAME);
-    if (savedHandle) {
-      linkedDirHandle = savedHandle;
-      await syncLinkedFolder(false);
-      startFolderWatcher();
+    // Sync from GitHub in background
+    document.getElementById("pageInfo").textContent = loadedFromDB
+      ? "Checking GitHub for updates..."
+      : "Loading stock from GitHub...";
+
+    const synced = await autoFetchFromGitHub(false);
+    if (synced) {
+      rebuildFilterOptions();
+      resetAndRender();
+    } else if (!loadedFromDB) {
+      document.getElementById("pageInfo").textContent = IS_MOBILE
+        ? "Upload stock_data.json to GitHub partha361/s1 to view on mobile"
+        : "No stock loaded — click Link Local Folder or upload stock_data.json to GitHub";
+    }
+
+    if (!IS_MOBILE) {
+      const savedHandle = await getKV(DIR_HANDLE_KEY, DB_NAME);
+      if (savedHandle) {
+        linkedDirHandle = savedHandle;
+        await syncLinkedFolder(false);
+        startFolderWatcher();
+      }
     }
   }
 
@@ -1040,142 +1162,33 @@
     document.getElementById("passInput").focus();
   }
 
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-  const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
-  const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
-
-  function formatKaratRaw(rawVal, variantCode = "") {
-    let s = String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
-    if (!s && variantCode) {
-      const c = String(variantCode).trim().toUpperCase();
-      if (c.startsWith("51") || c.startsWith("50") || c.startsWith("55")) {
-        // fallback only if blank
-      }
-    }
-    return s;
-  }
-
-  function formatKaratDisplay(kVal) {
-    const s = String(kVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
-    if (!s) return "N/A";
-    if (/KT$/.test(s)) return s;
-    if (/K$/.test(s)) return s + "T";
-    if (/^\d+$/.test(s)) return s + "KT";
-    return s;
-  }
-
-  function getItemSizes(it) {
-    const out = new Set();
-    if (it && typeof it.sz === "string" && it.sz.trim()) {
-      it.sz.split(",").forEach(x => { const t = x.trim(); if (t) out.add(t); });
-    }
-    if (it && Array.isArray(it.d)) {
-      for (let i = 0; i < it.d.length; i++) {
-        const s = String(it.d[i][4] ?? "").trim();
-        if (s) out.add(s);
-      }
-    }
-    return [...out];
-  }
-
   function printCatalogPdf(onlySelected) {
     if (onlySelected && selectedVariants.size === 0) {
       return alert("Please select at least one design image first.");
     }
-    if (onlySelected) {
-      document.body.classList.add("print-selected-mode");
-    } else {
-      document.body.classList.remove("print-selected-mode");
-    }
+    if (onlySelected) document.body.classList.add("print-selected-mode");
+    else document.body.classList.remove("print-selected-mode");
     window.print();
     setTimeout(() => document.body.classList.remove("print-selected-mode"), 500);
   }
 
-  async function tryFetchAndLoadExcelUrl(fileUrl, labelName, expectedSig = "") {
-    const pageInfo = document.getElementById("pageInfo");
-    if (pageInfo) pageInfo.textContent = `Downloading ${labelName} from GitHub...`;
-    const resp = await fetch(fileUrl, { cache: "no-store" });
-    if (!resp.ok) return false;
-    const buf = await resp.arrayBuffer();
-    if (!buf || buf.byteLength < 64) return false;
-    if (pageInfo) pageInfo.textContent = `Reading ${labelName} (${(buf.byteLength / 1048576).toFixed(1)} MB)...`;
-    await new Promise(r => setTimeout(r, 20));
-    const imported = parseExcelBuffer(buf);
-    if (!imported.length) return false;
-    items = imported;
-    selectedVariants.clear();
-    if (expectedSig) localStorage.setItem("pef_repo_excel_sig", expectedSig);
-    await saveItemsToDB(`Auto-Fetched: ${labelName}`);
-    document.getElementById("saveRepoBtn").style.display = "inline-block";
-    return true;
-  }
-
-  async function autoFetchExcelFromGitHub(forceRefresh = false) {
-    const savedRepoSig = localStorage.getItem("pef_repo_excel_sig") || "";
-    try {
-      // 1. Query GitHub Contents API for partha361/s1 root directory to detect any uploaded Excel file
-      const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
-      if (apiResp.ok) {
-        const files = await apiResp.json();
-        if (Array.isArray(files)) {
-          const excelFiles = files.filter(f =>
-            f && f.type === "file" &&
-            !String(f.name).startsWith("~$") &&
-            /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(String(f.name))
-          );
-          excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
-          for (const ef of excelFiles) {
-            const repoSig = `${ef.name}|${ef.sha || ef.size}`;
-            if (!forceRefresh && items.length > 0 && savedRepoSig === repoSig) {
-              updateStorageBadge(`Auto-Fetched: ${ef.name}`);
-              return true;
-            }
-            const pagesUrl = "./" + encodeURIComponent(ef.name) + "?t=" + Date.now();
-            if (await tryFetchAndLoadExcelUrl(pagesUrl, ef.name, repoSig)) return true;
-            if (ef.download_url && await tryFetchAndLoadExcelUrl(ef.download_url, ef.name, repoSig)) return true;
-          }
-        }
-      }
-    } catch (e) {}
-
-    // 2. Direct fallback for "Stock 051226.xlsb"
-    try {
-      if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb")) return true;
-    } catch (e) {}
-
-    return false;
-  }
-
   async function forceSyncServerStock() {
-    try {
-      showToast("Auto-fetching latest Excel / stock data from GitHub...");
-      const gotExcel = await autoFetchExcelFromGitHub(true);
-      if (gotExcel) {
-        rebuildFilterOptions();
-        resetAndRender();
-        updateSelectionUI();
-        showToast(`Auto-loaded ${items.length.toLocaleString()} unique variants from Excel!`);
-        return;
-      }
-      const resp = await fetch("./stock_data.json?t=" + Date.now(), { cache: "no-store" });
-      if (!resp.ok) return alert("Could not fetch stock_data.json from server.");
-      const data = await resp.json();
-      const arr = Array.isArray(data) ? data : (data.items || []);
-      if (!arr.length) return alert("Server stock_data.json is empty.");
-      items = arr.map(normalizeItem);
-      selectedVariants.clear();
-      await saveItemsToDB("Synced Latest Server Stock");
+    showToast("Refreshing stock from GitHub...");
+    const ok = await autoFetchFromGitHub(true);
+    if (ok) {
       rebuildFilterOptions();
       resetAndRender();
       updateSelectionUI();
-      showToast(`Loaded ${items.length.toLocaleString()} unique variants from server!`);
-    } catch (e) {
-      alert("Error syncing server stock: " + e.message);
+      showToast(`Loaded ${items.length.toLocaleString()} unique variants!`);
+    } else if (IS_MOBILE) {
+      alert("Mobile browsers need stock_data.json in your GitHub repository (partha361/s1). On your laptop, open the site and click 'Download stock_data.json', then upload it to GitHub.");
+    } else {
+      alert("No Excel or stock_data.json found in partha361/s1.");
     }
   }
 
   async function clearAll() {
-    if (!confirm("Reset local cache and reload default server stock?")) return;
+    if (!confirm("Reset local cache and reload from GitHub?")) return;
     items = []; selectedVariants.clear();
     lastSyncedSig = "";
     localStorage.removeItem("pef_data_source");
@@ -1565,13 +1578,13 @@
 
     document.getElementById("pageInfo").textContent = totalUnique
       ? `Showing ${start + 1}–${start + slice.length} of ${totalUnique.toLocaleString()} unique (Page ${currentPage}/${maxPage})`
-      : "Click Link Local Folder (Auto-Fetch) above to load your stock folder";
+      : "";
     document.getElementById("prevBtn").disabled = currentPage <= 1;
     document.getElementById("nextBtn").disabled = currentPage >= maxPage;
 
     const grid = document.getElementById("catalogGrid");
     if (!slice.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No variants loaded. Click <b>Link Local Folder (Auto-Fetch)</b> in the top bar to select your local stock folder once.</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No variants loaded yet.</div>`;
       return;
     }
 
@@ -1626,7 +1639,7 @@
     a.href = URL.createObjectURL(blob);
     a.download = "stock_data.json";
     a.click();
-    showToast("Downloaded stock_data.json!");
+    showToast("Downloaded stock_data.json! Upload this file to GitHub so all phones & laptops open fast.");
   }
 
   function exportExcel(onlySelected) {
