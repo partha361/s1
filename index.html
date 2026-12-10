@@ -282,11 +282,11 @@
     </div>
   </div>
 
-  <div class="panel no-print" style="background:#fffbeb;border-color:#fde68a;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-    <div style="font-size:0.84rem;color:#78350f;font-weight:600;">
-      <b>Multi-Device Note:</b> Local folder linking reads files only on this PC. To show updated stock on <b>all mobiles &amp; laptops</b> automatically, push <code>stock_data.json</code> to your GitHub repo.
+  <div class="panel no-print" style="background:#ecfdf5;border-color:#6ee7b7;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+    <div style="font-size:0.84rem;color:#065f46;font-weight:600;">
+      <b>GitHub Auto-Sync Active:</b> Automatically fetches your uploaded Excel file from <code>partha361/s1</code> on every mobile and laptop—no manual upload needed.
     </div>
-    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.8rem;" onclick="forceSyncServerStock()">&#8635; Pull Latest Server Stock</button>
+    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.8rem;" onclick="forceSyncServerStock()">&#8635; Refresh GitHub Excel</button>
   </div>
 
   <div class="quote-banner">
@@ -1042,6 +1042,7 @@
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
+  const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
 
   function formatKaratRaw(rawVal, variantCode = "") {
     let s = String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
@@ -1090,21 +1091,27 @@
     setTimeout(() => document.body.classList.remove("print-selected-mode"), 500);
   }
 
-  async function tryFetchAndLoadExcelUrl(fileUrl, labelName) {
+  async function tryFetchAndLoadExcelUrl(fileUrl, labelName, expectedSig = "") {
+    const pageInfo = document.getElementById("pageInfo");
+    if (pageInfo) pageInfo.textContent = `Downloading ${labelName} from GitHub...`;
     const resp = await fetch(fileUrl, { cache: "no-store" });
     if (!resp.ok) return false;
     const buf = await resp.arrayBuffer();
     if (!buf || buf.byteLength < 64) return false;
+    if (pageInfo) pageInfo.textContent = `Reading ${labelName} (${(buf.byteLength / 1048576).toFixed(1)} MB)...`;
+    await new Promise(r => setTimeout(r, 20));
     const imported = parseExcelBuffer(buf);
     if (!imported.length) return false;
     items = imported;
     selectedVariants.clear();
+    if (expectedSig) localStorage.setItem("pef_repo_excel_sig", expectedSig);
     await saveItemsToDB(`Auto-Fetched: ${labelName}`);
     document.getElementById("saveRepoBtn").style.display = "inline-block";
     return true;
   }
 
-  async function autoFetchExcelFromGitHub() {
+  async function autoFetchExcelFromGitHub(forceRefresh = false) {
+    const savedRepoSig = localStorage.getItem("pef_repo_excel_sig") || "";
     try {
       // 1. Query GitHub Contents API for partha361/s1 root directory to detect any uploaded Excel file
       const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
@@ -1116,21 +1123,24 @@
             !String(f.name).startsWith("~$") &&
             /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(String(f.name))
           );
-          // Prefer newest/largest stock Excel file first (e.g., Stock 051226.xlsb)
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
-            const rawUrl = ef.download_url || ("./" + encodeURIComponent(ef.name));
-            const ok = await tryFetchAndLoadExcelUrl(rawUrl, ef.name);
-            if (ok) return true;
+            const repoSig = `${ef.name}|${ef.sha || ef.size}`;
+            if (!forceRefresh && items.length > 0 && savedRepoSig === repoSig) {
+              updateStorageBadge(`Auto-Fetched: ${ef.name}`);
+              return true;
+            }
+            const pagesUrl = "./" + encodeURIComponent(ef.name) + "?t=" + Date.now();
+            if (await tryFetchAndLoadExcelUrl(pagesUrl, ef.name, repoSig)) return true;
+            if (ef.download_url && await tryFetchAndLoadExcelUrl(ef.download_url, ef.name, repoSig)) return true;
           }
         }
       }
     } catch (e) {}
 
-    // 2. Fallback direct fetch for "Stock 051226.xlsb"
+    // 2. Direct fallback for "Stock 051226.xlsb"
     try {
-      const ok = await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb");
-      if (ok) return true;
+      if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb")) return true;
     } catch (e) {}
 
     return false;
@@ -1139,7 +1149,7 @@
   async function forceSyncServerStock() {
     try {
       showToast("Auto-fetching latest Excel / stock data from GitHub...");
-      const gotExcel = await autoFetchExcelFromGitHub();
+      const gotExcel = await autoFetchExcelFromGitHub(true);
       if (gotExcel) {
         rebuildFilterOptions();
         resetAndRender();
@@ -1170,6 +1180,7 @@
     lastSyncedSig = "";
     localStorage.removeItem("pef_data_source");
     localStorage.removeItem("pef_last_synced_sig");
+    localStorage.removeItem("pef_repo_excel_sig");
     await saveItemsToDB("");
     document.getElementById("saveRepoBtn").style.display = "none";
     updateStorageBadge("");
@@ -1271,7 +1282,7 @@
     }
     listEl.innerHTML = opts.map(val => {
       const checked = selectedFilters[type].has(val) ? "checked" : "";
-      const safeVal = val.replace(/\/g, "\\").replace(/'/g, "\'");
+      const safeVal = val.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
       return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('${type}', '${safeVal}', this.checked)"><span>${esc(val)}</span></label>`;
     }).join("");
   }
@@ -1569,7 +1580,6 @@
       const filteredPos = start + idx;
       const url = getImageUrl(it.v);
       const wtLabel = formatWeight(it);
-      const ktLabel = it.k ? `${it.k}KT` : "";
       const isSel = selectedVariants.has(it.v);
 
       const storeKeys = it.s ? Object.keys(it.s).sort() : [];
@@ -1635,7 +1645,7 @@
       const u = getImageUrl(it.v);
       const wtStr = formatWeight(it);
       const lotsStr = Array.isArray(it.d) ? it.d.map(r => `${r[0]}:${r[1]}(${r[2]}g)`).join(", ") : "";
-      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
+      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
     }).join("");
 
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>WEIGHT RANGE</th><th>KT</th><th>TOTAL PCS</th><th>STORE : LOT NO (WT)</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
