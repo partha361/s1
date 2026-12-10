@@ -7,7 +7,7 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
-    input, select { user-select: text; -webkit-user-select: text; }
+    input, select, .selectable { user-select: text; -webkit-user-select: text; }
     body { margin: 0; background: #f4f5f9; color: #1f2937; }
     header { background: #832729; color: #fff; padding: 12px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.16); }
     .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
@@ -15,12 +15,13 @@
     .user-tag { text-align: right; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); padding: 6px 12px; border-radius: 8px; line-height: 1.25; }
     .user-name { font-weight: 800; font-size: 0.92rem; letter-spacing: 0.6px; color: #fff; }
     .user-org { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.3px; color: #fde68a; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn { border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-light { background: #fff; color: #832729; }
     .btn-primary { background: #832729; color: #fff; }
     .btn-gold { background: #fef3c7; color: #92400e; }
+    .btn-green { background: #dcfce7; color: #166534; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
 
     .container { max-width: 1380px; margin: 16px auto; padding: 0 14px 40px; }
@@ -29,7 +30,14 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
-    .filter-grid { display: grid; grid-template-columns: 1.8fr 1.3fr 1.2fr 1.2fr 1.2fr 0.75fr 0.75fr auto; gap: 8px; align-items: center; }
+    .sync-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46;
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.88rem; font-weight: 700;
+    }
+    .sync-banner.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+
+    .filter-grid { display: grid; grid-template-columns: 1.5fr 1.05fr 1.05fr 1.05fr 1.0fr 1.05fr 1.0fr 0.68fr 0.68fr auto; gap: 7px; align-items: center; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
     /* Custom Multi-Select Dropdown */
@@ -57,9 +65,10 @@
     .ms-item input { accent-color: #832729; width: 15px; height: 15px; cursor: pointer; }
 
     .status-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f3f4f6; }
-    .status-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 800; }
+    .status-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .stat-pill.green { background: #f0fdf4; border-color: #bbf7d0; color: #166534; font-size: 0.78rem; }
 
     /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
@@ -78,16 +87,27 @@
     .card-chk-wrap { display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .card-chk-wrap input { accent-color: #832729; width: 15px; height: 15px; cursor: pointer; }
 
+    .zoom-pill-btn {
+      background: #832729; color: #fff; border: none; border-radius: 6px;
+      padding: 3px 9px; font-size: 0.73rem; font-weight: 700; cursor: pointer;
+    }
+    .zoom-pill-btn:hover { background: #681d1f; }
+
     .img-box {
       width: 100%; height: 235px; background: #ffffff;
       display: flex; align-items: center; justify-content: center;
       padding: 8px; cursor: zoom-in; border-bottom: 1px solid #f3f4f6;
+      position: relative; overflow: hidden;
     }
-    .img-box img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .img-box img {
+      width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+      transition: transform 0.15s ease-out; transform-origin: center center;
+    }
     .no-img { font-size: 0.8rem; color: #9ca3af; text-align: center; }
 
     .card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .sku-title { font-size: 0.96rem; font-weight: 800; color: #111827; letter-spacing: 0.3px; }
+    .sku-title { font-size: 0.96rem; font-weight: 800; color: #111827; letter-spacing: 0.3px; cursor: pointer; }
+    .sku-title:hover { color: #832729; text-decoration: underline; }
     .meta-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 0.76rem; }
     .tag { background: #f3f4f6; color: #374151; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
     .tag-cat { background: #fdf2f2; color: #832729; border: 1px solid #f5d0d0; }
@@ -101,40 +121,83 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
-    /* Full Details Image Modal */
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    /* Full Details & Interactive Zoom Modal */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 14px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 840px; width: 100%; padding: 18px; text-align: center; max-height: 92vh; overflow-y: auto; }
-    .modal-box img { width: 100%; max-height: 46vh; object-fit: contain; pointer-events: none; border-radius: 8px; background: #fafafa; border: 1px solid #f3f4f6; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 16px; text-align: center; max-height: 94vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+
+    .zoom-stage {
+      position: relative; width: 100%; height: 48vh; min-height: 280px;
+      background: #111827; border-radius: 10px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid #374151; touch-action: none; cursor: zoom-in;
+    }
+    .zoom-stage.zoomed { cursor: grab; }
+    .zoom-stage.zoomed:active { cursor: grabbing; }
+    .zoom-stage.fullscreen {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; max-height: 100vh;
+      border-radius: 0; z-index: 300; border: none;
+    }
+    .zoom-stage img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      pointer-events: none; transform-origin: center center;
+      transition: transform 0.14s ease-out; will-change: transform;
+    }
+    .zoom-stage.dragging img { transition: none; }
+    .zoom-badge {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(0,0,0,0.75); color: #fff; font-size: 0.78rem; font-weight: 700;
+      padding: 4px 10px; border-radius: 6px; pointer-events: none;
+    }
+    .fs-exit-btn {
+      display: none; position: absolute; top: 14px; right: 14px;
+      background: #832729; color: #fff; border: 2px solid #fff;
+      border-radius: 8px; padding: 8px 14px; font-size: 0.86rem; font-weight: 800; cursor: pointer; z-index: 310;
+    }
+    .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
+
+    .zoom-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px; margin-top: 8px; padding: 7px 10px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+    }
+    .z-btn {
+      background: #fff; border: 1px solid #cbd5e1; color: #1e293b;
+      border-radius: 6px; padding: 5px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .z-btn:hover { background: #fdf2f2; border-color: #832729; color: #832729; }
+    .z-slider { width: 120px; accent-color: #832729; cursor: pointer; }
+
     .detail-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 8px; margin-top: 12px; text-align: left;
     }
-    .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 10px; }
+    .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; }
     .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
-    .detail-val { font-size: 0.92rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
+    .detail-val { font-size: 0.94rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
 
     .wt-pills-box {
-      margin-top: 10px; padding: 9px 12px; background: #fffbeb; border: 1px solid #fde68a;
+      margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a;
       border-radius: 8px; text-align: left;
     }
-    .wt-pills-title { font-size: 0.75rem; font-weight: 800; color: #92400e; text-transform: uppercase; margin-bottom: 6px; }
-    .wt-pills { display: flex; flex-wrap: wrap; gap: 5px; }
-    .wt-pill { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
+    .wt-pills-title { font-size: 0.76rem; font-weight: 800; color: #92400e; text-transform: uppercase; margin-bottom: 6px; }
+    .wt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wt-pill { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; padding: 3px 9px; border-radius: 6px; font-size: 0.8rem; font-weight: 800; }
 
     .lot-table-wrap {
       margin-top: 10px; border: 1px solid #dbeafe; border-radius: 8px; overflow: hidden; text-align: left;
     }
     .lot-table-head {
-      background: #eff6ff; padding: 7px 12px; font-size: 0.8rem; font-weight: 800; color: #1e3a8a;
-      border-bottom: 1px solid #dbeafe;
+      background: #eff6ff; padding: 8px 12px; font-size: 0.82rem; font-weight: 800; color: #1e3a8a;
+      border-bottom: 1px solid #dbeafe; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .lot-scroll { max-height: 210px; overflow-y: auto; }
-    .lot-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    .lot-table th { position: sticky; top: 0; background: #f8fafc; color: #475569; text-align: left; padding: 6px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.75rem; text-transform: uppercase; }
-    .lot-table td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
+    .lot-filter-inp { max-width: 210px; padding: 4px 8px !important; font-size: 0.8rem !important; border-radius: 6px !important; }
+    .lot-scroll { max-height: 220px; overflow-y: auto; }
+    .lot-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .lot-table th { position: sticky; top: 0; background: #f8fafc; color: #475569; text-align: left; padding: 7px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.74rem; text-transform: uppercase; }
+    .lot-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
     .lot-table tr:nth-child(even) td { background: #fafcff; }
-    .lot-code { font-family: ui-monospace, SFMono-Regular, monospace; font-weight: 700; color: #0f172a; }
+    .lot-code { font-family: ui-monospace, SFMono-Regular, monospace; font-weight: 800; color: #0f172a; }
     .wt-cell { font-weight: 800; color: #92400e; }
 
     .modal-nav { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
@@ -153,15 +216,18 @@
       .filter-grid { grid-template-columns: 1fr; }
       .catalog-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .img-box { height: 160px; }
+      .zoom-stage { height: 38vh; min-height: 220px; }
       header h1 { font-size: 1.02rem; }
       .user-name { font-size: 0.8rem; }
     }
     @media print {
-      .actions, .no-print, .pager, .lock-overlay, .toast, .card-chk-wrap input { display: none !important; }
+      .actions, .no-print, .pager, .lock-overlay, .toast, .card-chk-wrap input, .sync-banner, .zoom-pill-btn { display: none !important; }
+      .quote-banner { display: none !important; }
       header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; }
       .user-tag { border-color: #832729; }
       .user-name, .user-org { color: #832729; }
-      .catalog-grid { grid-template-columns: repeat(3, 1fr); }
+      body.print-selected-mode .card:not(.selected) { display: none !important; }
+      .catalog-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
     }
   </style>
 </head>
@@ -195,18 +261,34 @@
     </div>
   </div>
   <div class="actions">
-    <label class="btn btn-light" for="excelInput" id="uploadLabel">Upload Excel (.xlsb / .xlsx)</label>
-    <input type="file" id="excelInput" accept=".xlsx,.xlsm,.xls,.xlsb,.csv" style="display:none" />
-    <button class="btn btn-light" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;">Save Repo Data</button>
+    <button type="button" class="btn btn-light" id="linkFolderBtn" onclick="linkLocalFolder()" title="Select your PC stock folder once; any Excel file saved there updates this site automatically">&#128193; Link Local Folder (Auto-Fetch)</button>
+    <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all phones & store PCs">Download stock_data.json</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Selected (0)</button>
     <button class="btn btn-light" onclick="exportExcel(false)">Export Excel</button>
-    <button class="btn btn-light" onclick="window.print()">Print / PDF</button>
+    <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF Selected (0)</button>
+    <button class="btn btn-light" onclick="printCatalogPdf(false)">Print / PDF</button>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
-    <button class="btn btn-danger" onclick="clearAll()">Clear</button>
+    <button class="btn btn-danger" onclick="clearAll()">Reset Data</button>
   </div>
 </header>
 
 <div class="container">
+  <div id="syncBanner" class="sync-banner no-print">
+    <span id="syncBannerText">Local Folder Auto-Fetch Active</span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-primary" id="reconnectFolderBtn" style="display:none;padding:5px 11px;font-size:0.8rem;" onclick="resumeLinkedFolder()">Reconnect Folder (1-Click)</button>
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="syncLinkedFolder(true)">Refresh Folder</button>
+      <button type="button" class="btn btn-danger" style="padding:5px 10px;font-size:0.78rem;" onclick="unlinkLocalFolder()">Unlink</button>
+    </div>
+  </div>
+
+  <div class="panel no-print" style="background:#fffbeb;border-color:#fde68a;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+    <div style="font-size:0.84rem;color:#78350f;font-weight:600;">
+      <b>Multi-Device Note:</b> Local folder linking reads files only on this PC. To show updated stock on <b>all mobiles &amp; laptops</b> automatically, push <code>stock_data.json</code> to your GitHub repo.
+    </div>
+    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.8rem;" onclick="forceSyncServerStock()">&#8635; Pull Latest Server Stock</button>
+  </div>
+
   <div class="quote-banner">
     <div class="quote-title">நல்லெண்ணம்</div>
     <div class="quote-text">எண்ணங்கள் அழகானால்,<br>எல்லாமே அழகாக மாறும்.</div>
@@ -268,6 +350,31 @@
         </div>
       </div>
 
+      <!-- Multi-Select Karat -->
+      <div class="ms-wrap" id="ms-karat">
+        <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-karat">
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('karat', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('karat', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-karat"></div>
+        </div>
+      </div>
+
+      <!-- Multi-Select Size -->
+      <div class="ms-wrap" id="ms-size">
+        <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-size">
+          <input type="text" class="ms-search" placeholder="Search size..." oninput="filterMenuList('size', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('size', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('size', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-size"></div>
+        </div>
+      </div>
+
       <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
       <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="resetFilters()">Reset</button>
@@ -277,6 +384,7 @@
       <div class="status-left">
         <div class="stat-pill blue" id="totalProdCount">Total Products: 0 pcs</div>
         <div class="stat-pill" id="uniqueCount">Unique Variants: 0</div>
+        <div class="stat-pill green" id="storageBadge" style="display:none;"></div>
         <button type="button" class="btn btn-light no-print" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;" onclick="toggleSelectPage()">Select Page</button>
         <button type="button" class="btn btn-light no-print" id="clearSelBtn" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;display:none;" onclick="clearSelection()">Clear Selected</button>
       </div>
@@ -287,7 +395,7 @@
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Click any image to view Variant Code, Lot Number &amp; all different Weights</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Hover photo to magnify &bull; Click photo or <b>Zoom</b> for full-screen zoom &amp; lot details</div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
         <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
@@ -296,18 +404,33 @@
   </div>
 </div>
 
-<!-- Full Details Zoom Modal -->
-<div class="modal" id="imgModal" onclick="closeModal()">
+<!-- Full Details + Interactive Image Zoom Modal -->
+<div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
-    <img id="modalImg" src="" alt="Design" />
-    <div id="modalCaption" style="margin-top:10px;font-weight:800;font-size:1.15rem;color:#832729;"></div>
+    <div class="zoom-stage" id="zoomStage">
+      <div class="zoom-badge" id="zoomBadge">100% &bull; Click image to zoom</div>
+      <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
+      <img id="modalImg" src="" alt="Design" />
+    </div>
+    <div class="zoom-controls">
+      <button type="button" class="z-btn" onclick="adjustZoom(-0.5)">&minus; Zoom Out</button>
+      <input type="range" id="zoomSlider" class="z-slider" min="100" max="450" value="100" oninput="setZoomPercent(this.value)" />
+      <button type="button" class="z-btn" onclick="adjustZoom(0.5)">+ Zoom In</button>
+      <button type="button" class="z-btn" onclick="resetZoom()">Reset 100%</button>
+      <button type="button" class="z-btn" style="background:#832729;color:#fff;border-color:#832729;" onclick="toggleFullScreenZoom(event)">&#x26F6; Full Screen</button>
+    </div>
+
+    <div id="modalCaption" class="selectable" style="margin-top:10px;font-weight:800;font-size:1.18rem;color:#832729;"></div>
     <div class="detail-grid" id="modalDetails"></div>
     <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
       <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
       <div class="wt-pills" id="modalWeightsPills"></div>
     </div>
     <div class="lot-table-wrap" id="modalLotWrap">
-      <div class="lot-table-head" id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</div>
+      <div class="lot-table-head">
+        <span id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</span>
+        <input type="text" id="lotSearchInput" class="lot-filter-inp" placeholder="Filter store or lot no..." oninput="filterModalLots()" />
+      </div>
       <div class="lot-scroll">
         <table class="lot-table">
           <thead>
@@ -335,7 +458,10 @@
 <script>
   const ACCESS_PASSWORD = "15061996";
   const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
-  const DB_NAME = "pef_unique_catalog_v5";
+  const DB_NAME = "pef_catalog_permanent";
+  const STORE_KEY = "unique_items_permanent";
+  const DIR_HANDLE_KEY = "linked_stock_dir_handle";
+  const LEGACY_DBS = ["pef_unique_catalog_v6", "pef_unique_catalog_v5"];
   const PAGE_SIZE = 48;
 
   const WEIGHT_RANGES = [
@@ -347,14 +473,176 @@
     { id: "50-99999", label: "Above 50g", min: 50, max: 99999 }
   ];
 
+  const KARAT_OPTIONS = ["22KT", "18KT", "14KT"];
+
   let items = [];
-  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set() };
-  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id) };
+  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set() };
+  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [] };
   const selectedVariants = new Set();
 
   let filteredCache = [];
   let currentPage = 1;
   let currentModalPos = -1;
+  let currentModalItem = null;
+
+  // Local Folder Auto-Watch State
+  let linkedDirHandle = null;
+  let lastSyncedSig = localStorage.getItem("pef_last_synced_sig") || "";
+  let folderWatchTimer = null;
+  let isSyncingFolder = false;
+
+  // Interactive Zoom & Pan State
+  let zoomLevel = 1;
+  let panX = 0;
+  let panY = 0;
+  let isDragging = false;
+  let hasMoved = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  function applyZoomTransform() {
+    const stage = document.getElementById("zoomStage");
+    const img = document.getElementById("modalImg");
+    const badge = document.getElementById("zoomBadge");
+    const slider = document.getElementById("zoomSlider");
+    if (zoomLevel <= 1) {
+      zoomLevel = 1;
+      panX = 0;
+      panY = 0;
+      stage.classList.remove("zoomed");
+      badge.textContent = "100% • Click image to zoom";
+    } else {
+      stage.classList.add("zoomed");
+      badge.textContent = `${Math.round(zoomLevel * 100)}% • Drag to move • Click to cycle`;
+    }
+    if (slider) slider.value = Math.round(zoomLevel * 100);
+    img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+  }
+
+  function setZoomPercent(pct) {
+    zoomLevel = Math.min(4.5, Math.max(1, Number(pct) / 100));
+    applyZoomTransform();
+  }
+
+  function resetZoom() {
+    zoomLevel = 1;
+    panX = 0;
+    panY = 0;
+    applyZoomTransform();
+  }
+
+  function adjustZoom(delta) {
+    zoomLevel = Math.min(4.5, Math.max(1, +(zoomLevel + delta).toFixed(2)));
+    applyZoomTransform();
+  }
+
+  function toggleFullScreenZoom(e) {
+    if (e) e.stopPropagation();
+    const stage = document.getElementById("zoomStage");
+    stage.classList.toggle("fullscreen");
+    if (stage.classList.contains("fullscreen") && zoomLevel === 1) {
+      zoomLevel = 1.8;
+      applyZoomTransform();
+    }
+  }
+
+  // Hover Magnifier on Card Images
+  function hoverZoomCard(box, e) {
+    const img = box.querySelector("img");
+    if (!img) return;
+    const rect = box.getBoundingClientRect();
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    img.style.transformOrigin = `${xPct}% ${yPct}%`;
+    img.style.transform = "scale(2.1)";
+  }
+  function resetCardHover(box) {
+    const img = box.querySelector("img");
+    if (!img) return;
+    img.style.transformOrigin = "center center";
+    img.style.transform = "scale(1)";
+  }
+
+  (function initZoomEvents() {
+    const stage = document.getElementById("zoomStage");
+
+    stage.addEventListener("pointerdown", e => {
+      if (e.target.closest(".fs-exit-btn")) return;
+      isDragging = true;
+      hasMoved = false;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      stage.classList.add("dragging");
+      stage.setPointerCapture(e.pointerId);
+    });
+
+    stage.addEventListener("pointermove", e => {
+      if (!isDragging) return;
+      const nx = e.clientX - dragStartX;
+      const ny = e.clientY - dragStartY;
+      if (Math.hypot(nx - panX, ny - panY) > 4) hasMoved = true;
+      if (zoomLevel > 1) {
+        panX = nx;
+        panY = ny;
+        applyZoomTransform();
+      }
+    });
+
+    stage.addEventListener("pointerup", e => {
+      if (!isDragging) return;
+      isDragging = false;
+      stage.classList.remove("dragging");
+      if (!hasMoved && !e.target.closest(".fs-exit-btn")) {
+        const rect = stage.getBoundingClientRect();
+        const clickOffsetX = (rect.left + rect.width / 2) - e.clientX;
+        const clickOffsetY = (rect.top + rect.height / 2) - e.clientY;
+        if (zoomLevel < 2) {
+          zoomLevel = 2.2;
+          panX = clickOffsetX * 0.9;
+          panY = clickOffsetY * 0.9;
+        } else if (zoomLevel < 3.2) {
+          zoomLevel = 3.5;
+          panX = clickOffsetX * 1.4;
+          panY = clickOffsetY * 1.4;
+        } else {
+          zoomLevel = 1;
+          panX = 0;
+          panY = 0;
+        }
+        applyZoomTransform();
+      }
+    });
+
+    stage.addEventListener("wheel", e => {
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.35 : -0.35;
+      adjustZoom(step);
+    }, { passive: false });
+
+    stage.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = zoomLevel;
+      }
+    }, { passive: true });
+
+    stage.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        zoomLevel = Math.min(4.5, Math.max(1, +(pinchStartZoom * (dist / pinchStartDist)).toFixed(2)));
+        applyZoomTransform();
+      }
+    }, { passive: true });
+  })();
 
   let toastTimer;
   function showToast(msg) {
@@ -362,17 +650,23 @@
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
   }
 
   document.addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) { e.preventDefault(); showToast("Saving or viewing source is restricted."); }
     if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) { e.preventDefault(); showToast("Developer tools are restricted."); }
-    if (document.getElementById("imgModal").classList.contains("open")) {
+    if (document.getElementById("imgModal").classList.contains("open") && document.activeElement?.id !== "lotSearchInput") {
       if (e.key === "ArrowRight") stepModal(1);
       if (e.key === "ArrowLeft") stepModal(-1);
-      if (e.key === "Escape") closeModal();
+      if (e.key === "+" || e.key === "=") adjustZoom(0.5);
+      if (e.key === "-") adjustZoom(-0.5);
+      if (e.key === "Escape") {
+        const stage = document.getElementById("zoomStage");
+        if (stage.classList.contains("fullscreen")) stage.classList.remove("fullscreen");
+        else closeModal();
+      }
     }
   });
   document.addEventListener("contextmenu", e => { e.preventDefault(); showToast("Right-click is restricted."); });
@@ -427,66 +721,304 @@
       w: firstW,
       minW: minW,
       maxW: maxW,
-      k: String(raw.k || raw.kt || "").replace(/\.0$/, "").trim(),
+      k: formatKaratRaw(raw.k || raw.kt || raw.karat || "", raw.v || raw.variant || ""),
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
+      sz: String(raw.sz || raw.size || "").trim(),
       q: totalQ,
       s: storesObj,
       d: details
     };
   }
 
-  function openDB() {
+  function openDB(name = DB_NAME) {
     return new Promise((res, rej) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("kv");
+      const req = indexedDB.open(name, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv");
+      };
       req.onsuccess = () => res(req.result);
       req.onerror = () => rej(req.error);
     });
   }
-  async function saveItemsToDB() {
+
+  async function putKV(key, val) {
     try {
-      const db = await openDB();
+      const db = await openDB(DB_NAME);
       const tx = db.transaction("kv", "readwrite");
-      tx.objectStore("kv").put(items, "unique_items_v5");
+      tx.objectStore("kv").put(val, key);
     } catch (e) {}
+  }
+
+  async function getKV(key, dbName = DB_NAME) {
+    try {
+      const db = await openDB(dbName);
+      if (!db.objectStoreNames.contains("kv")) return null;
+      return await new Promise(resolve => {
+        const tx = db.transaction("kv", "readonly");
+        const req = tx.objectStore("kv").get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveItemsToDB(sourceLabel) {
+    await putKV(STORE_KEY, items);
+    if (sourceLabel !== undefined) {
+      localStorage.setItem("pef_data_source", sourceLabel);
+      updateStorageBadge(sourceLabel);
+    }
+  }
+
+  function updateStorageBadge(sourceLabel) {
+    const badge = document.getElementById("storageBadge");
+    if (!items.length) {
+      badge.style.display = "none";
+      return;
+    }
+    badge.style.display = "inline-block";
+    badge.textContent = sourceLabel || localStorage.getItem("pef_data_source") || "Auto-Loaded";
+  }
+
+  function parseExcelBuffer(arrayBuffer) {
+    const wb = XLSX.read(new Uint8Array(arrayBuffer), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+    let hIdx = rows.findIndex(r => r.some(c => /^(sku|vari[ae]nt\s*code)$/i.test(String(c).trim())));
+    if (hIdx < 0) hIdx = 0;
+    const h = rows[hIdx].map(x => String(x).trim().toUpperCase());
+
+    const slCol = h.findIndex(x => x === "STORE LOCATION" || x === "SL" || x === "STORE");
+    const vCol = h.findIndex(x => x === "VARIENT CODE" || x === "VARIANT CODE" || x === "SKU");
+    const lotCol = h.findIndex(x => x === "LOT_NUMBER" || x === "LOT NUMBER" || x === "LOT NO");
+    const qtyCol = h.findIndex(x => x === "QTY");
+    const sizeCol = h.findIndex(x => x === "SIZE");
+    const wtCol = h.findIndex(x => x === "WT" || x === "WEIGHT" || x === "NET WT");
+    const prodCol = h.findIndex(x => x === "CATEGORY" || x === "PRODUCT");
+    const clusCol = h.findIndex(x => x === "CLUSTER");
+    const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
+    const pbCol = h.findIndex(x => x === "PB");
+    const msCol = h.findIndex(x => x === "MS STATUS");
+
+    const uniqueMap = new Map();
+    for (let i = hIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      const variant = String(r[vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
+      if (!variant) continue;
+
+      const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
+      const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
+      const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
+      const rowQty = qtyCol >= 0 && !isNaN(parseFloat(r[qtyCol])) ? Math.max(1, parseInt(r[qtyCol], 10)) : 1;
+      const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
+      const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
+
+      const piece = szVal ? [storeCode, lotNo, wtVal, rowQty, szVal] : (rowQty !== 1 ? [storeCode, lotNo, wtVal, rowQty] : [storeCode, lotNo, wtVal]);
+
+      if (!uniqueMap.has(variant)) {
+        const storesObj = {};
+        if (storeCode) storesObj[storeCode] = rowQty;
+        uniqueMap.set(variant, {
+          v: variant,
+          p: prodCol >= 0 ? String(r[prodCol] || "").trim() : "",
+          c: (clusCol >= 0 ? String(r[clusCol] || "").trim().toUpperCase() : "") || getAutoCat(variant),
+          w: wtVal,
+          minW: wtVal,
+          maxW: wtVal,
+          k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : "", variant),
+          pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
+          ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
+          q: rowQty,
+          s: storesObj,
+          d: [piece]
+        });
+      } else {
+        const entry = uniqueMap.get(variant);
+        entry.q += rowQty;
+        if (wtVal !== null) {
+          if (entry.w === null) { entry.w = entry.minW = entry.maxW = wtVal; }
+          else {
+            if (wtVal < entry.minW) entry.minW = wtVal;
+            if (wtVal > entry.maxW) entry.maxW = wtVal;
+          }
+        }
+        if (storeCode) entry.s[storeCode] = (entry.s[storeCode] || 0) + rowQty;
+        entry.d.push(piece);
+      }
+    }
+    return Array.from(uniqueMap.values());
+  }
+
+  async function linkLocalFolder() {
+    if (!window.showDirectoryPicker) {
+      return alert("Direct local folder linking works in Google Chrome or Microsoft Edge on PC.");
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ mode: "read" });
+      linkedDirHandle = handle;
+      await putKV(DIR_HANDLE_KEY, handle);
+      lastSyncedSig = "";
+      localStorage.removeItem("pef_last_synced_sig");
+      await syncLinkedFolder(true);
+      startFolderWatcher();
+    } catch (e) {
+      if (e.name !== "AbortError") {
+        alert("Could not link folder: " + e.message);
+      }
+    }
+  }
+
+  async function resumeLinkedFolder() {
+    if (!linkedDirHandle) return linkLocalFolder();
+    try {
+      const perm = await linkedDirHandle.requestPermission({ mode: "read" });
+      if (perm === "granted") {
+        await syncLinkedFolder(true);
+        startFolderWatcher();
+      }
+    } catch (e) {
+      linkLocalFolder();
+    }
+  }
+
+  async function unlinkLocalFolder() {
+    linkedDirHandle = null;
+    lastSyncedSig = "";
+    localStorage.removeItem("pef_last_synced_sig");
+    await putKV(DIR_HANDLE_KEY, null);
+    if (folderWatchTimer) clearInterval(folderWatchTimer);
+    document.getElementById("syncBanner").style.display = "none";
+    showToast("Local folder unlinked.");
+  }
+
+  function startFolderWatcher() {
+    if (folderWatchTimer) clearInterval(folderWatchTimer);
+    folderWatchTimer = setInterval(() => {
+      if (linkedDirHandle && !isSyncingFolder) {
+        syncLinkedFolder(false);
+      }
+    }, 5000);
+  }
+
+  async function syncLinkedFolder(forceReload) {
+    if (!linkedDirHandle || isSyncingFolder) return;
+    const banner = document.getElementById("syncBanner");
+    const bannerText = document.getElementById("syncBannerText");
+    const reconBtn = document.getElementById("reconnectFolderBtn");
+
+    try {
+      const perm = await linkedDirHandle.queryPermission({ mode: "read" });
+      banner.style.display = "flex";
+      if (perm !== "granted") {
+        banner.classList.add("warn");
+        bannerText.textContent = `Local Folder "${linkedDirHandle.name}" linked — click Reconnect once to auto-fetch latest Excel:`;
+        reconBtn.style.display = "inline-block";
+        return;
+      }
+
+      banner.classList.remove("warn");
+      reconBtn.style.display = "none";
+
+      let latestFile = null;
+      for await (const entry of linkedDirHandle.values()) {
+        if (entry.kind === "file" && !entry.name.startsWith("~$") && /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(entry.name)) {
+          const f = await entry.getFile();
+          if (!latestFile || f.lastModified > latestFile.lastModified) {
+            latestFile = f;
+          }
+        }
+      }
+
+      if (!latestFile) {
+        bannerText.textContent = `Watching Local Folder "${linkedDirHandle.name}" — save any .xlsb or .xlsx stock file inside to auto-fetch`;
+        return;
+      }
+
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}`;
+      const timeStr = new Date(latestFile.lastModified).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      if (!forceReload && sig === lastSyncedSig && items.length > 0) {
+        bannerText.textContent = `Auto-Fetched from "${linkedDirHandle.name} / ${latestFile.name}" (${timeStr})`;
+        return;
+      }
+
+      isSyncingFolder = true;
+      bannerText.textContent = `Auto-fetching "${latestFile.name}" from "${linkedDirHandle.name}"...`;
+
+      const buf = await latestFile.arrayBuffer();
+      const imported = parseExcelBuffer(buf);
+      if (imported.length) {
+        items = imported;
+        selectedVariants.clear();
+        lastSyncedSig = sig;
+        localStorage.setItem("pef_last_synced_sig", sig);
+        await saveItemsToDB(`Auto-Fetched: ${latestFile.name}`);
+        rebuildFilterOptions();
+        resetAndRender();
+        updateSelectionUI();
+        document.getElementById("saveRepoBtn").style.display = "inline-block";
+        bannerText.textContent = `Auto-Fetched from "${linkedDirHandle.name} / ${latestFile.name}" (${imported.length.toLocaleString()} designs • ${timeStr})`;
+        showToast(`Auto-fetched ${imported.length.toLocaleString()} designs from ${latestFile.name}`);
+      }
+    } catch (e) {
+      banner.style.display = "flex";
+      banner.classList.add("warn");
+      bannerText.textContent = `Folder access paused — click Reconnect Folder to resume auto-fetch`;
+      reconBtn.style.display = "inline-block";
+    } finally {
+      isSyncingFolder = false;
+    }
   }
 
   async function initData() {
     let loadedFromDB = false;
-    try {
-      const db = await openDB();
-      await new Promise(resolve => {
-        const tx = db.transaction("kv", "readonly");
-        const req = tx.objectStore("kv").get("unique_items_v5");
-        req.onsuccess = () => {
-          if (Array.isArray(req.result) && req.result.length) {
-            items = req.result.map(normalizeItem);
-            loadedFromDB = true;
-          }
-          resolve();
-        };
-        req.onerror = () => resolve();
-      });
-    } catch (e) {}
 
-    if (!loadedFromDB) {
-      try {
-        document.getElementById("pageInfo").textContent = "Auto-fetching catalogue data...";
-        const resp = await fetch("./stock_data.json?v=" + Date.now());
+    let cached = await getKV(STORE_KEY, DB_NAME);
+    if (!Array.isArray(cached) || !cached.length) {
+      for (const oldDb of LEGACY_DBS) {
+        const oldKey = oldDb.endsWith("v6") ? "unique_items_v6" : "unique_items_v5";
+        cached = await getKV(oldKey, oldDb);
+        if (Array.isArray(cached) && cached.length) break;
+      }
+    }
+
+    if (Array.isArray(cached) && cached.length) {
+      items = cached.map(normalizeItem);
+      loadedFromDB = true;
+      const prevLabel = localStorage.getItem("pef_data_source") || "Auto-Loaded";
+      await saveItemsToDB(prevLabel);
+      document.getElementById("saveRepoBtn").style.display = "inline-block";
+    }
+
+    // Always check GitHub repo for latest uploaded Excel (.xlsb / .xlsx) or stock_data.json
+    try {
+      document.getElementById("pageInfo").textContent = "Checking GitHub repository for uploaded Excel files...";
+      const syncedFromRepo = await autoFetchExcelFromGitHub();
+      if (!syncedFromRepo && !loadedFromDB) {
+        const resp = await fetch("./stock_data.json?v=" + Date.now(), { cache: "no-store" });
         if (resp.ok) {
           const data = await resp.json();
           const arr = Array.isArray(data) ? data : (data.items || []);
           if (arr.length) {
             items = arr.map(normalizeItem);
-            saveItemsToDB();
+            await saveItemsToDB("Auto-Loaded from Server");
           }
         }
-      } catch (e) {}
-    }
+      }
+    } catch (e) {}
 
+    updateStorageBadge();
     rebuildFilterOptions();
     resetAndRender();
+
+    const savedHandle = await getKV(DIR_HANDLE_KEY, DB_NAME);
+    if (savedHandle) {
+      linkedDirHandle = savedHandle;
+      await syncLinkedFolder(false);
+      startFolderWatcher();
+    }
   }
 
   function unlockApp(e) {
@@ -496,6 +1028,7 @@
       document.getElementById("lockScreen").style.display = "none";
       document.getElementById("passError").textContent = "";
       inp.value = "";
+      if (linkedDirHandle) syncLinkedFolder(false);
     } else {
       document.getElementById("passError").textContent = "Incorrect password. Try again.";
       inp.select();
@@ -509,12 +1042,139 @@
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
-  const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
 
-  function clearAll() {
-    if (!confirm("Clear saved catalogue data from this browser?")) return;
+  function formatKaratRaw(rawVal, variantCode = "") {
+    let s = String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
+    if (!s && variantCode) {
+      const c = String(variantCode).trim().toUpperCase();
+      if (c.startsWith("51") || c.startsWith("50") || c.startsWith("55")) {
+        // fallback only if blank
+      }
+    }
+    return s;
+  }
+
+  function formatKaratDisplay(kVal) {
+    const s = String(kVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
+    if (!s) return "N/A";
+    if (/KT$/.test(s)) return s;
+    if (/K$/.test(s)) return s + "T";
+    if (/^\d+$/.test(s)) return s + "KT";
+    return s;
+  }
+
+  function getItemSizes(it) {
+    const out = new Set();
+    if (it && typeof it.sz === "string" && it.sz.trim()) {
+      it.sz.split(",").forEach(x => { const t = x.trim(); if (t) out.add(t); });
+    }
+    if (it && Array.isArray(it.d)) {
+      for (let i = 0; i < it.d.length; i++) {
+        const s = String(it.d[i][4] ?? "").trim();
+        if (s) out.add(s);
+      }
+    }
+    return [...out];
+  }
+
+  function printCatalogPdf(onlySelected) {
+    if (onlySelected && selectedVariants.size === 0) {
+      return alert("Please select at least one design image first.");
+    }
+    if (onlySelected) {
+      document.body.classList.add("print-selected-mode");
+    } else {
+      document.body.classList.remove("print-selected-mode");
+    }
+    window.print();
+    setTimeout(() => document.body.classList.remove("print-selected-mode"), 500);
+  }
+
+  async function tryFetchAndLoadExcelUrl(fileUrl, labelName) {
+    const resp = await fetch(fileUrl, { cache: "no-store" });
+    if (!resp.ok) return false;
+    const buf = await resp.arrayBuffer();
+    if (!buf || buf.byteLength < 64) return false;
+    const imported = parseExcelBuffer(buf);
+    if (!imported.length) return false;
+    items = imported;
+    selectedVariants.clear();
+    await saveItemsToDB(`Auto-Fetched: ${labelName}`);
+    document.getElementById("saveRepoBtn").style.display = "inline-block";
+    return true;
+  }
+
+  async function autoFetchExcelFromGitHub() {
+    try {
+      // 1. Query GitHub Contents API for partha361/s1 root directory to detect any uploaded Excel file
+      const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
+      if (apiResp.ok) {
+        const files = await apiResp.json();
+        if (Array.isArray(files)) {
+          const excelFiles = files.filter(f =>
+            f && f.type === "file" &&
+            !String(f.name).startsWith("~$") &&
+            /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(String(f.name))
+          );
+          // Prefer newest/largest stock Excel file first (e.g., Stock 051226.xlsb)
+          excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
+          for (const ef of excelFiles) {
+            const rawUrl = ef.download_url || ("./" + encodeURIComponent(ef.name));
+            const ok = await tryFetchAndLoadExcelUrl(rawUrl, ef.name);
+            if (ok) return true;
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. Fallback direct fetch for "Stock 051226.xlsb"
+    try {
+      const ok = await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb");
+      if (ok) return true;
+    } catch (e) {}
+
+    return false;
+  }
+
+  async function forceSyncServerStock() {
+    try {
+      showToast("Auto-fetching latest Excel / stock data from GitHub...");
+      const gotExcel = await autoFetchExcelFromGitHub();
+      if (gotExcel) {
+        rebuildFilterOptions();
+        resetAndRender();
+        updateSelectionUI();
+        showToast(`Auto-loaded ${items.length.toLocaleString()} unique variants from Excel!`);
+        return;
+      }
+      const resp = await fetch("./stock_data.json?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) return alert("Could not fetch stock_data.json from server.");
+      const data = await resp.json();
+      const arr = Array.isArray(data) ? data : (data.items || []);
+      if (!arr.length) return alert("Server stock_data.json is empty.");
+      items = arr.map(normalizeItem);
+      selectedVariants.clear();
+      await saveItemsToDB("Synced Latest Server Stock");
+      rebuildFilterOptions();
+      resetAndRender();
+      updateSelectionUI();
+      showToast(`Loaded ${items.length.toLocaleString()} unique variants from server!`);
+    } catch (e) {
+      alert("Error syncing server stock: " + e.message);
+    }
+  }
+
+  async function clearAll() {
+    if (!confirm("Reset local cache and reload default server stock?")) return;
     items = []; selectedVariants.clear();
-    saveItemsToDB(); rebuildFilterOptions(); resetAndRender(); updateSelectionUI();
+    lastSyncedSig = "";
+    localStorage.removeItem("pef_data_source");
+    localStorage.removeItem("pef_last_synced_sig");
+    await saveItemsToDB("");
+    document.getElementById("saveRepoBtn").style.display = "none";
+    updateStorageBadge("");
+    await initData();
+    updateSelectionUI();
   }
 
   function resetFilters() {
@@ -525,6 +1185,8 @@
     selectedFilters.category.clear();
     selectedFilters.store.clear();
     selectedFilters.weight.clear();
+    selectedFilters.karat.clear();
+    selectedFilters.size.clear();
     rebuildFilterOptions();
     resetAndRender();
   }
@@ -541,11 +1203,21 @@
       if (it.s) Object.keys(it.s).forEach(st => { if (st) storeSet.add(st); });
     }
 
+    const karatSet = new Set(KARAT_OPTIONS);
+    const sizeSet = new Set();
+    for (let i = 0; i < items.length; i++) {
+      const kd = formatKaratDisplay(items[i].k);
+      if (kd && kd !== "N/A") karatSet.add(kd);
+      getItemSizes(items[i]).forEach(sz => sizeSet.add(sz));
+    }
+
     menuOptions.product = [...prodSet].sort();
     menuOptions.category = [...catSet].sort();
     menuOptions.store = [...storeSet].sort();
+    menuOptions.karat = [...karatSet];
+    menuOptions.size = [...sizeSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-    for (const key of ["product", "category", "store"]) {
+    for (const key of ["product", "category", "store", "karat", "size"]) {
       for (const val of selectedFilters[key]) {
         if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
       }
@@ -555,6 +1227,8 @@
     renderMenuItems("category", "");
     renderMenuItems("store", "");
     renderMenuItems("weight", "");
+    renderMenuItems("karat", "");
+    renderMenuItems("size", "");
     updateMenuButtons();
   }
 
@@ -568,6 +1242,27 @@
       }).join("");
       return;
     }
+    if (type === "karat") {
+      listEl.innerHTML = menuOptions.karat.map(k => {
+        const checked = selectedFilters.karat.has(k) ? "checked" : "";
+        const safeK = k.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('karat', '${safeK}', this.checked)"><span>${esc(k)}</span></label>`;
+      }).join("");
+      return;
+    }
+    if (type === "size") {
+      const sOpts = menuOptions.size.filter(o => !q || o.toUpperCase().includes(q));
+      if (!sOpts.length) {
+        listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No sizes found</div>`;
+        return;
+      }
+      listEl.innerHTML = sOpts.map(sz => {
+        const checked = selectedFilters.size.has(sz) ? "checked" : "";
+        const safeSz = sz.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('size', '${safeSz}', this.checked)"><span>${esc(sz)}</span></label>`;
+      }).join("");
+      return;
+    }
 
     const opts = menuOptions[type].filter(o => !q || o.toUpperCase().includes(q));
     if (!opts.length) {
@@ -576,7 +1271,7 @@
     }
     listEl.innerHTML = opts.map(val => {
       const checked = selectedFilters[type].has(val) ? "checked" : "";
-      const safeVal = val.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const safeVal = val.replace(/\/g, "\\").replace(/'/g, "\'");
       return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('${type}', '${safeVal}', this.checked)"><span>${esc(val)}</span></label>`;
     }).join("");
   }
@@ -604,9 +1299,11 @@
       product: ["All Products", "Products"],
       category: ["All Categories", "Categories"],
       store: ["All Stores", "Stores"],
-      weight: ["All Weights", "Weights"]
+      weight: ["All Weights", "Weights"],
+      karat: ["All Karats", "Karats"],
+      size: ["All Sizes", "Sizes"]
     };
-    for (const type of ["product", "category", "store", "weight"]) {
+    for (const type of ["product", "category", "store", "weight", "karat", "size"]) {
       const btn = document.querySelector(`#ms-${type} .ms-btn`);
       const lbl = btn.querySelector(".lbl");
       const sel = selectedFilters[type];
@@ -655,12 +1352,15 @@
     const n = selectedVariants.size;
     const expBtn = document.getElementById("exportSelBtn");
     const clrBtn = document.getElementById("clearSelBtn");
+    const prtBtn = document.getElementById("printSelBtn");
     if (n > 0) {
       expBtn.style.display = "inline-block";
       expBtn.textContent = `Export Selected (${n})`;
+      if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `PDF Selected (${n})`; }
       clrBtn.style.display = "inline-block";
     } else {
       expBtn.style.display = "none";
+      if (prtBtn) prtBtn.style.display = "none";
       clrBtn.style.display = "none";
     }
   }
@@ -673,20 +1373,65 @@
     return `${it.w.toFixed(3)}g`;
   }
 
-  function formatStoresText(storesObj, withCounts) {
-    if (!storesObj) return "";
-    const keys = Object.keys(storesObj).sort();
-    if (!keys.length) return "";
-    return withCounts ? keys.map(k => `${k} (${storesObj[k]})`).join(", ") : keys.join(", ");
+  function renderModalLotRows(it, query) {
+    const lotBody = document.getElementById("modalLotBody");
+    const lotHead = document.getElementById("modalLotHead");
+    const details = Array.isArray(it.d) ? it.d : [];
+    const q = String(query || "").trim().toUpperCase();
+
+    if (details.length > 0) {
+      const filteredRows = q
+        ? details.filter(r => String(r[0] || "").toUpperCase().includes(q) || String(r[1] || "").toUpperCase().includes(q))
+        : details;
+
+      lotHead.textContent = `All Lots & Store Locations (${filteredRows.length} of ${details.length} records, ${it.q} total pcs)`;
+      lotBody.innerHTML = filteredRows.length
+        ? filteredRows.map((row, idx) => {
+            const st = row[0] || "-";
+            const lot = row[1] || "-";
+            const wt = (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) ? `${Number(row[2]).toFixed(3)}g` : "-";
+            const qty = row[3] !== undefined && row[3] !== null ? row[3] : 1;
+            const sz = row[4] || "-";
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td class="selectable"><b>${esc(st)}</b></td>
+                <td class="lot-code selectable">${esc(lot)}</td>
+                <td class="wt-cell selectable">${esc(wt)}</td>
+                <td>${esc(qty)}</td>
+                <td>${esc(sz)}</td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No matching store or lot number</td></tr>`;
+    } else {
+      const stKeys = it.s ? Object.keys(it.s).sort().filter(st => !q || st.includes(q)) : [];
+      lotHead.textContent = `Stores Available (${stKeys.length})`;
+      lotBody.innerHTML = stKeys.length
+        ? stKeys.map((st, idx) => `<tr><td>${idx + 1}</td><td class="selectable"><b>${esc(st)}</b></td><td>-</td><td class="wt-cell">${esc(formatWeight(it))}</td><td>${it.s[st]}</td><td>-</td></tr>`).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No lot details available</td></tr>`;
+    }
   }
 
-  function openModalAt(filteredPos) {
+  function filterModalLots() {
+    if (!currentModalItem) return;
+    renderModalLotRows(currentModalItem, document.getElementById("lotSearchInput").value);
+  }
+
+  function openModalAt(filteredPos, initialZoom = 1) {
     if (filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
     const it = items[filteredCache[filteredPos]];
+    currentModalItem = it;
     const url = getImageUrl(it.v);
     if (!url) return;
 
+    zoomLevel = initialZoom;
+    panX = 0;
+    panY = 0;
+    applyZoomTransform();
+    document.getElementById("zoomStage").classList.remove("fullscreen");
+    document.getElementById("lotSearchInput").value = "";
     document.getElementById("modalImg").src = url;
     document.getElementById("modalCaption").textContent = `${it.v}  (#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})`;
 
@@ -695,7 +1440,7 @@
       ["Variant Code", it.v],
       ["Product", it.p || "N/A"],
       ["Category", it.c || "N/A"],
-      ["Karat (KT)", it.k ? `${it.k}KT` : "N/A"],
+      ["Karat", formatKaratDisplay(it.k)],
       ["Weight Range", formatWeight(it)],
       ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"} (${stCount} store${stCount === 1 ? "" : "s"})`],
       ["Price Band", it.pb || "N/A"],
@@ -704,11 +1449,10 @@
     document.getElementById("modalDetails").innerHTML = cells.map(([lbl, val]) => `
       <div class="detail-cell">
         <div class="detail-lbl">${esc(lbl)}</div>
-        <div class="detail-val">${esc(val)}</div>
+        <div class="detail-val selectable">${esc(val)}</div>
       </div>
     `).join("");
 
-    // Show all distinct weights as pills
     const wtSet = new Set();
     if (Array.isArray(it.d)) {
       it.d.forEach(row => {
@@ -725,54 +1469,25 @@
     if (sortedWts.length > 0) {
       wtBox.style.display = "block";
       document.getElementById("modalWeightsTitle").textContent = `Different Weights Shown (${sortedWts.length} unique weight${sortedWts.length === 1 ? "" : "s"})`;
-      document.getElementById("modalWeightsPills").innerHTML = sortedWts.map(w => `<span class="wt-pill">${esc(w)}g</span>`).join("");
+      document.getElementById("modalWeightsPills").innerHTML = sortedWts.map(w => `<span class="wt-pill selectable">${esc(w)}g</span>`).join("");
     } else {
       wtBox.style.display = "none";
     }
 
-    // Populate Store Location, Lot Number & Weight table
-    const lotBody = document.getElementById("modalLotBody");
-    const lotHead = document.getElementById("modalLotHead");
-    const details = Array.isArray(it.d) ? it.d : [];
-
-    if (details.length > 0) {
-      lotHead.textContent = `All Lots & Store Locations (${details.length} record${details.length === 1 ? "" : "s"}, ${it.q} total pcs)`;
-      lotBody.innerHTML = details.map((row, idx) => {
-        const st = row[0] || "-";
-        const lot = row[1] || "-";
-        const wt = (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) ? `${Number(row[2]).toFixed(3)}g` : "-";
-        const qty = row[3] !== undefined && row[3] !== null ? row[3] : 1;
-        const sz = row[4] || "-";
-        return `
-          <tr>
-            <td>${idx + 1}</td>
-            <td><b>${esc(st)}</b></td>
-            <td class="lot-code">${esc(lot)}</td>
-            <td class="wt-cell">${esc(wt)}</td>
-            <td>${esc(qty)}</td>
-            <td>${esc(sz)}</td>
-          </tr>
-        `;
-      }).join("");
-    } else {
-      const stKeys = it.s ? Object.keys(it.s).sort() : [];
-      lotHead.textContent = `Stores Available (${stKeys.length})`;
-      lotBody.innerHTML = stKeys.length
-        ? stKeys.map((st, idx) => `<tr><td>${idx + 1}</td><td><b>${esc(st)}</b></td><td>-</td><td>${esc(formatWeight(it))}</td><td>${it.s[st]}</td><td>-</td></tr>`).join("")
-        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No lot or store details available</td></tr>`;
-    }
-
+    renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
   }
 
   function closeModal() {
+    document.getElementById("zoomStage").classList.remove("fullscreen");
+    resetZoom();
     document.getElementById("imgModal").classList.remove("open");
   }
 
   function stepModal(delta) {
     if (!filteredCache.length) return;
     const next = (currentModalPos + delta + filteredCache.length) % filteredCache.length;
-    openModalAt(next);
+    openModalAt(next, 1);
   }
 
   function resetAndRender() { currentPage = 1; renderGrid(); }
@@ -789,6 +1504,8 @@
     const selCats = selectedFilters.category;
     const selStores = selectedFilters.store;
     const selWeights = selectedFilters.weight;
+    const selKarats = selectedFilters.karat;
+    const selSizes = selectedFilters.size;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -801,6 +1518,8 @@
       const it = items[i];
       if (selProds.size > 0 && !selProds.has(it.p)) continue;
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
+      if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
+      if (selSizes.size > 0 && !getItemSizes(it).some(sz => selSizes.has(sz))) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -835,13 +1554,13 @@
 
     document.getElementById("pageInfo").textContent = totalUnique
       ? `Showing ${start + 1}–${start + slice.length} of ${totalUnique.toLocaleString()} unique (Page ${currentPage}/${maxPage})`
-      : "No stock loaded — upload stock_data.json or Excel";
+      : "Click Link Local Folder (Auto-Fetch) above to load your stock folder";
     document.getElementById("prevBtn").disabled = currentPage <= 1;
     document.getElementById("nextBtn").disabled = currentPage >= maxPage;
 
     const grid = document.getElementById("catalogGrid");
     if (!slice.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No unique variants to display. Upload <b>stock_data.json</b> to GitHub or click <b>Upload Excel</b> above.</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No variants loaded. Click <b>Link Local Folder (Auto-Fetch)</b> in the top bar to select your local stock folder once.</div>`;
       return;
     }
 
@@ -865,20 +1584,20 @@
               <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
               <span>#${filteredPos + 1} &bull; ${it.q} pc${it.q === 1 ? "" : "s"}</span>
             </label>
-            <span style="font-size:0.72rem;color:#6b7280;">Click photo &rarr;</span>
+            <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
           </div>
-          <div class="img-box" onclick="openModalAt(${filteredPos})">
+          <div class="img-box" onmousemove="hoverZoomCard(this, event)" onmouseleave="resetCardHover(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
-              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'no-img\\'>No Photo Available</span>'">`
+              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'no-img\'>No Photo Available</span>'">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
-            <div class="sku-title">${esc(it.v)}</div>
+            <div class="sku-title" onclick="openModalAt(${filteredPos}, 1)">${esc(it.v)}</div>
             <div class="meta-row">
               ${it.p ? `<span class="tag">${esc(it.p)}</span>` : ""}
               ${it.c ? `<span class="tag tag-cat">${esc(it.c)}</span>` : ""}
               ${wtLabel !== "N/A" ? `<span class="tag tag-wt">${esc(wtLabel)}</span>` : ""}
-              ${ktLabel ? `<span class="tag">${esc(ktLabel)}</span>` : ""}
+              <span class="tag" style="background:#eef2ff;color:#3730a3;font-weight:700;">${esc(formatKaratDisplay(it.k))}</span>
             </div>
             <div class="store-box">${storeSummary}</div>
           </div>
@@ -886,102 +1605,6 @@
       `;
     }).join("");
   }
-
-  document.getElementById("excelInput").addEventListener("change", e => {
-    const file = e.target.files[0]; if (!file) return;
-    const lbl = document.getElementById("uploadLabel");
-    lbl.textContent = "Processing lots, weights & variants...";
-
-    setTimeout(() => {
-      const reader = new FileReader();
-      reader.onload = evt => {
-        try {
-          const wb = XLSX.read(new Uint8Array(evt.target.result), { type: "array" });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
-          let hIdx = rows.findIndex(r => r.some(c => /^(sku|vari[ae]nt\s*code)$/i.test(String(c).trim())));
-          if (hIdx < 0) hIdx = 0;
-          const h = rows[hIdx].map(x => String(x).trim().toUpperCase());
-
-          const slCol = h.findIndex(x => x === "STORE LOCATION" || x === "SL" || x === "STORE");
-          const vCol = h.findIndex(x => x === "VARIENT CODE" || x === "VARIANT CODE" || x === "SKU");
-          const lotCol = h.findIndex(x => x === "LOT_NUMBER" || x === "LOT NUMBER" || x === "LOT NO");
-          const qtyCol = h.findIndex(x => x === "QTY");
-          const sizeCol = h.findIndex(x => x === "SIZE");
-          const wtCol = h.findIndex(x => x === "WT" || x === "WEIGHT" || x === "NET WT");
-          const prodCol = h.findIndex(x => x === "CATEGORY" || x === "PRODUCT");
-          const clusCol = h.findIndex(x => x === "CLUSTER");
-          const ktCol = h.findIndex(x => x === "KT");
-          const pbCol = h.findIndex(x => x === "PB");
-          const msCol = h.findIndex(x => x === "MS STATUS");
-
-          const uniqueMap = new Map();
-          for (let i = hIdx + 1; i < rows.length; i++) {
-            const r = rows[i];
-            const variant = String(r[vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
-            if (!variant) continue;
-
-            const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
-            const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
-            const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
-            const rowQty = qtyCol >= 0 && !isNaN(parseFloat(r[qtyCol])) ? Math.max(1, parseInt(r[qtyCol], 10)) : 1;
-            const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
-            const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
-
-            const piece = szVal ? [storeCode, lotNo, wtVal, rowQty, szVal] : (rowQty !== 1 ? [storeCode, lotNo, wtVal, rowQty] : [storeCode, lotNo, wtVal]);
-
-            if (!uniqueMap.has(variant)) {
-              const storesObj = {};
-              if (storeCode) storesObj[storeCode] = rowQty;
-              uniqueMap.set(variant, {
-                v: variant,
-                p: prodCol >= 0 ? String(r[prodCol] || "").trim() : "",
-                c: (clusCol >= 0 ? String(r[clusCol] || "").trim().toUpperCase() : "") || getAutoCat(variant),
-                w: wtVal,
-                minW: wtVal,
-                maxW: wtVal,
-                k: ktCol >= 0 && r[ktCol] !== "" ? String(r[ktCol]).replace(/\.0$/, "").trim() : "",
-                pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
-                ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
-                q: rowQty,
-                s: storesObj,
-                d: [piece]
-              });
-            } else {
-              const entry = uniqueMap.get(variant);
-              entry.q += rowQty;
-              if (wtVal !== null) {
-                if (entry.w === null) { entry.w = entry.minW = entry.maxW = wtVal; }
-                else {
-                  if (wtVal < entry.minW) entry.minW = wtVal;
-                  if (wtVal > entry.maxW) entry.maxW = wtVal;
-                }
-              }
-              if (storeCode) entry.s[storeCode] = (entry.s[storeCode] || 0) + rowQty;
-              entry.d.push(piece);
-            }
-          }
-
-          const imported = Array.from(uniqueMap.values());
-          if (!imported.length) {
-            lbl.textContent = "Upload Excel (.xlsb / .xlsx)";
-            return alert("No variant codes found in the uploaded file.");
-          }
-
-          items = imported;
-          selectedVariants.clear();
-          saveItemsToDB(); rebuildFilterOptions(); resetAndRender(); updateSelectionUI();
-          document.getElementById("saveRepoBtn").style.display = "inline-block";
-          showToast(`Loaded ${imported.length.toLocaleString()} unique variants with lot & weight details`);
-        } catch (err) {
-          alert("Error reading file: " + err.message);
-        } finally {
-          lbl.textContent = "Upload Excel (.xlsb / .xlsx)";
-          e.target.value = "";
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }, 50);
-  });
 
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
@@ -993,6 +1616,7 @@
     a.href = URL.createObjectURL(blob);
     a.download = "stock_data.json";
     a.click();
+    showToast("Downloaded stock_data.json!");
   }
 
   function exportExcel(onlySelected) {
@@ -1011,7 +1635,7 @@
       const u = getImageUrl(it.v);
       const wtStr = formatWeight(it);
       const lotsStr = Array.isArray(it.d) ? it.d.map(r => `${r[0]}:${r[1]}(${r[2]}g)`).join(", ") : "";
-      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
+      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
     }).join("");
 
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>WEIGHT RANGE</th><th>KT</th><th>TOTAL PCS</th><th>STORE : LOT NO (WT)</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
