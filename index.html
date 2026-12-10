@@ -34,7 +34,8 @@
       display: none !important;
     }
 
-    .filter-grid { display: grid; grid-template-columns: 1.5fr 1.05fr 1.05fr 1.05fr 1.0fr 1.05fr 1.0fr 0.68fr 0.68fr auto; gap: 7px; align-items: center; }
+    .filter-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: center; }
+    .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
     /* Custom Multi-Select Dropdown */
@@ -234,6 +235,7 @@
     }
     @media (max-width: 520px) {
       .filter-grid { grid-template-columns: 1fr; }
+      .filter-grid #searchInput { grid-column: span 1; }
       .catalog-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .img-box { height: 160px; }
       .zoom-stage { height: 38vh; min-height: 220px; }
@@ -319,7 +321,7 @@
   <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
-      <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Product, Store..." oninput="resetAndRender()" />
+      <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
       <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
@@ -394,6 +396,32 @@
             <button type="button" onclick="selectAllMenu('size', false)">Clear</button>
           </div>
           <div class="ms-list" id="list-size"></div>
+        </div>
+      </div>
+
+      <!-- Multi-Select Portfolio -->
+      <div class="ms-wrap" id="ms-portfolio">
+        <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-portfolio">
+          <input type="text" class="ms-search" placeholder="Search portfolio..." oninput="filterMenuList('portfolio', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('portfolio', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('portfolio', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-portfolio"></div>
+        </div>
+      </div>
+
+      <!-- Multi-Select Findings -->
+      <div class="ms-wrap" id="ms-findings">
+        <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-findings">
+          <input type="text" class="ms-search" placeholder="Search findings..." oninput="filterMenuList('findings', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('findings', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('findings', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-findings"></div>
         </div>
       </div>
 
@@ -508,8 +536,8 @@
   const KARAT_OPTIONS = ["22KT", "18KT", "14KT"];
 
   let items = [];
-  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set() };
-  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [] };
+  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set() };
+  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [] };
   const selectedVariants = new Set();
 
   let filteredCache = [];
@@ -814,6 +842,8 @@
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
+      pf: String(raw.pf || raw.portfolio || "").trim(),
+      f: String(raw.f || raw.findings || raw.finding || "").trim(),
       sz: String(raw.sz || raw.size || "").trim(),
       q: totalQ,
       s: storesObj,
@@ -881,6 +911,8 @@
     const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
     const pbCol = h.findIndex(x => x === "PB");
     const msCol = h.findIndex(x => x === "MS STATUS");
+    const pfCol = h.findIndex(x => ["PORTFOLIO", "PF", "PORTFOLIO NAME"].includes(x));
+    const fndCol = h.findIndex(x => ["FINDINGS", "FINDING", "FND", "FINDING TYPE"].includes(x));
 
     const uniqueMap = new Map();
     for (let i = hIdx + 1; i < rows.length; i++) {
@@ -910,6 +942,8 @@
           k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
+          pf: pfCol >= 0 ? String(r[pfCol] || "").trim() : "",
+          f: fndCol >= 0 ? String(r[fndCol] || "").trim() : "",
           q: rowQty,
           s: storesObj,
           d: [piece]
@@ -924,6 +958,8 @@
             if (wtVal > entry.maxW) entry.maxW = wtVal;
           }
         }
+        if (!entry.pf && pfCol >= 0 && r[pfCol]) entry.pf = String(r[pfCol]).trim();
+        if (!entry.f && fndCol >= 0 && r[fndCol]) entry.f = String(r[fndCol]).trim();
         if (storeCode) entry.s[storeCode] = (entry.s[storeCode] || 0) + rowQty;
         entry.d.push(piece);
       }
@@ -1164,6 +1200,8 @@
     selectedFilters.weight.clear();
     selectedFilters.karat.clear();
     selectedFilters.size.clear();
+    selectedFilters.portfolio.clear();
+    selectedFilters.findings.clear();
     rebuildFilterOptions();
     resetAndRender();
   }
@@ -1182,10 +1220,14 @@
 
     const karatSet = new Set(KARAT_OPTIONS);
     const sizeSet = new Set();
+    const pfSet = new Set();
+    const fndSet = new Set();
     for (let i = 0; i < items.length; i++) {
       const kd = formatKaratDisplay(items[i].k);
       if (kd && kd !== "N/A") karatSet.add(kd);
       getItemSizes(items[i]).forEach(sz => sizeSet.add(sz));
+      if (items[i].pf) pfSet.add(items[i].pf);
+      if (items[i].f) fndSet.add(items[i].f);
     }
 
     menuOptions.product = [...prodSet].sort();
@@ -1193,8 +1235,10 @@
     menuOptions.store = [...storeSet].sort();
     menuOptions.karat = [...karatSet];
     menuOptions.size = [...sizeSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    menuOptions.portfolio = [...pfSet].sort();
+    menuOptions.findings = [...fndSet].sort();
 
-    for (const key of ["product", "category", "store", "karat", "size"]) {
+    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings"]) {
       for (const val of selectedFilters[key]) {
         if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
       }
@@ -1206,6 +1250,8 @@
     renderMenuItems("weight", "");
     renderMenuItems("karat", "");
     renderMenuItems("size", "");
+    renderMenuItems("portfolio", "");
+    renderMenuItems("findings", "");
     updateMenuButtons();
   }
 
@@ -1278,9 +1324,11 @@
       store: ["All Stores", "Stores"],
       weight: ["All Weights", "Weights"],
       karat: ["All Karats", "Karats"],
-      size: ["All Sizes", "Sizes"]
+      size: ["All Sizes", "Sizes"],
+      portfolio: ["All Portfolios", "Portfolios"],
+      findings: ["All Findings", "Findings"]
     };
-    for (const type of ["product", "category", "store", "weight", "karat", "size"]) {
+    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings"]) {
       const btn = document.querySelector(`#ms-${type} .ms-btn`);
       const lbl = btn.querySelector(".lbl");
       const sel = selectedFilters[type];
@@ -1448,6 +1496,8 @@
       ["Karat", formatKaratDisplay(it.k)],
       ["Weight Range", formatWeight(it)],
       ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"} (${stCount} store${stCount === 1 ? "" : "s"})`],
+      ["Portfolio", it.pf || "N/A"],
+      ["Findings", it.f || "N/A"],
       ["Price Band", it.pb || "N/A"],
       ["MS Status", it.ms || "N/A"]
     ];
@@ -1511,6 +1561,8 @@
     const selWeights = selectedFilters.weight;
     const selKarats = selectedFilters.karat;
     const selSizes = selectedFilters.size;
+    const selPortfolios = selectedFilters.portfolio;
+    const selFindings = selectedFilters.findings;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -1525,6 +1577,8 @@
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
       if (selSizes.size > 0 && !getItemSizes(it).some(sz => selSizes.has(sz))) continue;
+      if (selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
+      if (selFindings.size > 0 && !selFindings.has(it.f)) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -1538,6 +1592,8 @@
         const matchBasic = it.v.includes(q) ||
           (it.p && it.p.toUpperCase().includes(q)) ||
           (it.c && it.c.toUpperCase().includes(q)) ||
+          (it.pf && it.pf.toUpperCase().includes(q)) ||
+          (it.f && it.f.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
@@ -1603,6 +1659,8 @@
               ${it.c ? `<span class="tag tag-cat">${esc(it.c)}</span>` : ""}
               ${wtLabel !== "N/A" ? `<span class="tag tag-wt">${esc(wtLabel)}</span>` : ""}
               <span class="tag" style="background:#eef2ff;color:#3730a3;font-weight:700;">${esc(formatKaratDisplay(it.k))}</span>
+              ${it.pf ? `<span class="tag" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;">${esc(it.pf)}</span>` : ""}
+              ${it.f ? `<span class="tag" style="background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;">${esc(it.f)}</span>` : ""}
             </div>
             <div class="store-box">${storeSummary}</div>
           </div>
@@ -1614,7 +1672,7 @@
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
     const compact = items.map(it => ({
-      v: it.v, p: it.p, c: it.c, k: it.k, pb: it.pb, ms: it.ms, q: it.q, d: it.d
+      v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ms: it.ms, q: it.q, d: it.d
     }));
     const blob = new Blob([JSON.stringify({ items: compact })], { type: "application/json" });
     const a = document.createElement("a");
@@ -1640,10 +1698,10 @@
       const u = getImageUrl(it.v);
       const wtStr = formatWeight(it);
       const lotsStr = Array.isArray(it.d) ? it.d.map(r => `${r[0]}:${r[1]}(${r[2]}g)`).join(", ") : "";
-      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
+      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td>${esc(it.pf)}</td><td>${esc(it.f)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
     }).join("");
 
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>WEIGHT RANGE</th><th>KT</th><th>TOTAL PCS</th><th>STORE : LOT NO (WT)</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>PORTFOLIO</th><th>FINDINGS</th><th>WEIGHT RANGE</th><th>KT</th><th>TOTAL PCS</th><th>STORE : LOT NO (WT)</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
     a.download = onlySelected ? "Selected_Variants_Catalog.xls" : "Unique_Variants_Catalog.xls";
