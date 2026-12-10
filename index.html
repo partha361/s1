@@ -243,6 +243,11 @@
       .user-name { font-size: 0.8rem; }
     }
     @media print {
+      body:not(.print-selected-mode) * { display: none !important; }
+      body:not(.print-selected-mode)::before {
+        content: "Printing is restricted. Please select products and use the PDF button.";
+        display: block; padding: 40px; font-size: 16pt; font-weight: bold; color: #832729; text-align: center;
+      }
       .actions, .no-print, .pager, .lock-overlay, .toast, .card-sel-pill, .sync-banner, .zoom-pill-btn, .sel-float-bar { display: none !important; }
       .quote-banner { display: none !important; }
       header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; }
@@ -742,7 +747,10 @@
 
   document.addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) { e.preventDefault(); showToast("Saving or viewing source is restricted."); }
+    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u" || k === "p")) {
+      e.preventDefault();
+      showToast(k === "p" ? "Direct Ctrl+P print is restricted. Select products and click PDF." : "Saving or viewing source is restricted.");
+    }
     if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) { e.preventDefault(); showToast("Developer tools are restricted."); }
     if (document.getElementById("imgModal").classList.contains("open") && document.activeElement?.id !== "lotSearchInput") {
       if (e.key === "ArrowRight") stepModal(1);
@@ -842,8 +850,8 @@
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
-      pf: String(raw.pf || raw.portfolio || "").trim(),
-      f: String(raw.f || raw.findings || raw.finding || "").trim(),
+      pf: String(raw.pf || raw.portfolio || raw.PORTFOLIO || raw.portfolio_name || raw.PORTFOLIO_NAME || "").trim(),
+      f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").trim(),
       sz: String(raw.sz || raw.size || "").trim(),
       q: totalQ,
       s: storesObj,
@@ -911,8 +919,8 @@
     const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
     const pbCol = h.findIndex(x => x === "PB");
     const msCol = h.findIndex(x => x === "MS STATUS");
-    const pfCol = h.findIndex(x => ["PORTFOLIO", "PF", "PORTFOLIO NAME"].includes(x));
-    const fndCol = h.findIndex(x => ["FINDINGS", "FINDING", "FND", "FINDING TYPE"].includes(x));
+    const pfCol = h.findIndex(x => x.includes("PORTFOLIO") || ["PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY"].includes(x));
+    const fndCol = h.findIndex(x => x.includes("FINDING") || ["FND", "LOCK TYPE", "SCREW TYPE", "CLASP"].includes(x));
 
     const uniqueMap = new Map();
     for (let i = hIdx + 1; i < rows.length; i++) {
@@ -1021,8 +1029,9 @@
           );
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
-            const repoSig = `${ef.name}|${ef.sha || ef.size}`;
-            if (!forceRefresh && items.length > 0 && savedRepoSig === repoSig) {
+            const repoSig = `${ef.name}|${ef.sha || ef.size}|v3_pf_fnd`;
+            const hasPfFnd = items.some(it => it.pf || it.f);
+            if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) {
               return true;
             }
             const pagesUrl = "./" + encodeURIComponent(ef.name) + "?t=" + Date.now();
@@ -1095,8 +1104,9 @@
 
       if (!latestFile) return;
 
-      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}`;
-      if (!forceReload && sig === lastSyncedSig && items.length > 0) return;
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v3_pf_fnd`;
+      const hasPfFnd = items.some(it => it.pf || it.f);
+      if (!forceReload && sig === lastSyncedSig && items.length > 0 && hasPfFnd) return;
 
       isSyncingFolder = true;
       const buf = await latestFile.arrayBuffer();
@@ -1649,7 +1659,7 @@
           </div>
           <div class="img-box" onmousemove="hoverZoomCard(this, event)" onmouseleave="resetCardHover(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
-              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class='no-img'>No Photo Available</span>'">`
+              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'no-img\'>No Photo Available</span>'">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
