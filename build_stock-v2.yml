@@ -1,0 +1,135 @@
+name: Auto-Build Stock JSON
+on:
+  push:
+    paths:
+      - '**.xlsb'
+      - '**.xlsx'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-json:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Convert newest Excel to stock_data.json
+        run: |
+          python - << 'EOF'
+          import os, zipfile, struct, json
+
+          def read_biff12_records(data):
+              pos, n = 0, len(data)
+              while pos < n:
+                  rec_id = shift = 0
+                  while pos < n:
+                      b = data[pos]; pos += 1
+                      rec_id |= (b & 0x7F) << shift
+                      if not (b & 0x80): break
+                      shift += 7
+                  rec_len = shift = 0
+                  while pos < n:
+                      b = data[pos]; pos += 1
+                      rec_len |= (b & 0x7F) << shift
+                      if not (b & 0x80): break
+                      shift += 7
+                  yield rec_id, data[pos:pos+rec_len]
+                  pos += rec_len
+
+          def decode_rk(rk):
+              fx100, fint = rk & 1, rk & 2
+              val = (struct.unpack('<i', struct.pack('<I', rk & 0xFFFFFFFC))[0] >> 2) if fint else struct.unpack('<d', struct.pack('<II', 0, rk & 0xFFFFFFFC))[0]
+              return val / 100.0 if fx100 else val
+
+          xlsb_files = [f for f in os.listdir('.') if f.lower().endswith('.xlsb') and not f.startswith('~$')]
+          xlsb_files.sort(key=lambda f: os.path.getmtime(f), reverse=True)
+          if not xlsb_files:
+              raise SystemExit("No .xlsb file found")
+          target = xlsb_files[0]
+          print("Converting:", target)
+
+          with zipfile.ZipFile(target, 'r') as z:
+              ss_data = z.read('xl/sharedStrings.bin')
+              strings = []
+              for rec_id, payload in read_biff12_records(ss_data):
+                  if rec_id == 0x0013:
+                      cch = struct.unpack_from('<I', payload, 1)[0]
+                      strings.append(payload[5:5 + cch*2].decode('utf-16le', errors='replace'))
+
+              sh_data = z.read('xl/worksheets/sheet1.bin')
+              unique_map = {}
+              total_qty = total_rows = 0
+              curr_row, curr_cells = None, {}
+
+              col_map = {}
+              def process_row(r_idx, cells):
+                  global total_qty, total_rows
+                  if r_idx == 0:
+                      for c_i, c_v in cells.items():
+                          col_map[str(c_v).strip().upper()] = c_i
+                      return
+                  v_idx = col_map.get('VARIENT CODE', col_map.get('VARIANT CODE', col_map.get('SKU', 1)))
+                  sku = str(cells.get(v_idx, '')).strip().upper()
+                  if not sku: return
+                  total_rows += 1
+                  sl = str(cells.get(col_map.get('STORE LOCATION', col_map.get('SL', 0)), '')).strip().upper()
+                  lot = str(cells.get(col_map.get('LOT_NUMBER', col_map.get('LOT NUMBER', 3)), '')).strip().upper()
+                  try: qty = max(1, int(round(float(cells.get(col_map.get('QTY', 4), 1)))))
+                  except: qty = 1
+                  total_qty += qty
+                  size = str(cells.get(col_map.get('SIZE', 5), '')).strip()
+                  wt_raw = cells.get(col_map.get('WT', col_map.get('WEIGHT', 9)), None)
+                  try: wt = round(float(wt_raw), 3) if wt_raw not in (None, '') else None
+                  except: wt = None
+                  prod = str(cells.get(col_map.get('CATEGORY', col_map.get('PRODUCT', 13)), '')).strip()
+                  clus = str(cells.get(col_map.get('CLUSTER', 7), '')).strip().upper() or (sku[6] if len(sku) >= 7 else '')
+                  kt_raw = str(cells.get(col_map.get('KT', col_map.get('KARAT', 14)), '')).replace('.0', '').strip().upper()
+                  kt = (kt_raw + 'KT') if kt_raw.isdigit() else kt_raw
+                  pb = str(cells.get(col_map.get('PB', 12), '')).strip()
+                  ms = str(cells.get(col_map.get('MS STATUS', 11), '')).strip()
+                  pf = str(cells.get(col_map.get('PORTFOLIO', col_map.get('PF', -1)), '')).strip()
+                  fnd = str(cells.get(col_map.get('FINDINGS', col_map.get('FINDING', col_map.get('FND', -1))), '')).strip()
+
+                  piece = [sl, lot, wt, qty, size] if size else ([sl, lot, wt, qty] if qty != 1 else [sl, lot, wt])
+                  if sku not in unique_map:
+                      unique_map[sku] = {'v': sku, 'p': prod, 'c': clus, 'k': kt, 'pf': pf, 'f': fnd, 'pb': pb, 'ms': ms, 'q': qty, 'd': [piece]}
+                  else:
+                      if not unique_map[sku]['pf'] and pf: unique_map[sku]['pf'] = pf
+                      if not unique_map[sku]['f'] and fnd: unique_map[sku]['f'] = fnd
+                      unique_map[sku]['q'] += qty
+                      unique_map[sku]['d'].append(piece)
+
+              for rec_id, payload in read_biff12_records(sh_data):
+                  if rec_id == 0x0000:
+                      if curr_row is not None: process_row(curr_row, curr_cells)
+                      curr_row, curr_cells = struct.unpack_from('<I', payload, 0)[0], {}
+                  elif rec_id == 0x0007:
+                      col, isst = struct.unpack_from('<I', payload, 0)[0], struct.unpack_from('<I', payload, 8)[0]
+                      curr_cells[col] = strings[isst] if isst < len(strings) else ''
+                  elif rec_id == 0x0002:
+                      col, rk = struct.unpack_from('<I', payload, 0)[0], struct.unpack_from('<I', payload, 8)[0]
+                      curr_cells[col] = decode_rk(rk)
+                  elif rec_id in (0x0005, 0x0009):
+                      col, val = struct.unpack_from('<I', payload, 0)[0], struct.unpack_from('<d', payload, 8)[0]
+                      curr_cells[col] = val
+                  elif rec_id in (0x0006, 0x0008):
+                      col, cch = struct.unpack_from('<I', payload, 0)[0], struct.unpack_from('<I', payload, 8)[0]
+                      curr_cells[col] = payload[12:12+cch*2].decode('utf-16le', errors='replace')
+              if curr_row is not None: process_row(curr_row, curr_cells)
+
+          items_list = list(unique_map.values())
+          with open('stock_data.json', 'w', encoding='utf-8') as f:
+              json.dump({'totalProducts': total_qty, 'totalRows': total_rows, 'uniqueCount': len(items_list), 'items': items_list}, f, separators=(',', ':'))
+          print(f"Built stock_data.json with {len(items_list)} unique variants")
+          EOF
+      - name: Commit stock_data.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add stock_data.json
+          git diff --staged --quiet || git commit -m "Auto-generate stock_data.json from Excel"
+          git push
