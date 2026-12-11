@@ -300,7 +300,7 @@
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
-    <button class="btn btn-danger" onclick="clearAll()">Reset Data</button>
+    <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
   </div>
 </header>
 
@@ -783,6 +783,33 @@
   const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
   const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
 
+  function extractPortfolioValue(raw, variantCode) {
+    let val = String(raw.pf || raw.portfolio || raw.PORTFOLIO || raw.portfolio_name || raw.PORTFOLIO_NAME || "").replace(/\.0$/, "").trim();
+    if (!val && variantCode) {
+      const m = variantCode.match(/(\d{2})$/);
+      if (m) val = m[1];
+    }
+    return val;
+  }
+
+  function getItemMatchingQty(it, selSizes = null) {
+    if (!selSizes || selSizes.size === 0) return Number(it.q) || 1;
+    if (Array.isArray(it.d) && it.d.length > 0) {
+      let sum = 0;
+      for (let i = 0; i < it.d.length; i++) {
+        const sz = String(it.d[i][4] ?? "").trim();
+        if (sz && selSizes.has(sz)) {
+          const q = it.d[i][3] !== undefined && it.d[i][3] !== null ? Math.max(1, Number(it.d[i][3])) : 1;
+          sum += q;
+        }
+      }
+      if (sum > 0) return sum;
+    }
+    const itemSz = getItemSizes(it);
+    if (itemSz.some(sz => selSizes.has(sz))) return Number(it.q) || 1;
+    return 0;
+  }
+
   function formatKaratRaw(rawVal) {
     return String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
   }
@@ -850,8 +877,8 @@
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       ms: String(raw.ms || "").trim(),
-      pf: String(raw.pf || raw.portfolio || raw.PORTFOLIO || raw.portfolio_name || raw.PORTFOLIO_NAME || "").trim(),
-      f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").trim(),
+      pf: extractPortfolioValue(raw, String(raw.v || raw.variant || "").trim().toUpperCase()),
+      f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").replace(/\.0$/, "").trim(),
       sz: String(raw.sz || raw.size || "").trim(),
       q: totalQ,
       s: storesObj,
@@ -950,8 +977,8 @@
           k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
-          pf: pfCol >= 0 ? String(r[pfCol] || "").trim() : "",
-          f: fndCol >= 0 ? String(r[fndCol] || "").trim() : "",
+          pf: extractPortfolioValue({ pf: pfCol >= 0 ? r[pfCol] : "" }, variant),
+          f: fndCol >= 0 ? String(r[fndCol] || "").replace(/\.0$/, "").trim() : "",
           q: rowQty,
           s: storesObj,
           d: [piece]
@@ -1412,18 +1439,63 @@
     const prtBtn = document.getElementById("printSelBtn");
     const fltBar = document.getElementById("selFloatBar");
     const fltCnt = document.getElementById("selFloatCount");
+
+    let selQtyTotal = 0;
+    const selSummaryList = [];
+    if (n > 0) {
+      for (const it of items) {
+        if (selectedVariants.has(it.v)) {
+          const q = Number(it.q) || 1;
+          selQtyTotal += q;
+          const lots = Array.isArray(it.d) && it.d.length ? it.d.map(r => r[1]).filter(Boolean).join(", ") : "-";
+          selSummaryList.push(`${it.v} | Lot: ${lots} | Wt: ${formatWeight(it)} | Qty: ${q}`);
+        }
+      }
+    }
+
     if (n > 0) {
       expBtn.style.display = "inline-block";
-      expBtn.textContent = `Export Excel (${n})`;
-      if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `PDF (${n})`; }
+      expBtn.textContent = `Download Excel (${n} • ${selQtyTotal} pcs)`;
+      if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `Download PDF (${n} • ${selQtyTotal} pcs)`; }
       clrBtn.style.display = "inline-block";
       if (fltBar) fltBar.classList.add("open");
-      if (fltCnt) fltCnt.textContent = `${n} Selected`;
+      if (fltCnt) fltCnt.textContent = `Selected: ${n} items • Qty: ${selQtyTotal} pcs`;
     } else {
       expBtn.style.display = "none";
       if (prtBtn) prtBtn.style.display = "none";
       clrBtn.style.display = "none";
       if (fltBar) fltBar.classList.remove("open");
+    }
+
+    let box = document.getElementById("selectedDetailsBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "selectedDetailsBox";
+      box.className = "panel no-print";
+      box.style.cssText = "background:#fffafa;border:2px solid #832729;margin-bottom:12px;display:none;";
+      const grid = document.getElementById("catalogGrid");
+      if (grid && grid.parentNode) grid.parentNode.insertBefore(box, grid);
+    }
+
+    if (n > 0) {
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div style="font-weight:800;color:#832729;font-size:0.9rem;">
+            Selected Products: ${n} &nbsp;|&nbsp; Total Product Qty: ${selQtyTotal} pcs
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" style="padding:5px 11px;font-size:0.78rem;" onclick="printCatalogPdf(true)">Download PDF</button>
+            <button type="button" class="btn btn-green" style="padding:5px 11px;font-size:0.78rem;" onclick="exportExcel(true)">Download Excel</button>
+            <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
+          </div>
+        </div>
+        <div style="max-height:140px;overflow-y:auto;font-size:0.8rem;color:#1f2937;background:#fff;border:1px solid #f3d5d5;border-radius:8px;padding:8px 10px;line-height:1.55;">
+          ${selSummaryList.map((line, idx) => `<div><b>${idx + 1}.</b> <span class="selectable">${esc(line)}</span></div>`).join("")}
+        </div>
+      `;
+    } else {
+      box.style.display = "none";
     }
   }
 
@@ -1539,6 +1611,17 @@
       wtBox.style.display = "none";
     }
 
+    const allSizes = getItemSizes(it);
+    if (allSizes.length > 0) {
+      wtBox.style.display = "block";
+      const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
+      if (oldSzDiv) oldSzDiv.remove();
+      wtBox.insertAdjacentHTML("beforeend", `<div class="modal-sizes-sec" style="margin-top:8px;padding-top:8px;border-top:1px dashed #fcd34d;"><div class="wt-pills-title" style="color:#1e3a8a;margin-bottom:5px;">Sizes Available (${allSizes.length})</div><div class="wt-pills">${allSizes.map(s => `<span class="wt-pill selectable" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">${esc(s)}</span>`).join("")}</div></div>`);
+    } else {
+      const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
+      if (oldSzDiv) oldSzDiv.remove();
+    }
+
     renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
   }
@@ -1581,12 +1664,19 @@
     filteredCache = [];
     let totalPieces = 0;
 
+    const sizeQtyMap = new Map();
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (selProds.size > 0 && !selProds.has(it.p)) continue;
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
-      if (selSizes.size > 0 && !getItemSizes(it).some(sz => selSizes.has(sz))) continue;
+
+      let itemQtyForFilter = it.q || 1;
+      if (selSizes.size > 0) {
+        if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
+        itemQtyForFilter = getItemMatchingQty(it, selSizes);
+      }
+
       if (selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (selFindings.size > 0 && !selFindings.has(it.f)) continue;
 
@@ -1611,7 +1701,8 @@
       }
 
       filteredCache.push(i);
-      totalPieces += (it.q || 1);
+      sizeQtyMap.set(i, itemQtyForFilter);
+      totalPieces += itemQtyForFilter;
     }
 
     const totalUnique = filteredCache.length;
@@ -1654,12 +1745,12 @@
               <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
-            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${it.q} pc${it.q === 1 ? "" : "s"}</span>
+            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
             <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
           </div>
           <div class="img-box" onmousemove="hoverZoomCard(this, event)" onmouseleave="resetCardHover(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
-              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'no-img\'>No Photo Available</span>'">`
+              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class='no-img'>No Photo Available</span>'">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
