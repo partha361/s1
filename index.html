@@ -313,7 +313,7 @@
       <input type="checkbox" onchange="document.getElementById('passInput').type = this.checked ? 'text' : 'password'" /> Show Password
     </label>
     <div id="passError" style="color:#dc2626;font-size:0.82rem;min-height:18px;margin-bottom:8px;"></div>
-    <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Unlock</button>
+    <button type="submit" id="unlockSubmitBtn" onclick="unlockApp(event)" class="btn btn-primary" style="width:100%;padding:10px;">Unlock</button>
   </form>
 </div>
 
@@ -1233,21 +1233,40 @@
   }
 
   function unlockApp(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     const inp = document.getElementById("passInput");
-    if (inp.value.trim() === ACCESS_PASSWORD) {
-      document.getElementById("lockScreen").style.display = "none";
-      document.getElementById("passError").textContent = "";
-      inp.value = "";
-      if (linkedDirHandle) syncLinkedFolder(false);
+    const errEl = document.getElementById("passError");
+    const entered = String(inp ? inp.value : "").replace(/\s+/g, "").trim();
+    if (entered === ACCESS_PASSWORD) {
+      const lockEl = document.getElementById("lockScreen");
+      if (lockEl) {
+        lockEl.style.setProperty("display", "none", "important");
+        lockEl.classList.remove("lock-overlay");
+      }
+      if (errEl) errEl.textContent = "";
+      if (inp) inp.value = "";
+      if (!filteredCache.length && items.length) {
+        rebuildFilterOptions();
+        resetAndRender();
+      }
+      try {
+        if (!IS_MOBILE && linkedDirHandle && typeof syncLinkedFolder === "function") {
+          syncLinkedFolder(false);
+        }
+      } catch (err) {}
     } else {
-      document.getElementById("passError").textContent = "Incorrect password. Try again.";
-      inp.select();
+      if (errEl) errEl.textContent = "Incorrect password. Try again.";
+      if (inp) inp.select();
     }
+    return false;
   }
   function lockApp() {
     closeModal();
-    document.getElementById("lockScreen").style.display = "flex";
+    const lockEl = document.getElementById("lockScreen");
+    if (lockEl) {
+      lockEl.classList.add("lock-overlay");
+      lockEl.style.display = "flex";
+    }
     document.getElementById("passInput").focus();
   }
 
@@ -1441,7 +1460,6 @@
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
     const selCatpb = selectedFilters.catpb;
-    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
     const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
@@ -1475,7 +1493,6 @@
           (it.c && it.c.toUpperCase().includes(q)) ||
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
-          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
           (it.catpb && it.catpb.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
@@ -1860,6 +1877,7 @@
     const selSizes = selectedFilters.size;
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
+    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -1899,6 +1917,7 @@
           (it.c && it.c.toUpperCase().includes(q)) ||
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
+          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
