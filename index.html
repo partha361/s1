@@ -29,7 +29,6 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
-    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
@@ -38,7 +37,6 @@
     .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
-    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -67,7 +65,6 @@
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
-    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -124,7 +121,6 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
-    /* Full Details & Interactive Zoom Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 14px; text-align: center; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
@@ -159,7 +155,6 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
-    /* Immediate Prev / Next / Select Bar Right Below Image (Ideal for Mobile) */
     .modal-quick-nav {
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; margin-top: 9px;
@@ -215,7 +210,6 @@
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
-    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -273,7 +267,6 @@
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
-<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -295,9 +288,7 @@
   </div>
 </div>
 
-<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
-
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -354,12 +345,10 @@
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
-  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
-      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -372,7 +361,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -385,7 +373,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -398,7 +385,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -410,7 +396,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -422,7 +407,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -435,7 +419,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -448,7 +431,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -461,7 +443,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -490,7 +471,6 @@
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
-    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
@@ -503,7 +483,6 @@
   </div>
 </div>
 
-<!-- Full Details + Interactive Image Zoom Modal -->
 <div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="zoom-stage" id="zoomStage">
@@ -512,7 +491,6 @@
       <img id="modalImg" src="" alt="Design" />
     </div>
 
-    <!-- Immediate Prev / Next / Select Controls Below Image for Mobile & Desktop -->
     <div class="modal-quick-nav">
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
       <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
@@ -818,11 +796,9 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
-    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
-    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1481,7 +1457,6 @@
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
     const selCatpb = selectedFilters.catpb;
-    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
     const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
@@ -1916,6 +1891,7 @@
     const selSizes = selectedFilters.size;
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
+    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -1955,6 +1931,7 @@
           (it.c && it.c.toUpperCase().includes(q)) ||
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
+          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
@@ -2032,8 +2009,6 @@
     }).join("");
   }
 
-  }
-
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
     const compact = items.map(it => ({
@@ -2077,8 +2052,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true); // UTF-8 flag
-      dv.setUint16(8, 0, true); // store (no compression)
+      dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true);
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2102,7 +2077,7 @@
       cdv.setUint32(16, crc, true);
       cdv.setUint32(20, data.length, true);
       cdv.setUint32(24, data.length, true);
-      cdv.setUint16(28, nameBytes.length, true);
+      dv.setUint16(28, nameBytes.length, true);
       cdv.setUint16(30, 0, true);
       cdv.setUint16(32, 0, true);
       cdv.setUint16(34, 0, true);
@@ -2163,7 +2138,6 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
-          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2194,31 +2168,6 @@
         }
       }
     } catch (e) {}
-
-    // Fallback: draw via Image element with crossOrigin="anonymous"
-    try {
-      const img = await new Promise((res, rej) => {
-        const im = new Image();
-        im.crossOrigin = "anonymous";
-        im.onload = () => res(im);
-        im.onerror = rej;
-        im.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
-      });
-      const canvas = document.createElement("canvas");
-      const size = 180;
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, size, size);
-      const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
-      const w = Math.round(img.naturalWidth * scale);
-      const h = Math.round(img.naturalHeight * scale);
-      ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
-      const jpegBlob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
-      if (jpegBlob) return new Uint8Array(await jpegBlob.arrayBuffer());
-    } catch (e) {}
-
     return null;
   }
 
@@ -2243,7 +2192,6 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
-      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2266,11 +2214,9 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1; // Col M (index 12)
+      const designColIdx = headers.length - 1;
 
-      let sheetRowsXml = "";
-      // Header row (Row 1)
-      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
