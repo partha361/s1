@@ -1262,11 +1262,7 @@
   }
   function lockApp() {
     closeModal();
-    const lockEl = document.getElementById("lockScreen");
-    if (lockEl) {
-      lockEl.classList.add("lock-overlay");
-      lockEl.style.display = "flex";
-    }
+    document.getElementById("lockScreen").style.display = "flex";
     document.getElementById("passInput").focus();
   }
 
@@ -1877,7 +1873,6 @@
     const selSizes = selectedFilters.size;
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
-    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -1917,7 +1912,6 @@
           (it.c && it.c.toUpperCase().includes(q)) ||
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
-          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
@@ -2008,30 +2002,444 @@
     showToast("Downloaded stock_data.json!");
   }
 
-  function exportExcel(onlySelected) {
+  function crc32Bytes(u8) {
+    let table = crc32Bytes._t;
+    if (!table) {
+      table = crc32Bytes._t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[i] = c;
+      }
+    }
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) crc = table[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function makeZipBlob(files) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const data = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data));
+      const crc = crc32Bytes(data);
+
+      const lf = new Uint8Array(30 + nameBytes.length);
+      const dv = new DataView(lf.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
+      dv.setUint16(10, 0, true);
+      dv.setUint16(12, 0, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true);
+      dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      lf.set(nameBytes, 30);
+
+      parts.push(lf, data);
+
+      const cd = new Uint8Array(46 + nameBytes.length);
+      const cdv = new DataView(cd.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint16(12, 0, true);
+      cdv.setUint16(14, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, data.length, true);
+      cdv.setUint32(24, data.length, true);
+      cdv.setUint16(28, nameBytes.length, true);
+      cdv.setUint16(30, 0, true);
+      cdv.setUint16(32, 0, true);
+      cdv.setUint16(34, 0, true);
+      cdv.setUint16(36, 0, true);
+      cdv.setUint32(38, 0, true);
+      cdv.setUint32(42, offset, true);
+      cd.set(nameBytes, 46);
+      central.push(cd);
+
+      offset += lf.length + data.length;
+    }
+
+    const centralOffset = offset;
+    let centralSize = 0;
+    for (const c of central) {
+      parts.push(c);
+      centralSize += c.length;
+    }
+
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(4, 0, true);
+    edv.setUint16(6, 0, true);
+    edv.setUint16(8, files.length, true);
+    edv.setUint16(10, files.length, true);
+    edv.setUint32(12, centralSize, true);
+    edv.setUint32(16, centralOffset, true);
+    edv.setUint16(20, 0, true);
+    parts.push(eocd);
+
+    return new Blob(parts, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+
+  function xmlEsc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+
+  function colLetter(idx0) {
+    let n = idx0 + 1, s = "";
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  async function fetchImageAsJpegBytes(url) {
+    if (!url) return null;
+    try {
+      const resp = await fetch(url, { mode: "cors", cache: "force-cache" });
+      if (resp.ok) {
+        const buf = await resp.arrayBuffer();
+        if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
+          const blob = new Blob([buf]);
+          const objUrl = URL.createObjectURL(blob);
+          try {
+            const img = await new Promise((res, rej) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = rej;
+              im.src = objUrl;
+            });
+            const canvas = document.createElement("canvas");
+            const size = 180;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, size, size);
+            const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+            const w = Math.round(img.naturalWidth * scale);
+            const h = Math.round(img.naturalHeight * scale);
+            ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+            const jpegBlob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
+            URL.revokeObjectURL(objUrl);
+            if (jpegBlob) return new Uint8Array(await jpegBlob.arrayBuffer());
+          } catch (e) {
+            URL.revokeObjectURL(objUrl);
+            return new Uint8Array(buf);
+          }
+        }
+      }
+    } catch (e) {}
+
+    // Fallback: draw via Image element with crossOrigin="anonymous"
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+      });
+      const canvas = document.createElement("canvas");
+      const size = 180;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, size, size);
+      const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+      const jpegBlob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
+      if (jpegBlob) return new Uint8Array(await jpegBlob.arrayBuffer());
+    } catch (e) {}
+
+    return null;
+  }
+
+  async function exportExcel(onlySelected) {
     let targetItems = [];
     if (onlySelected) {
       targetItems = items.filter(it => selectedVariants.has(it.v));
       if (!targetItems.length) return alert("No products selected.");
     } else {
       if (!filteredCache.length) return alert("No unique variants to export.");
-      const slice = filteredCache.slice(0, 1000);
-      if (filteredCache.length > 1000 && !confirm(`Exporting top 1,000 of ${filteredCache.length.toLocaleString()} filtered unique variants so Excel opens fast. Continue?`)) return;
+      const slice = filteredCache.slice(0, 500);
+      if (filteredCache.length > 500 && !confirm(`Exporting top 500 of ${filteredCache.length.toLocaleString()} filtered unique variants with images. Continue?`)) return;
       targetItems = slice.map(idx => items[idx]);
     }
 
-    const rows = targetItems.map((it, i) => {
-      const u = getImageUrl(it.v);
-      const wtStr = formatWeight(it);
-      const lotsStr = Array.isArray(it.d) ? it.d.map(r => `${r[0]}:${r[1]}(${r[2]}g)`).join(", ") : "";
-      return `<tr style="height:95pt;"><td style="text-align:center;">${i + 1}</td><td style="mso-number-format:'\\@';">${esc(it.v)}</td><td>${esc(it.p)}</td><td style="text-align:center;">${esc(it.c)}</td><td>${esc(it.pf)}</td><td>${esc(it.f)}</td><td style="text-align:right;">${esc(wtStr)}</td><td style="text-align:center;">${esc(it.k)}</td><td style="text-align:center;">${it.q}</td><td>${esc(lotsStr)}</td><td style="text-align:center;width:120pt;">${u ? `<img src="${u}" width="110" height="110" />` : "No Photo"}</td></tr>`;
-    }).join("");
+    const expBtn = document.getElementById("exportSelBtn");
+    const prevBtnTxt = expBtn ? expBtn.textContent : "";
+    if (expBtn) { expBtn.disabled = true; expBtn.textContent = "Building Excel + Images..."; }
+    showToast(`Preparing Excel (.xlsx) with images for ${targetItems.length} product(s)...`);
 
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri;}th,td{border:1px solid #ccc;padding:6px;vertical-align:middle;}th{background:#832729;color:#fff;}</style></head><body><table><thead><tr><th>S.NO</th><th>VARIANT CODE</th><th>PRODUCT</th><th>CATEGORY</th><th>PORTFOLIO</th><th>FINDINGS</th><th>WEIGHT RANGE</th><th>KT</th><th>TOTAL PCS</th><th>STORE : LOT NO (WT)</th><th>DESIGN</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
-    a.download = onlySelected ? "Selected_Variants_Catalog.xls" : "Unique_Variants_Catalog.xls";
-    a.click();
+    try {
+      const selSizes = selectedFilters.size;
+      const selStores = selectedFilters.store;
+
+      // Fetch product images in batches of 8 for fast parallel download
+      const imageBytesList = new Array(targetItems.length).fill(null);
+      const BATCH = 8;
+      for (let start = 0; start < targetItems.length; start += BATCH) {
+        const chunk = [];
+        for (let j = start; j < Math.min(targetItems.length, start + BATCH); j++) {
+          const u = getImageUrl(targetItems[j].v);
+          chunk.push(fetchImageAsJpegBytes(u).then(bytes => { imageBytesList[j] = bytes; }));
+        }
+        await Promise.all(chunk);
+        if (expBtn) expBtn.textContent = `Fetching Images (${Math.min(targetItems.length, start + BATCH)}/${targetItems.length})...`;
+      }
+
+      const headers = [
+        "S.NO", "VARIANT CODE", "PRODUCT", "CATEGORY", "PORTFOLIO",
+        "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
+        "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
+      ];
+      const designColIdx = headers.length - 1; // Col M (index 12)
+
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
+      headers.forEach((hText, cIdx) => {
+        const ref = `${colLetter(cIdx)}1`;
+        sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
+      });
+      sheetRowsXml += `</row>`;
+
+      const mediaFiles = [];
+      const drawingAnchors = [];
+      const drawingRels = [];
+      let imgCounter = 0;
+
+      for (let i = 0; i < targetItems.length; i++) {
+        const it = targetItems[i];
+        const rowNum = i + 2;
+        const itemQty = selSizes.size > 0 ? getItemMatchingQty(it, selSizes) : (Number(it.q) || 1);
+        const allDetails = Array.isArray(it.d) ? it.d : [];
+        const matchingRows = allDetails.filter(r => {
+          if (selStores.size > 0 && !selStores.has(String(r[0] || "").trim().toUpperCase())) return false;
+          if (selSizes.size > 0 && !selSizes.has(String(r[4] || "").trim())) return false;
+          return true;
+        });
+        const rowsToUse = matchingRows.length ? matchingRows : allDetails;
+        const lotsStr = rowsToUse.map(r => `${r[0] || ""}:${r[1] || ""}(${r[2] != null && r[2] !== "" ? Number(r[2]).toFixed(3) + "g" : "-"})`).join(", ");
+        const sizesStr = getItemSizes(it).join(", ");
+        const wtStr = formatWeight(it);
+        const imgBytes = imageBytesList[i];
+
+        const rowCells = [
+          { val: i + 1, num: true, style: 3 },
+          { val: it.v || "", num: false, style: 2 },
+          { val: it.p || "", num: false, style: 2 },
+          { val: it.c || "", num: false, style: 3 },
+          { val: it.pf || "", num: false, style: 3 },
+          { val: it.f || "", num: false, style: 2 },
+          { val: it.catpb || "", num: false, style: 3 },
+          { val: wtStr, num: false, style: 3 },
+          { val: formatKaratDisplay(it.k), num: false, style: 3 },
+          { val: sizesStr || "-", num: false, style: 3 },
+          { val: itemQty, num: true, style: 3 },
+          { val: lotsStr || "-", num: false, style: 2 },
+          { val: imgBytes ? "" : "No Photo", num: false, style: 3 }
+        ];
+
+        sheetRowsXml += `<row r="${rowNum}" ht="92" customHeight="1">`;
+        rowCells.forEach((cell, cIdx) => {
+          const ref = `${colLetter(cIdx)}${rowNum}`;
+          if (cell.num) {
+            sheetRowsXml += `<c r="${ref}" s="${cell.style}"><v>${Number(cell.val) || 0}</v></c>`;
+          } else {
+            sheetRowsXml += `<c r="${ref}" t="inlineStr" s="${cell.style}"><is><t>${xmlEsc(cell.val)}</t></is></c>`;
+          }
+        });
+        sheetRowsXml += `</row>`;
+
+        if (imgBytes) {
+          imgCounter++;
+          const rId = `rId${imgCounter}`;
+          const imgFileName = `image${imgCounter}.jpg`;
+          mediaFiles.push({ name: `xl/media/${imgFileName}`, data: imgBytes });
+          drawingRels.push(
+            `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`
+          );
+          const zeroRow = rowNum - 1;
+          drawingAnchors.push(`
+            <xdr:twoCellAnchor editAs="oneCell">
+              <xdr:from>
+                <xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff>
+                <xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff>
+              </xdr:from>
+              <xdr:to>
+                <xdr:col>${designColIdx + 1}</xdr:col><xdr:colOff>-40000</xdr:colOff>
+                <xdr:row>${zeroRow + 1}</xdr:row><xdr:rowOff>-40000</xdr:rowOff>
+              </xdr:to>
+              <xdr:pic>
+                <xdr:nvPicPr>
+                  <xdr:cNvPr id="${imgCounter}" name="Picture ${imgCounter}"/>
+                  <xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr>
+                </xdr:nvPicPr>
+                <xdr:blipFill>
+                  <a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rId}"/>
+                  <a:stretch><a:fillRect/></a:stretch>
+                </xdr:blipFill>
+                <xdr:spPr>
+                  <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                </xdr:spPr>
+              </xdr:pic>
+              <xdr:clientData/>
+            </xdr:twoCellAnchor>`);
+        }
+      }
+
+      const hasDrawings = imgCounter > 0;
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
+</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Catalogue" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+      const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF832729"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD1D5DB"/></left>
+      <right style="thin"><color rgb="FFD1D5DB"/></right>
+      <top style="thin"><color rgb="FFD1D5DB"/></top>
+      <bottom style="thin"><color rgb="FFD1D5DB"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="4">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <cols>
+    <col min="1" max="1" width="7" customWidth="1"/>
+    <col min="2" max="2" width="19" customWidth="1"/>
+    <col min="3" max="3" width="18" customWidth="1"/>
+    <col min="4" max="4" width="14" customWidth="1"/>
+    <col min="5" max="5" width="12" customWidth="1"/>
+    <col min="6" max="6" width="16" customWidth="1"/>
+    <col min="7" max="7" width="12" customWidth="1"/>
+    <col min="8" max="8" width="18" customWidth="1"/>
+    <col min="9" max="9" width="10" customWidth="1"/>
+    <col min="10" max="10" width="14" customWidth="1"/>
+    <col min="11" max="11" width="11" customWidth="1"/>
+    <col min="12" max="12" width="34" customWidth="1"/>
+    <col min="13" max="13" width="18" customWidth="1"/>
+  </cols>
+  <sheetData>${sheetRowsXml}</sheetData>
+  ${hasDrawings ? '<drawing r:id="rId1"/>' : ''}
+</worksheet>`;
+
+      const zipFiles = [
+        { name: "[Content_Types].xml", data: contentTypesXml },
+        { name: "_rels/.rels", data: rootRelsXml },
+        { name: "xl/workbook.xml", data: workbookXml },
+        { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
+        { name: "xl/styles.xml", data: stylesXml },
+        { name: "xl/worksheets/sheet1.xml", data: sheetXml }
+      ];
+
+      if (hasDrawings) {
+        const sheetRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`;
+        const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  ${drawingAnchors.join("\n")}
+</xdr:wsDr>`;
+        const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${drawingRels.join("\n")}
+</Relationships>`;
+
+        zipFiles.push(
+          { name: "xl/worksheets/_rels/sheet1.xml.rels", data: sheetRelsXml },
+          { name: "xl/drawings/drawing1.xml", data: drawingXml },
+          { name: "xl/drawings/_rels/drawing1.xml.rels", data: drawingRelsXml },
+          ...mediaFiles
+        );
+      }
+
+      const xlsxBlob = makeZipBlob(zipFiles);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(xlsxBlob);
+      a.download = onlySelected ? "Selected_Variants_Catalog.xlsx" : "Unique_Variants_Catalog.xlsx";
+      a.click();
+      showToast(imgCounter > 0
+        ? `Downloaded .xlsx with ${imgCounter} embedded product image(s)!`
+        : "Downloaded .xlsx file! (Note: If Titan image server blocks CORS, open via PDF for images.)");
+    } catch (err) {
+      alert("Error creating Excel file: " + err.message);
+    } finally {
+      if (expBtn) {
+        expBtn.disabled = false;
+        expBtn.textContent = prevBtnTxt;
+      }
+    }
   }
 
   initData();
