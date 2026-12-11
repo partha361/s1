@@ -668,23 +668,8 @@
     }
   }
 
-  function hoverZoomCard(box, e) {
-    if (IS_MOBILE) return;
-    const img = box.querySelector("img");
-    if (!img) return;
-    const rect = box.getBoundingClientRect();
-    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-    img.style.transformOrigin = `${xPct}% ${yPct}%`;
-    img.style.transform = "scale(2.1)";
-  }
-  function resetCardHover(box) {
-    if (IS_MOBILE) return;
-    const img = box.querySelector("img");
-    if (!img) return;
-    img.style.transformOrigin = "center center";
-    img.style.transform = "scale(1)";
-  }
+  function hoverZoomCard(box, e) { /* Front card hover zoom disabled */ }
+  function resetCardHover(box) { /* Front card hover zoom disabled */ }
 
   (function initZoomEvents() {
     const stage = document.getElementById("zoomStage");
@@ -824,7 +809,47 @@
   }
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-  const getImageUrl = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 9 ? `${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg` : ""; };
+  const TANISHQ_CDN_BASES = [
+    "https://www.tanishq.co.in/dw/image/v2/BKCK_PRD/on/demandware.static/-/Sites-Tanishq-product-catalog/default/images/hi-res/",
+    "https://staticimg.titan.co.in/Tanishq/Catalog/"
+  ];
+
+  function getImageCandidates(v) {
+    const c = String(v || "").trim().toUpperCase();
+    if (!c) return [];
+    const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
+    list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
+    list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
+    list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
+    if (c.length >= 9) {
+      list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
+    }
+    return list;
+  }
+
+  const getImageUrl = v => {
+    const cands = getImageCandidates(v);
+    return cands.length ? cands[0] : "";
+  };
+
+  function getTanishqProductPageUrl(v) {
+    const c = String(v || "").trim().toLowerCase();
+    return c ? `https://www.tanishq.co.in/product/${encodeURIComponent(c)}.html?lang=en_IN` : "";
+  }
+
+  function handleImgFallback(imgEl) {
+    const v = imgEl.getAttribute("data-v") || "";
+    const cands = getImageCandidates(v);
+    const nextIdx = (parseInt(imgEl.getAttribute("data-try") || "0", 10)) + 1;
+    if (nextIdx < cands.length) {
+      imgEl.setAttribute("data-try", String(nextIdx));
+      imgEl.src = cands[nextIdx];
+    } else if (imgEl.parentElement) {
+      imgEl.parentElement.innerHTML = `<span class="no-img">No Photo Available</span>`;
+    }
+  }
   const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
 
   function extractPortfolioValue(raw, variantCode) {
@@ -1333,7 +1358,7 @@
             <span>#${idx + 1}</span>
             ${showQty ? `<span>Qty: ${itemQty} pc${itemQty === 1 ? "" : "s"}</span>` : ""}
           </div>
-          ${showImg && url ? `<img src="${url}" alt="${esc(it.v)}" />` : ""}
+          ${showImg && url ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(it.v)}" />` : ""}
           ${showVar ? `<div class="p-row" style="font-weight:800;font-size:9.5pt;">${esc(it.v)}</div>` : ""}
           ${showProd ? `<div class="p-row">${esc(it.p || "")}${it.c ? ` • ${esc(it.c)}` : ""}</div>` : ""}
           ${showWt ? `<div class="p-row"><b>Wt:</b> ${esc(formatWeight(it))}</div>` : ""}
@@ -1455,6 +1480,7 @@
     const selSizes = selectedFilters.size;
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
+    const selCatpb = selectedFilters.catpb;
     const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
@@ -1783,8 +1809,14 @@
     updateModalSelectBtn();
     document.getElementById("zoomStage").classList.remove("fullscreen");
     document.getElementById("lotSearchInput").value = "";
-    document.getElementById("modalImg").src = url;
-    document.getElementById("modalCaption").textContent = `${it.v}  (#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})`;
+    const mImg = document.getElementById("modalImg");
+    mImg.setAttribute("data-v", it.v);
+    mImg.setAttribute("data-try", "0");
+    mImg.onerror = function() { handleImgFallback(this); };
+    mImg.src = url;
+    const tUrl = getTanishqProductPageUrl(it.v);
+    document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
+      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "");
 
     const stCount = it.s ? Object.keys(it.s).length : 0;
     const cells = [
@@ -1884,7 +1916,6 @@
     const selSizes = selectedFilters.size;
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
-    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -1978,9 +2009,9 @@
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
             <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
           </div>
-          <div class="img-box" onmousemove="hoverZoomCard(this, event)" onmouseleave="resetCardHover(this)" onclick="openModalAt(${filteredPos}, 1)">
+          <div class="img-box" onclick="openModalAt(${filteredPos}, 1)">
             ${url
-              ? `<img src="${url}" alt="${esc(it.v)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class='no-img'>No Photo Available</span>'">`
+              ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" alt="${esc(it.v)}" loading="lazy" onerror="handleImgFallback(this)">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
@@ -1999,6 +2030,8 @@
         </div>
       `;
     }).join("");
+  }
+
   }
 
   function downloadRepoJson() {
@@ -2044,8 +2077,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2130,6 +2163,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2161,6 +2195,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2208,13 +2243,19 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
         const chunk = [];
         for (let j = start; j < Math.min(targetItems.length, start + BATCH); j++) {
-          const u = getImageUrl(targetItems[j].v);
-          chunk.push(fetchImageAsJpegBytes(u).then(bytes => { imageBytesList[j] = bytes; }));
+          const cands = getImageCandidates(targetItems[j].v);
+          chunk.push((async () => {
+            for (const candUrl of cands) {
+              const b = await fetchImageAsJpegBytes(candUrl);
+              if (b) { imageBytesList[j] = b; break; }
+            }
+          })());
         }
         await Promise.all(chunk);
         if (expBtn) expBtn.textContent = `Fetching Images (${Math.min(targetItems.length, start + BATCH)}/${targetItems.length})...`;
@@ -2225,9 +2266,11 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
-      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
