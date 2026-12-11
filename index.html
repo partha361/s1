@@ -461,6 +461,19 @@
         </div>
       </div>
 
+      <!-- Multi-Select CATPB -->
+      <div class="ms-wrap" id="ms-catpb">
+        <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-catpb">
+          <input type="text" class="ms-search" placeholder="Search CATPB..." oninput="filterMenuList('catpb', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('catpb', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('catpb', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-catpb"></div>
+        </div>
+      </div>
+
       <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
       <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="resetFilters()">Reset</button>
@@ -572,8 +585,8 @@
   const KARAT_OPTIONS = ["22KT", "18KT", "14KT"];
 
   let items = [];
-  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set() };
-  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [] };
+  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set(), catpb: new Set() };
+  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [], catpb: [] };
   const selectedVariants = new Set();
 
   let filteredCache = [];
@@ -907,6 +920,7 @@
       maxW: maxW,
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
+      catpb: String(raw.catpb || raw.CATPB || raw.cat_pb || raw.CAT_PB || raw.pb || "").replace(/\.0$/, "").trim(),
       ms: String(raw.ms || "").trim(),
       pf: extractPortfolioValue(raw, String(raw.v || raw.variant || "").trim().toUpperCase()),
       f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").replace(/\.0$/, "").trim(),
@@ -976,6 +990,7 @@
     const clusCol = h.findIndex(x => x === "CLUSTER");
     const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
     const pbCol = h.findIndex(x => x === "PB");
+    const catpbCol = h.findIndex(x => x.includes("CATPB") || x.includes("CAT_PB") || x === "CAT PB" || x === "PB");
     const msCol = h.findIndex(x => x === "MS STATUS");
     const pfCol = h.findIndex(x => x.includes("PORTFOLIO") || ["PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY"].includes(x));
     const fndCol = h.findIndex(x => x.includes("FINDING") || ["FND", "LOCK TYPE", "SCREW TYPE", "CLASP"].includes(x));
@@ -1007,6 +1022,7 @@
           maxW: wtVal,
           k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
+          catpb: catpbCol >= 0 ? String(r[catpbCol] || "").replace(/\.0$/, "").trim() : (pbCol >= 0 ? String(r[pbCol] || "").trim() : ""),
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
           pf: extractPortfolioValue({ pf: pfCol >= 0 ? r[pfCol] : "" }, variant),
           f: fndCol >= 0 ? String(r[fndCol] || "").replace(/\.0$/, "").trim() : "",
@@ -1362,6 +1378,7 @@
     selectedFilters.size.clear();
     selectedFilters.portfolio.clear();
     selectedFilters.findings.clear();
+    selectedFilters.catpb.clear();
     rebuildFilterOptions();
     resetAndRender();
   }
@@ -1378,17 +1395,20 @@
       if (it.s) Object.keys(it.s).forEach(st => { if (st) storeSet.add(st); });
     }
 
-    const karatSet = new Set(KARAT_OPTIONS);
+    const karatSet = new Set();
     const sizeSet = new Set();
     const pfSet = new Set();
     const fndSet = new Set();
+    const catpbSet = new Set();
     for (let i = 0; i < items.length; i++) {
       const kd = formatKaratDisplay(items[i].k);
       if (kd && kd !== "N/A") karatSet.add(kd);
       getItemSizes(items[i]).forEach(sz => sizeSet.add(sz));
       if (items[i].pf) pfSet.add(items[i].pf);
       if (items[i].f) fndSet.add(items[i].f);
+      if (items[i].catpb) catpbSet.add(items[i].catpb);
     }
+    if (karatSet.size === 0) KARAT_OPTIONS.forEach(k => karatSet.add(k));
 
     menuOptions.product = [...prodSet].sort();
     menuOptions.category = [...catSet].sort();
@@ -1397,31 +1417,118 @@
     menuOptions.size = [...sizeSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     menuOptions.portfolio = [...pfSet].sort();
     menuOptions.findings = [...fndSet].sort();
+    menuOptions.catpb = [...catpbSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings"]) {
+    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings", "catpb"]) {
       for (const val of selectedFilters[key]) {
         if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
       }
     }
 
-    renderMenuItems("product", "");
-    renderMenuItems("category", "");
-    renderMenuItems("store", "");
-    renderMenuItems("weight", "");
-    renderMenuItems("karat", "");
-    renderMenuItems("size", "");
-    renderMenuItems("portfolio", "");
-    renderMenuItems("findings", "");
+    refreshAllMenuCounts();
     updateMenuButtons();
+  }
+
+  function computeOptionQtyMap(type) {
+    const qtyMap = new Map();
+    const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
+    const selProds = selectedFilters.product;
+    const selCats = selectedFilters.category;
+    const selStores = selectedFilters.store;
+    const selWeights = selectedFilters.weight;
+    const selKarats = selectedFilters.karat;
+    const selSizes = selectedFilters.size;
+    const selPortfolios = selectedFilters.portfolio;
+    const selFindings = selectedFilters.findings;
+    const selCatpb = selectedFilters.catpb;
+    const selCatpb = selectedFilters.catpb;
+    const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
+    const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
+    const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (type !== "product" && selProds.size > 0 && !selProds.has(it.p)) continue;
+      if (type !== "category" && selCats.size > 0 && !selCats.has(it.c)) continue;
+      if (type !== "karat" && selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
+      if (type !== "portfolio" && selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
+      if (type !== "findings" && selFindings.size > 0 && !selFindings.has(it.f)) continue;
+      if (type !== "catpb" && selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+
+      const itemStoreKeys = it.s ? Object.keys(it.s) : [];
+      if (type !== "store" && selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
+
+      let pcs = Number(it.q) || 1;
+      if (selSizes.size > 0) {
+        if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
+        pcs = getItemMatchingQty(it, selSizes);
+      }
+
+      const w = typeof it.w === "number" && !isNaN(it.w) ? it.w : null;
+      if (type !== "weight" && activeRanges.length > 0 && (w === null || !activeRanges.some(r => w >= r.min && w <= r.max))) continue;
+      if (!isNaN(minWtVal) && (w === null || w < minWtVal)) continue;
+      if (!isNaN(maxWtVal) && (w === null || w > maxWtVal)) continue;
+
+      if (q) {
+        const matchBasic = it.v.includes(q) ||
+          (it.p && it.p.toUpperCase().includes(q)) ||
+          (it.c && it.c.toUpperCase().includes(q)) ||
+          (it.pf && it.pf.toUpperCase().includes(q)) ||
+          (it.f && it.f.toUpperCase().includes(q)) ||
+          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
+          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
+          itemStoreKeys.some(st => st.includes(q)) ||
+          (w !== null && String(w).includes(q));
+        const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
+        if (!matchBasic && !matchLot) continue;
+      }
+
+      if (type === "product" && it.p) {
+        qtyMap.set(it.p, (qtyMap.get(it.p) || 0) + pcs);
+      } else if (type === "category" && it.c) {
+        qtyMap.set(it.c, (qtyMap.get(it.c) || 0) + pcs);
+      } else if (type === "karat") {
+        const kd = formatKaratDisplay(it.k);
+        if (kd && kd !== "N/A") qtyMap.set(kd, (qtyMap.get(kd) || 0) + pcs);
+      } else if (type === "portfolio" && it.pf) {
+        qtyMap.set(it.pf, (qtyMap.get(it.pf) || 0) + pcs);
+      } else if (type === "findings" && it.f) {
+        qtyMap.set(it.f, (qtyMap.get(it.f) || 0) + pcs);
+      } else if (type === "catpb" && it.catpb) {
+        qtyMap.set(it.catpb, (qtyMap.get(it.catpb) || 0) + pcs);
+      } else if (type === "store" && it.s) {
+        for (const [stCode, stQty] of Object.entries(it.s)) {
+          if (stCode) qtyMap.set(stCode, (qtyMap.get(stCode) || 0) + (Number(stQty) || 1));
+        }
+      } else if (type === "weight" && w !== null) {
+        for (const r of WEIGHT_RANGES) {
+          if (w >= r.min && w <= r.max) {
+            qtyMap.set(r.id, (qtyMap.get(r.id) || 0) + pcs);
+            break;
+          }
+        }
+      }
+    }
+    return qtyMap;
+  }
+
+  function refreshAllMenuCounts() {
+    for (const t of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
+      const searchEl = document.querySelector(`#menu-${t} .ms-search`);
+      renderMenuItems(t, searchEl ? searchEl.value : "");
+    }
   }
 
   function renderMenuItems(type, query) {
     const q = String(query || "").trim().toUpperCase();
     const listEl = document.getElementById("list-" + type);
+    const qtyMap = computeOptionQtyMap(type);
+
     if (type === "weight") {
       listEl.innerHTML = WEIGHT_RANGES.map(w => {
         const checked = selectedFilters.weight.has(w.id) ? "checked" : "";
-        return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('weight', '${w.id}', this.checked)"><span>${esc(w.label)}</span></label>`;
+        const pcs = qtyMap.get(w.id) || 0;
+        return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${checked} onchange="onToggleFilter('weight', '${w.id}', this.checked)"><span>${esc(w.label)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#832729;">${pcs.toLocaleString()} pcs</span></label>`;
       }).join("");
       return;
     }
@@ -1429,7 +1536,8 @@
       listEl.innerHTML = menuOptions.karat.map(k => {
         const checked = selectedFilters.karat.has(k) ? "checked" : "";
         const safeK = k.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('karat', '${safeK}', this.checked)"><span>${esc(k)}</span></label>`;
+        const pcs = qtyMap.get(k) || 0;
+        return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${checked} onchange="onToggleFilter('karat', '${safeK}', this.checked)"><span>${esc(k)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#832729;">${pcs.toLocaleString()} pcs</span></label>`;
       }).join("");
       return;
     }
@@ -1455,7 +1563,8 @@
     listEl.innerHTML = opts.map(val => {
       const checked = selectedFilters[type].has(val) ? "checked" : "";
       const safeVal = val.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-      return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('${type}', '${safeVal}', this.checked)"><span>${esc(val)}</span></label>`;
+      const pcs = qtyMap.get(val) || 0;
+      return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${checked} onchange="onToggleFilter('${type}', '${safeVal}', this.checked)"><span>${esc(val)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#1e40af;">${pcs.toLocaleString()} pcs</span></label>`;
     }).join("");
   }
 
@@ -1464,6 +1573,7 @@
   function onToggleFilter(type, val, isChecked) {
     if (isChecked) selectedFilters[type].add(val);
     else selectedFilters[type].delete(val);
+    refreshAllMenuCounts();
     updateMenuButtons();
     resetAndRender();
   }
@@ -1473,6 +1583,7 @@
     if (selectAll) menuOptions[type].forEach(v => selectedFilters[type].add(v));
     const searchEl = document.querySelector(`#menu-${type} .ms-search`);
     renderMenuItems(type, searchEl ? searchEl.value : "");
+    refreshAllMenuCounts();
     updateMenuButtons();
     resetAndRender();
   }
@@ -1486,9 +1597,10 @@
       karat: ["All Karats", "Karats"],
       size: ["All Sizes", "Sizes"],
       portfolio: ["All Portfolios", "Portfolios"],
-      findings: ["All Findings", "Findings"]
+      findings: ["All Findings", "Findings"],
+      catpb: ["All CATPB", "CATPB"]
     };
-    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings"]) {
+    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
       const btn = document.querySelector(`#ms-${type} .ms-btn`);
       const lbl = btn.querySelector(".lbl");
       const sel = selectedFilters[type];
@@ -1671,6 +1783,7 @@
       ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"} (${stCount} store${stCount === 1 ? "" : "s"})`],
       ["Portfolio", it.pf || "N/A"],
       ["Findings", it.f || "N/A"],
+      ["CATPB", it.catpb || "N/A"],
       ["Price Band", it.pb || "N/A"],
       ["MS Status", it.ms || "N/A"]
     ];
@@ -1729,7 +1842,7 @@
     openModalAt(next, 1);
   }
 
-  function resetAndRender() { currentPage = 1; renderGrid(); }
+  function resetAndRender() { currentPage = 1; refreshAllMenuCounts(); renderGrid(); }
   function changePage(delta) {
     const maxPage = Math.max(1, Math.ceil(filteredCache.length / PAGE_SIZE));
     currentPage = Math.min(maxPage, Math.max(1, currentPage + delta));
@@ -1770,6 +1883,7 @@
 
       if (selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (selFindings.size > 0 && !selFindings.has(it.f)) continue;
+      if (selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -1853,6 +1967,7 @@
               <span class="tag" style="background:#eef2ff;color:#3730a3;font-weight:700;">${esc(formatKaratDisplay(it.k))}</span>
               ${it.pf ? `<span class="tag" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;">${esc(it.pf)}</span>` : ""}
               ${it.f ? `<span class="tag" style="background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;">${esc(it.f)}</span>` : ""}
+              ${it.catpb ? `<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;">${esc(it.catpb)}</span>` : ""}
             </div>
             <div class="store-box">${storeSummary}</div>
           </div>
