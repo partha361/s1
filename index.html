@@ -248,13 +248,19 @@
         content: "Printing is restricted. Please select products and use the PDF button.";
         display: block; padding: 40px; font-size: 16pt; font-weight: bold; color: #832729; text-align: center;
       }
-      .actions, .no-print, .pager, .lock-overlay, .toast, .card-sel-pill, .sync-banner, .zoom-pill-btn, .sel-float-bar { display: none !important; }
-      .quote-banner { display: none !important; }
-      header { position: static; background: #fff; color: #832729; border-bottom: 2px solid #832729; box-shadow: none; }
-      .user-tag { border-color: #832729; }
-      .user-name, .user-org { color: #832729; }
-      body.print-selected-mode .card:not(.selected) { display: none !important; }
-      .catalog-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      body.print-selected-mode header,
+      body.print-selected-mode .container,
+      body.print-selected-mode .modal,
+      body.print-selected-mode .sel-float-bar,
+      body.print-selected-mode .toast,
+      body.print-selected-mode .lock-overlay { display: none !important; }
+      body.print-selected-mode #customPrintSheet { display: block !important; padding: 10px; }
+      .print-header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #832729; padding-bottom: 8px; margin-bottom: 12px; }
+      .print-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .p-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; page-break-inside: avoid; break-inside: avoid; background: #fff; font-size: 8.5pt; }
+      .p-card img { width: 100%; height: 145px; object-fit: contain; display: block; margin-bottom: 6px; border-bottom: 1px solid #f1f5f9; }
+      .p-row { margin-bottom: 3px; line-height: 1.35; word-break: break-word; }
+      .p-lots { margin-top: 4px; padding-top: 4px; border-top: 1px dashed #cbd5e1; font-size: 7.8pt; color: #1e293b; }
     }
   </style>
 </head>
@@ -266,6 +272,31 @@
   <button type="button" class="btn btn-green" style="padding:6px 12px;font-size:0.82rem;" onclick="exportExcel(true)">&#128202; Excel</button>
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
+
+<!-- PDF Field Selection Modal -->
+<div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
+  <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
+    <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
+    <p id="pdfModalSummary" style="margin:0 0 12px;font-size:0.85rem;color:#4b5563;font-weight:700;"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;background:#faf5f5;padding:12px;border-radius:10px;border:1px solid #f1d4d5;">
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptImage" checked /><span>Product Image</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptVariant" checked /><span>Variant Code</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptLot" checked /><span>Lot No</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptWt" checked /><span>Weight (WT)</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptStore" checked /><span>Store Location</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptQty" checked /><span>Product Qty</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptProd" checked /><span>Product &amp; Category</span></label>
+      <label class="ms-item" style="font-weight:700;"><input type="checkbox" id="pdfOptKaratSize" checked /><span>Karat &amp; Size</span></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="closePdfOptionsModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" style="padding:9px 16px;" onclick="executeCustomPdfPrint()">Generate PDF / Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
+<div id="customPrintSheet" style="display:none;"></div>
 
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
@@ -1205,13 +1236,105 @@
   }
 
   function printCatalogPdf(onlySelected) {
-    if (onlySelected && selectedVariants.size === 0) {
+    if (selectedVariants.size === 0) {
       return alert("Please select at least one product first.");
     }
-    if (onlySelected) document.body.classList.add("print-selected-mode");
-    else document.body.classList.remove("print-selected-mode");
-    window.print();
-    setTimeout(() => document.body.classList.remove("print-selected-mode"), 500);
+    const totalQty = getSelectedTotalQty();
+    document.getElementById("pdfModalSummary").textContent =
+      `Selected Products: ${selectedVariants.size}  •  Total Qty: ${totalQty} pcs`;
+    document.getElementById("pdfOptionsModal").classList.add("open");
+  }
+
+  function closePdfOptionsModal() {
+    document.getElementById("pdfOptionsModal").classList.remove("open");
+  }
+
+  function executeCustomPdfPrint() {
+    if (selectedVariants.size === 0) return;
+    const showImg = document.getElementById("pdfOptImage").checked;
+    const showVar = document.getElementById("pdfOptVariant").checked;
+    const showLot = document.getElementById("pdfOptLot").checked;
+    const showWt = document.getElementById("pdfOptWt").checked;
+    const showStore = document.getElementById("pdfOptStore").checked;
+    const showQty = document.getElementById("pdfOptQty").checked;
+    const showProd = document.getElementById("pdfOptProd").checked;
+    const showKS = document.getElementById("pdfOptKaratSize").checked;
+
+    const selStores = selectedFilters.store;
+    const selSizes = selectedFilters.size;
+    const selectedItems = items.filter(it => selectedVariants.has(it.v));
+    const totalQty = getSelectedTotalQty();
+
+    const cardsHtml = selectedItems.map((it, idx) => {
+      const url = getImageUrl(it.v);
+      const itemQty = selSizes.size > 0 ? getItemMatchingQty(it, selSizes) : (Number(it.q) || 1);
+      const allDetails = Array.isArray(it.d) ? it.d : [];
+      const matchingRows = allDetails.filter(r => {
+        if (selStores.size > 0 && !selStores.has(String(r[0] || "").trim().toUpperCase())) return false;
+        if (selSizes.size > 0 && !selSizes.has(String(r[4] || "").trim())) return false;
+        return true;
+      });
+      const rowsToUse = matchingRows.length ? matchingRows : allDetails;
+
+      const storeKeys = selStores.size > 0
+        ? Object.keys(it.s || {}).filter(s => selStores.has(s)).sort()
+        : Object.keys(it.s || {}).sort();
+
+      const sizesList = getItemSizes(it);
+      let detailLines = "";
+      if (showLot && rowsToUse.length) {
+        const lotEntries = rowsToUse.map(r => {
+          const parts = [];
+          if (showStore && r[0]) parts.push(esc(r[0]));
+          if (r[1]) parts.push(esc(r[1]));
+          if (showWt && r[2] !== null && r[2] !== undefined && r[2] !== "") parts.push(`${Number(r[2]).toFixed(3)}g`);
+          if (showKS && r[4]) parts.push(`Sz:${esc(r[4])}`);
+          return parts.join(" • ");
+        }).filter(Boolean);
+        if (lotEntries.length) {
+          detailLines += `<div class="p-lots"><b>Lots:</b> ${lotEntries.join(" | ")}</div>`;
+        }
+      }
+
+      return `
+        <div class="p-card">
+          <div class="p-row" style="display:flex;justify-content:space-between;font-weight:800;color:#832729;">
+            <span>#${idx + 1}</span>
+            ${showQty ? `<span>Qty: ${itemQty} pc${itemQty === 1 ? "" : "s"}</span>` : ""}
+          </div>
+          ${showImg && url ? `<img src="${url}" alt="${esc(it.v)}" />` : ""}
+          ${showVar ? `<div class="p-row" style="font-weight:800;font-size:9.5pt;">${esc(it.v)}</div>` : ""}
+          ${showProd ? `<div class="p-row">${esc(it.p || "")}${it.c ? ` • ${esc(it.c)}` : ""}</div>` : ""}
+          ${showWt ? `<div class="p-row"><b>Wt:</b> ${esc(formatWeight(it))}</div>` : ""}
+          ${showKS ? `<div class="p-row"><b>KT:</b> ${esc(formatKaratDisplay(it.k))}${sizesList.length ? ` &nbsp;<b>Size:</b> ${esc(sizesList.join(", "))}` : ""}</div>` : ""}
+          ${showStore ? `<div class="p-row"><b>Stores (${storeKeys.length}):</b> ${esc(storeKeys.join(", ") || "N/A")}</div>` : ""}
+          ${detailLines}
+        </div>
+      `;
+    }).join("");
+
+    const sheet = document.getElementById("customPrintSheet");
+    sheet.innerHTML = `
+      <div class="print-header-bar">
+        <div>
+          <div style="font-size:14pt;font-weight:900;color:#832729;">EASY PRODUCT FINDER</div>
+          <div style="font-size:9pt;font-weight:700;color:#1f2937;margin-top:2px;">
+            Selected Products: ${selectedItems.length} &nbsp;|&nbsp; Total Qty: ${totalQty} pcs
+          </div>
+        </div>
+        <div style="text-align:right;font-size:8.5pt;font-weight:700;color:#832729;">
+          PARTHASARATHY<br>TANISHQ
+        </div>
+      </div>
+      <div class="print-cards-grid">${cardsHtml}</div>
+    `;
+
+    closePdfOptionsModal();
+    document.body.classList.add("print-selected-mode");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("print-selected-mode"), 600);
+    }, 150);
   }
 
   async function clearAll() {
@@ -1432,6 +1555,17 @@
     updateModalSelectBtn();
   }
 
+  function getSelectedTotalQty() {
+    let total = 0;
+    const selSizes = selectedFilters.size;
+    for (let i = 0; i < items.length; i++) {
+      if (selectedVariants.has(items[i].v)) {
+        total += (selSizes.size > 0 ? getItemMatchingQty(items[i], selSizes) : (Number(items[i].q) || 1));
+      }
+    }
+    return total;
+  }
+
   function updateSelectionUI() {
     const n = selectedVariants.size;
     const expBtn = document.getElementById("exportSelBtn");
@@ -1439,19 +1573,7 @@
     const prtBtn = document.getElementById("printSelBtn");
     const fltBar = document.getElementById("selFloatBar");
     const fltCnt = document.getElementById("selFloatCount");
-
-    let selQtyTotal = 0;
-    const selSummaryList = [];
-    if (n > 0) {
-      for (const it of items) {
-        if (selectedVariants.has(it.v)) {
-          const q = Number(it.q) || 1;
-          selQtyTotal += q;
-          const lots = Array.isArray(it.d) && it.d.length ? it.d.map(r => r[1]).filter(Boolean).join(", ") : "-";
-          selSummaryList.push(`${it.v} | Lot: ${lots} | Wt: ${formatWeight(it)} | Qty: ${q}`);
-        }
-      }
-    }
+    const selQtyTotal = n > 0 ? getSelectedTotalQty() : 0;
 
     if (n > 0) {
       expBtn.style.display = "inline-block";
@@ -1459,43 +1581,12 @@
       if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `Download PDF (${n} • ${selQtyTotal} pcs)`; }
       clrBtn.style.display = "inline-block";
       if (fltBar) fltBar.classList.add("open");
-      if (fltCnt) fltCnt.textContent = `Selected: ${n} items • Qty: ${selQtyTotal} pcs`;
+      if (fltCnt) fltCnt.textContent = `Selected: ${n} items • Total Qty: ${selQtyTotal} pcs`;
     } else {
       expBtn.style.display = "none";
       if (prtBtn) prtBtn.style.display = "none";
       clrBtn.style.display = "none";
       if (fltBar) fltBar.classList.remove("open");
-    }
-
-    let box = document.getElementById("selectedDetailsBox");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "selectedDetailsBox";
-      box.className = "panel no-print";
-      box.style.cssText = "background:#fffafa;border:2px solid #832729;margin-bottom:12px;display:none;";
-      const grid = document.getElementById("catalogGrid");
-      if (grid && grid.parentNode) grid.parentNode.insertBefore(box, grid);
-    }
-
-    if (n > 0) {
-      box.style.display = "block";
-      box.innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <div style="font-weight:800;color:#832729;font-size:0.9rem;">
-            Selected Products: ${n} &nbsp;|&nbsp; Total Product Qty: ${selQtyTotal} pcs
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-gold" style="padding:5px 11px;font-size:0.78rem;" onclick="printCatalogPdf(true)">Download PDF</button>
-            <button type="button" class="btn btn-green" style="padding:5px 11px;font-size:0.78rem;" onclick="exportExcel(true)">Download Excel</button>
-            <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
-          </div>
-        </div>
-        <div style="max-height:140px;overflow-y:auto;font-size:0.8rem;color:#1f2937;background:#fff;border:1px solid #f3d5d5;border-radius:8px;padding:8px 10px;line-height:1.55;">
-          ${selSummaryList.map((line, idx) => `<div><b>${idx + 1}.</b> <span class="selectable">${esc(line)}</span></div>`).join("")}
-        </div>
-      `;
-    } else {
-      box.style.display = "none";
     }
   }
 
