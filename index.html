@@ -146,10 +146,13 @@
     /* Full Details & Interactive Zoom Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 14px; text-align: center; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-split { display: grid; grid-template-columns: minmax(310px, 430px) 1fr; gap: 18px; align-items: start; }
+    .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; }
+    .modal-right { display: flex; flex-direction: column; min-width: 0; }
 
     .zoom-stage {
-      position: relative; width: 100%; height: 46vh; min-height: 260px;
+      position: relative; width: 100%; height: 390px; min-height: 250px;
       background: #111827; border-radius: 10px; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
       border: 1px solid #374151; touch-action: none; cursor: zoom-in;
@@ -247,6 +250,11 @@
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .toast.show { opacity: 1; }
 
+    @media (max-width: 820px) {
+      .modal-split { grid-template-columns: 1fr; gap: 12px; }
+      .modal-left { position: static; }
+      .zoom-stage { height: 42vh; min-height: 240px; }
+    }
     @media (max-width: 1024px) {
       .filter-grid { grid-template-columns: 1fr 1fr; }
       .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
@@ -525,61 +533,66 @@
 <!-- Full Details + Interactive Image Zoom Modal -->
 <div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="zoom-stage" id="zoomStage">
-      <div class="zoom-badge" id="zoomBadge">100% &bull; Click image to zoom</div>
-      <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
-      <img id="modalImg" src="" alt="Design" />
-    </div>
+    <div class="modal-split">
+      <div class="modal-left">
+        <div class="zoom-stage" id="zoomStage">
+          <div class="zoom-badge" id="zoomBadge">100% &bull; Click image to zoom</div>
+          <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
+          <img id="modalImg" src="" alt="Design" />
+        </div>
 
-    <!-- Immediate Prev / Next / Select Controls Below Image for Mobile & Desktop -->
-    <div id="modalThumbs" class="modal-thumbs" style="display:none;"></div>
+        <div id="modalThumbs" class="modal-thumbs" style="display:none;"></div>
 
-    <div class="modal-quick-nav">
-      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
-      <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
-      <button type="button" class="btn btn-primary" style="flex:1.3;" onclick="stepModal(1)">Next &rarr;</button>
-      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="closeModal()">Close</button>
-    </div>
+        <div class="modal-quick-nav">
+          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
+          <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
+          <button type="button" class="btn btn-primary" style="flex:1.3;" onclick="stepModal(1)">Next &rarr;</button>
+          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="closeModal()">Close</button>
+        </div>
 
-    <div class="zoom-controls">
-      <button type="button" class="z-btn" onclick="adjustZoom(-0.5)">&minus; Zoom Out</button>
-      <input type="range" id="zoomSlider" class="z-slider" min="100" max="450" value="100" oninput="setZoomPercent(this.value)" />
-      <button type="button" class="z-btn" onclick="adjustZoom(0.5)">+ Zoom In</button>
-      <button type="button" class="z-btn" onclick="resetZoom()">Reset 100%</button>
-      <button type="button" class="z-btn" style="background:#832729;color:#fff;border-color:#832729;" onclick="toggleFullScreenZoom(event)">&#x26F6; Full Screen</button>
-    </div>
-
-    <div id="modalCaption" class="selectable" style="margin-top:10px;font-weight:800;font-size:1.18rem;color:#832729;"></div>
-    <div class="detail-grid" id="modalDetails"></div>
-    <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
-      <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
-      <div class="wt-pills" id="modalWeightsPills"></div>
-    </div>
-    <div class="lot-table-wrap" id="modalLotWrap">
-      <div class="lot-table-head">
-        <span id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</span>
-        <input type="text" id="lotSearchInput" class="lot-filter-inp" placeholder="Filter store or lot no..." oninput="filterModalLots()" />
+        <div class="zoom-controls">
+          <button type="button" class="z-btn" onclick="adjustZoom(-0.5)">&minus; Zoom Out</button>
+          <input type="range" id="zoomSlider" class="z-slider" min="100" max="450" value="100" oninput="setZoomPercent(this.value)" />
+          <button type="button" class="z-btn" onclick="adjustZoom(0.5)">+ Zoom In</button>
+          <button type="button" class="z-btn" onclick="resetZoom()">Reset 100%</button>
+          <button type="button" class="z-btn" style="background:#832729;color:#fff;border-color:#832729;" onclick="toggleFullScreenZoom(event)">&#x26F6; Full Screen</button>
+        </div>
       </div>
-      <div class="lot-scroll">
-        <table class="lot-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Store</th>
-              <th>Lot Number</th>
-              <th>Weight (WT)</th>
-              <th>Qty</th>
-              <th>Size</th>
-            </tr>
-          </thead>
-          <tbody id="modalLotBody"></tbody>
-        </table>
+
+      <div class="modal-right">
+        <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
+        <div class="detail-grid" id="modalDetails"></div>
+        <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
+          <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
+          <div class="wt-pills" id="modalWeightsPills"></div>
+        </div>
+        <div class="lot-table-wrap" id="modalLotWrap">
+          <div class="lot-table-head">
+            <span id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</span>
+            <input type="text" id="lotSearchInput" class="lot-filter-inp" placeholder="Filter store or lot no..." oninput="filterModalLots()" />
+          </div>
+          <div class="lot-scroll">
+            <table class="lot-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Store</th>
+                  <th>Lot Number</th>
+                  <th>Weight (WT)</th>
+                  <th>Qty</th>
+                  <th>Size</th>
+                </tr>
+              </thead>
+              <tbody id="modalLotBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-nav">
+          <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(-1)">&larr; Prev</button>
+          <button class="btn btn-primary" onclick="closeModal()">Close</button>
+          <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(1)">Next &rarr;</button>
+        </div>
       </div>
-    </div>
-    <div class="modal-nav">
-      <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(-1)">&larr; Prev</button>
-      <button class="btn btn-primary" onclick="closeModal()">Close</button>
-      <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(1)">Next &rarr;</button>
     </div>
   </div>
 </div>
@@ -2447,8 +2460,7 @@
       ];
       const designColIdx = headers.length - 1;
 
-      let sheetRowsXml = "";
-      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
@@ -2641,7 +2653,7 @@
 </xdr:wsDr>`;
         const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  ${drawingRels.join("\n")}
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
 </Relationships>`;
 
         zipFiles.push(
