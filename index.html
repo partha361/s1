@@ -513,10 +513,9 @@
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Click photo or <b>Zoom</b> for full-screen zoom, Karat, Size, Lot No &amp; Weights</div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
-        <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
+      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo or <b>Zoom</b> for details</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-primary" style="padding:9px 18px;font-size:0.88rem;" id="loadMoreBtn" onclick="loadMoreItems()">Load More</button>
       </div>
     </div>
   </div>
@@ -612,6 +611,7 @@
 
   let filteredCache = [];
   let currentPage = 1;
+  let visibleCount = PAGE_SIZE;
   let currentModalPos = -1;
   let currentModalItem = null;
 
@@ -689,8 +689,8 @@
     }
   }
 
-  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
-  const variantGalleryResolved = new Map(); // variantCode -> string[]
+  const variantGalleryCache = new Map();
+  const variantGalleryResolved = new Map();
 
   function probeImageExists(url) {
     return new Promise(resolve => {
@@ -708,7 +708,6 @@
     if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
 
     const p = (async () => {
-      // Check which Tanishq base responds for _1.jpg first
       let activeBase = null;
       let firstUrl = null;
       for (const base of TANISHQ_CDN_BASES) {
@@ -724,7 +723,6 @@
       const slides = [];
       if (activeBase && firstUrl) {
         slides.push(firstUrl);
-        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
         const extraProbes = [2, 3, 4, 5, 6].map(idx =>
           probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
         );
@@ -733,7 +731,6 @@
           if (u) slides.push(u);
         }
       } else {
-        // Check single unnumbered Tanishq image, then Jewbridge fallback
         const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
         if (uSingle) {
           slides.push(uSingle);
@@ -778,7 +775,6 @@
     const slides = await discoverVariantSlides(v);
     if (!slides || slides.length <= 1) return;
 
-    // Scrub through slides smoothly based on horizontal cursor position across the image box
     const rect = box.getBoundingClientRect();
     const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const slideIdx = Math.floor(relX * slides.length);
@@ -949,11 +945,9 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
-    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
-    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1818,8 +1812,8 @@
   }
 
   function toggleSelectPage() {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const slice = filteredCache.slice(start, start + PAGE_SIZE);
+    const start = 0;
+    const slice = filteredCache.slice(0, Math.min(filteredCache.length, visibleCount));
     const allSelected = slice.length > 0 && slice.every(idx => selectedVariants.has(items[idx].v));
     slice.forEach(idx => {
       if (allSelected) selectedVariants.delete(items[idx].v);
@@ -2041,12 +2035,22 @@
     openModalAt(next, 1);
   }
 
-  function resetAndRender() { currentPage = 1; refreshAllMenuCounts(); renderGrid(); }
-  function changePage(delta) {
-    const maxPage = Math.max(1, Math.ceil(filteredCache.length / PAGE_SIZE));
-    currentPage = Math.min(maxPage, Math.max(1, currentPage + delta));
+  function resetAndRender() {
+    currentPage = 1;
+    visibleCount = PAGE_SIZE;
+    refreshAllMenuCounts();
     renderGrid();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function loadMoreItems() {
+    if (visibleCount < filteredCache.length) {
+      visibleCount = Math.min(filteredCache.length, visibleCount + PAGE_SIZE);
+      renderGrid();
+    }
+  }
+
+  function changePage(delta) {
+    if (delta > 0) loadMoreItems();
   }
 
   function renderGrid() {
@@ -2125,16 +2129,28 @@
     document.getElementById("totalProdCount").textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
     document.getElementById("uniqueCount").textContent = `Unique Variants: ${totalUnique.toLocaleString()}`;
 
-    const maxPage = Math.max(1, Math.ceil(totalUnique / PAGE_SIZE));
-    if (currentPage > maxPage) currentPage = maxPage;
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const slice = filteredCache.slice(start, start + PAGE_SIZE);
+    if (visibleCount < PAGE_SIZE && totalUnique > 0) {
+      visibleCount = Math.min(totalUnique, PAGE_SIZE);
+    }
+    const shownCount = Math.min(totalUnique, visibleCount);
+    const start = 0;
+    const slice = filteredCache.slice(0, shownCount);
 
     document.getElementById("pageInfo").textContent = totalUnique
-      ? `Showing ${start + 1}–${start + slice.length} of ${totalUnique.toLocaleString()} unique (Page ${currentPage}/${maxPage})`
+      ? `Showing 1–${slice.length} of ${totalUnique.toLocaleString()} unique`
       : "";
-    document.getElementById("prevBtn").disabled = currentPage <= 1;
-    document.getElementById("nextBtn").disabled = currentPage >= maxPage;
+
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    if (loadMoreBtn) {
+      const remaining = totalUnique - slice.length;
+      if (remaining > 0) {
+        loadMoreBtn.style.display = "inline-block";
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = `Load More (${remaining.toLocaleString()} more)`;
+      } else {
+        loadMoreBtn.style.display = "none";
+      }
+    }
 
     const grid = document.getElementById("catalogGrid");
     if (!slice.length) {
@@ -2656,4 +2672,3 @@
 </script>
 </body>
 </html>
-```[cite: 37]
