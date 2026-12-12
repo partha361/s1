@@ -1919,12 +1919,12 @@
   }
 
   function openModalAt(filteredPos, initialZoom = 1) {
-    if (filteredPos < 0 || filteredPos >= filteredCache.length) return;
+    if (!filteredCache.length || filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
     const it = items[filteredCache[filteredPos]];
+    if (!it) return;
     currentModalItem = it;
-    const url = getImageUrl(it.v);
-    if (!url) return;
+    const url = getImageUrl(it.v) || "";
 
     zoomLevel = initialZoom;
     panX = 0;
@@ -2190,13 +2190,13 @@
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
 
           </div>
-          <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="openModalAt(${filteredPos}, 1)">
+          <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
             ${url
               ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" data-slide-idx="0" alt="${esc(it.v)}" loading="lazy" onerror="handleImgFallback(this)">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
-            <div class="sku-title" onclick="openModalAt(${filteredPos}, 1)">${esc(it.v)}</div>
+            <div class="sku-title" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">${esc(it.v)}</div>
             <div class="meta-row">
               ${it.p ? `<span class="tag">${esc(it.p)}</span>` : ""}
               ${it.c ? `<span class="tag tag-cat">${esc(it.c)}</span>` : ""}
