@@ -652,14 +652,14 @@
       zoomLevel = 1;
       panX = 0;
       panY = 0;
-      stage.classList.remove("zoomed");
-      badge.textContent = "100% • Click image to zoom";
+      if (stage) stage.classList.remove("zoomed");
+      if (badge) badge.textContent = "100% • Click image to zoom";
     } else {
-      stage.classList.add("zoomed");
-      badge.textContent = `${Math.round(zoomLevel * 100)}% • Drag to move • Click to cycle`;
+      if (stage) stage.classList.add("zoomed");
+      if (badge) badge.textContent = `${Math.round(zoomLevel * 100)}% • Drag to move • Click to cycle`;
     }
     if (slider) slider.value = Math.round(zoomLevel * 100);
-    img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+    if (img) img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
   }
 
   function setZoomPercent(pct) {
@@ -2212,6 +2212,7 @@
       `;
     }).join("");
 
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2268,8 +2269,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2354,6 +2355,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2385,6 +2387,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2432,6 +2435,7 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2454,9 +2458,11 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
-      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
