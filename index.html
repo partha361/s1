@@ -29,6 +29,7 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
+    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
@@ -37,6 +38,7 @@
     .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
+    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -65,6 +67,7 @@
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
+    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -103,6 +106,25 @@
       width: 100%; height: 100%; object-fit: contain; pointer-events: none;
       transition: transform 0.15s ease-out; transform-origin: center center;
     }
+    .slide-dots {
+      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 4px; padding: 3px 7px; border-radius: 10px;
+      background: rgba(17, 24, 39, 0.55); pointer-events: none; z-index: 5;
+    }
+    .slide-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.45);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .slide-dot.active { background: #fff; transform: scale(1.25); }
+    .modal-thumbs {
+      display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .modal-thumb {
+      width: 54px; height: 54px; object-fit: contain; background: #fff;
+      border: 2px solid #e5e7eb; border-radius: 8px; padding: 3px; cursor: pointer;
+    }
+    .modal-thumb.active { border-color: #832729; box-shadow: 0 0 0 2px rgba(131,39,41,0.2); }
     .no-img { font-size: 0.8rem; color: #9ca3af; text-align: center; }
 
     .card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -121,6 +143,7 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
+    /* Full Details & Interactive Zoom Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 14px; text-align: center; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
@@ -155,6 +178,7 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
+    /* Immediate Prev / Next / Select Bar Right Below Image (Ideal for Mobile) */
     .modal-quick-nav {
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; margin-top: 9px;
@@ -210,6 +234,7 @@
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
+    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -267,6 +292,7 @@
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
+<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -288,7 +314,9 @@
   </div>
 </div>
 
+<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
+
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -345,10 +373,12 @@
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
+  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
+      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -361,6 +391,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -373,6 +404,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -385,6 +417,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -396,6 +429,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -407,6 +441,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -419,6 +454,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -431,6 +467,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -443,6 +480,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -471,6 +509,7 @@
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
+    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
@@ -483,6 +522,7 @@
   </div>
 </div>
 
+<!-- Full Details + Interactive Image Zoom Modal -->
 <div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="zoom-stage" id="zoomStage">
@@ -490,6 +530,9 @@
       <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
       <img id="modalImg" src="" alt="Design" />
     </div>
+
+    <!-- Immediate Prev / Next / Select Controls Below Image for Mobile & Desktop -->
+    <div id="modalThumbs" class="modal-thumbs" style="display:none;"></div>
 
     <div class="modal-quick-nav">
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
@@ -646,8 +689,118 @@
     }
   }
 
-  function hoverZoomCard(box, e) { /* Front card hover zoom disabled */ }
-  function resetCardHover(box) { /* Front card hover zoom disabled */ }
+  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
+  const variantGalleryResolved = new Map(); // variantCode -> string[]
+
+  function probeImageExists(url) {
+    return new Promise(resolve => {
+      const im = new Image();
+      im.onload = () => resolve(im.naturalWidth > 10 ? url : null);
+      im.onerror = () => resolve(null);
+      im.src = url;
+    });
+  }
+
+  async function discoverVariantSlides(v) {
+    const code = String(v || "").trim().toUpperCase();
+    if (!code) return [];
+    if (variantGalleryResolved.has(code)) return variantGalleryResolved.get(code);
+    if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
+
+    const p = (async () => {
+      // Check which Tanishq base responds for _1.jpg first
+      let activeBase = null;
+      let firstUrl = null;
+      for (const base of TANISHQ_CDN_BASES) {
+        const u1 = `${base}${encodeURIComponent(code)}_1.jpg`;
+        const ok = await probeImageExists(u1);
+        if (ok) {
+          activeBase = base;
+          firstUrl = ok;
+          break;
+        }
+      }
+
+      const slides = [];
+      if (activeBase && firstUrl) {
+        slides.push(firstUrl);
+        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
+        const extraProbes = [2, 3, 4, 5, 6].map(idx =>
+          probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
+        );
+        const extraResults = await Promise.all(extraProbes);
+        for (const u of extraResults) {
+          if (u) slides.push(u);
+        }
+      } else {
+        // Check single unnumbered Tanishq image, then Jewbridge fallback
+        const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
+        if (uSingle) {
+          slides.push(uSingle);
+        } else if (code.length >= 9) {
+          const jbUrl = `${IMAGE_BASE}${encodeURIComponent(code.substring(2, 9))}.jpg`;
+          slides.push(jbUrl);
+        }
+      }
+
+      variantGalleryResolved.set(code, slides);
+      return slides;
+    })();
+
+    variantGalleryCache.set(code, p);
+    return p;
+  }
+
+  function renderSlideDots(box, total, activeIdx) {
+    let dotsWrap = box.querySelector(".slide-dots");
+    if (total <= 1) {
+      if (dotsWrap) dotsWrap.remove();
+      return;
+    }
+    if (!dotsWrap) {
+      dotsWrap = document.createElement("div");
+      dotsWrap.className = "slide-dots";
+      box.appendChild(dotsWrap);
+    }
+    let dotsHtml = "";
+    for (let i = 0; i < total; i++) {
+      dotsHtml += `<span class="slide-dot ${i === activeIdx ? "active" : ""}"></span>`;
+    }
+    dotsWrap.innerHTML = dotsHtml;
+  }
+
+  async function hoverSlideCard(box, e) {
+    const img = box.querySelector("img");
+    if (!img) return;
+    const v = img.getAttribute("data-v") || "";
+    if (!v) return;
+
+    const slides = await discoverVariantSlides(v);
+    if (!slides || slides.length <= 1) return;
+
+    // Scrub through slides smoothly based on horizontal cursor position across the image box
+    const rect = box.getBoundingClientRect();
+    const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const slideIdx = Math.floor(relX * slides.length);
+    const targetSrc = slides[slideIdx];
+    if (targetSrc && img.getAttribute("data-slide-idx") !== String(slideIdx)) {
+      img.setAttribute("data-slide-idx", String(slideIdx));
+      img.src = targetSrc;
+    }
+    renderSlideDots(box, slides.length, slideIdx);
+  }
+
+  function resetCardSlide(box) {
+    const img = box.querySelector("img");
+    if (!img) return;
+    const v = img.getAttribute("data-v") || "";
+    const slides = variantGalleryResolved.get(v);
+    if (slides && slides.length > 1) {
+      img.setAttribute("data-slide-idx", "0");
+      img.src = slides[0];
+      renderSlideDots(box, slides.length, 0);
+    }
+  }
 
   (function initZoomEvents() {
     const stage = document.getElementById("zoomStage");
@@ -796,9 +949,11 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1789,6 +1944,20 @@
     mImg.setAttribute("data-try", "0");
     mImg.onerror = function() { handleImgFallback(this); };
     mImg.src = url;
+
+    const thumbsEl = document.getElementById("modalThumbs");
+    if (thumbsEl) {
+      thumbsEl.style.display = "none";
+      thumbsEl.innerHTML = "";
+      discoverVariantSlides(it.v).then(slides => {
+        if (currentModalItem && currentModalItem.v === it.v && slides && slides.length > 1) {
+          thumbsEl.style.display = "flex";
+          thumbsEl.innerHTML = slides.map((sUrl, sIdx) =>
+            `<img src="${sUrl}" class="modal-thumb ${sIdx === 0 ? "active" : ""}" onclick="selectModalSlide('${esc(it.v)}', ${sIdx}, this)" />`
+          ).join("");
+        }
+      });
+    }
     const tUrl = getTanishqProductPageUrl(it.v);
     document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
       (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "");
@@ -1848,6 +2017,16 @@
 
     renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
+  }
+
+  function selectModalSlide(v, idx, thumbEl) {
+    const slides = variantGalleryResolved.get(v);
+    if (!slides || !slides[idx]) return;
+    resetZoom();
+    document.getElementById("modalImg").src = slides[idx];
+    document.querySelectorAll("#modalThumbs .modal-thumb").forEach((el, i) => {
+      el.classList.toggle("active", i === idx);
+    });
   }
 
   function closeModal() {
@@ -1931,7 +2110,6 @@
           (it.c && it.c.toUpperCase().includes(q)) ||
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
-          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
@@ -1986,9 +2164,9 @@
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
             <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
           </div>
-          <div class="img-box" onclick="openModalAt(${filteredPos}, 1)">
+          <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
-              ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" alt="${esc(it.v)}" loading="lazy" onerror="handleImgFallback(this)">`
+              ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" data-slide-idx="0" alt="${esc(it.v)}" loading="lazy" onerror="handleImgFallback(this)">`
               : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
@@ -2007,6 +2185,18 @@
         </div>
       `;
     }).join("");
+
+    const boxes = grid.querySelectorAll(".img-box");
+    boxes.forEach(box => {
+      const im = box.querySelector("img[data-v]");
+      if (!im) return;
+      const vCode = im.getAttribute("data-v");
+      discoverVariantSlides(vCode).then(slides => {
+        if (slides && slides.length > 1) {
+          renderSlideDots(box, slides.length, 0);
+        }
+      });
+    });
   }
 
   function downloadRepoJson() {
@@ -2077,7 +2267,7 @@
       cdv.setUint32(16, crc, true);
       cdv.setUint32(20, data.length, true);
       cdv.setUint32(24, data.length, true);
-      dv.setUint16(28, nameBytes.length, true);
+      cdv.setUint16(28, nameBytes.length, true);
       cdv.setUint16(30, 0, true);
       cdv.setUint16(32, 0, true);
       cdv.setUint16(34, 0, true);
@@ -2168,6 +2358,30 @@
         }
       }
     } catch (e) {}
+
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+      });
+      const canvas = document.createElement("canvas");
+      const size = 180;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, size, size);
+      const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+      const jpegBlob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
+      if (jpegBlob) return new Uint8Array(await jpegBlob.arrayBuffer());
+    } catch (e) {}
+
     return null;
   }
 
@@ -2317,7 +2531,7 @@
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-drawing+xml"/>' : ''}
 </Types>`;
 
       const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -2442,3 +2656,4 @@
 </script>
 </body>
 </html>
+```[cite: 37]
