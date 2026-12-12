@@ -340,8 +340,8 @@
   <div class="header-top">
     <h1>EASY PRODUCT FINDER</h1>
     <div class="user-tag">
-      <div class="user-name">PARTHASARATHY</div>
-      <div class="user-org">TANISHQ</div>
+      <div class="user-name">SA PARTHASARATHY</div>
+      <div class="user-org">LEARN LEAD WIN</div>
     </div>
   </div>
   <div class="actions">
@@ -945,9 +945,11 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1504,7 +1506,7 @@
           </div>
         </div>
         <div style="text-align:right;font-size:8.5pt;font-weight:700;color:#832729;">
-          PARTHASARATHY<br>TANISHQ
+          SA PARTHASARATHY<br>LEARN LEAD WIN
         </div>
       </div>
       <div class="print-cards-grid">${cardsHtml}</div>
@@ -2202,6 +2204,7 @@
       `;
     }).join("");
 
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2258,8 +2261,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2344,6 +2347,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2375,6 +2379,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2422,6 +2427,7 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2444,9 +2450,11 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
-      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
