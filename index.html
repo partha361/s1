@@ -143,37 +143,32 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
-    /* Full Details & Interactive Zoom Modal */
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
+    /* Full Details & Smooth Left-Image / Right-Details Modal */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
-    .modal-split { display: grid; grid-template-columns: minmax(310px, 430px) 1fr; gap: 18px; align-items: start; }
-    .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); scroll-behavior: smooth; }
+    .modal-split { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 18px; align-items: start; }
+    .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; gap: 8px; }
     .modal-right { display: flex; flex-direction: column; min-width: 0; }
 
     .zoom-stage {
-      position: relative; width: 100%; height: 390px; min-height: 250px;
-      background: #111827; border-radius: 10px; overflow: hidden;
+      position: relative; width: 100%; height: 480px; min-height: 330px;
+      background: #ffffff; border-radius: 12px; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid #374151; touch-action: none; cursor: zoom-in;
+      border: 1px solid #e5e7eb; touch-action: pan-y; cursor: default;
     }
-    .zoom-stage.zoomed { cursor: grab; }
-    .zoom-stage.zoomed:active { cursor: grabbing; }
     .zoom-stage.fullscreen {
       position: fixed; inset: 0; width: 100vw; height: 100vh; max-height: 100vh;
-      border-radius: 0; z-index: 300; border: none;
+      border-radius: 0; z-index: 300; border: none; background: #fff;
     }
     .zoom-stage img {
-      max-width: 100%; max-height: 100%; object-fit: contain;
-      pointer-events: none; transform-origin: center center;
-      transition: transform 0.14s ease-out; will-change: transform;
+      width: 100%; height: 100%; object-fit: contain; padding: 6px;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
     }
-    .zoom-stage.dragging img { transition: none; }
-    .zoom-badge {
-      position: absolute; top: 10px; left: 10px;
-      background: rgba(0,0,0,0.75); color: #fff; font-size: 0.78rem; font-weight: 700;
-      padding: 4px 10px; border-radius: 6px; pointer-events: none;
-    }
+    .zoom-stage img.switching { opacity: 0.25; transform: scale(0.985); }
+    .zoom-badge, .zoom-controls { display: none !important; }
     .fs-exit-btn {
       display: none; position: absolute; top: 14px; right: 14px;
       background: #832729; color: #fff; border: 2px solid #fff;
@@ -181,12 +176,13 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
-    /* Immediate Prev / Next / Select Bar Right Below Image (Ideal for Mobile) */
+    /* Prev / Select / Next Bar Directly Below Left Image */
     .modal-quick-nav {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin-top: 9px;
+      display: flex; align-items: stretch; justify-content: space-between;
+      gap: 8px; margin-top: 4px; width: 100%;
     }
-    .modal-quick-nav .btn { padding: 10px 12px; font-size: 0.9rem; }
+    .modal-quick-nav .btn { padding: 11px 12px; font-size: 0.92rem; transition: transform 0.12s ease, background 0.15s ease; }
+    .modal-quick-nav .btn:active { transform: scale(0.97); }
 
     .zoom-controls {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -536,26 +532,16 @@
     <div class="modal-split">
       <div class="modal-left">
         <div class="zoom-stage" id="zoomStage">
-          <div class="zoom-badge" id="zoomBadge">100% &bull; Click image to zoom</div>
           <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
           <img id="modalImg" src="" alt="Design" />
         </div>
 
         <div id="modalThumbs" class="modal-thumbs" style="display:none;"></div>
 
-        <div class="modal-quick-nav">
+        <div class="modal-quick-nav" style="margin-top:auto;padding-top:10px;">
           <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
           <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
-          <button type="button" class="btn btn-primary" style="flex:1.3;" onclick="stepModal(1)">Next &rarr;</button>
-          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="closeModal()">Close</button>
-        </div>
-
-        <div class="zoom-controls">
-          <button type="button" class="z-btn" onclick="adjustZoom(-0.5)">&minus; Zoom Out</button>
-          <input type="range" id="zoomSlider" class="z-slider" min="100" max="450" value="100" oninput="setZoomPercent(this.value)" />
-          <button type="button" class="z-btn" onclick="adjustZoom(0.5)">+ Zoom In</button>
-          <button type="button" class="z-btn" onclick="resetZoom()">Reset 100%</button>
-          <button type="button" class="z-btn" style="background:#832729;color:#fff;border-color:#832729;" onclick="toggleFullScreenZoom(event)">&#x26F6; Full Screen</button>
+          <button type="button" class="btn btn-primary" style="flex:1.2;" onclick="stepModal(1)">Next &rarr;</button>
         </div>
       </div>
 
@@ -1951,7 +1937,17 @@
     mImg.setAttribute("data-v", it.v);
     mImg.setAttribute("data-try", "0");
     mImg.onerror = function() { handleImgFallback(this); };
-    mImg.src = url;
+    mImg.classList.add("switching");
+    requestAnimationFrame(() => {
+      mImg.src = url;
+      setTimeout(() => mImg.classList.remove("switching"), 45);
+    });
+    if (filteredCache.length > 1) {
+      const prevIdx = (filteredPos - 1 + filteredCache.length) % filteredCache.length;
+      const nextIdx = (filteredPos + 1) % filteredCache.length;
+      discoverVariantSlides(items[filteredCache[prevIdx]].v);
+      discoverVariantSlides(items[filteredCache[nextIdx]].v);
+    }
 
     const thumbsEl = document.getElementById("modalThumbs");
     if (thumbsEl) {
@@ -2088,7 +2084,6 @@
     const selSizes = selectedFilters.size;
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
-    const selCatpb = selectedFilters.catpb;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -2192,7 +2187,7 @@
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
-            <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
+
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
@@ -2216,6 +2211,7 @@
       `;
     }).join("");
 
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2272,8 +2268,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2358,6 +2354,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2389,6 +2386,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2436,6 +2434,7 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2458,9 +2457,11 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
-      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
