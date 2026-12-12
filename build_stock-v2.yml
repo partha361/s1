@@ -1,186 +1,151 @@
 import json
-import os
-import struct
-import zipfile
+import re
+import sys
+from pathlib import Path
+import pandas as pd
 
 
-def read_biff12_records(data: bytes):
-    pos = 0
-    n = len(data)
-    while pos < n:
-        rec_id = 0
-        shift = 0
-        while pos < n:
-            b = data[pos]
-            pos += 1
-            rec_id |= (b & 0x7F) << shift
-            if not (b & 0x80):
-                break
-            shift += 7
-
-        rec_len = 0
-        shift = 0
-        while pos < n:
-            b = data[pos]
-            pos += 1
-            rec_len |= (b & 0x7F) << shift
-            if not (b & 0x80):
-                break
-            shift += 7
-
-        yield rec_id, data[pos : pos + rec_len]
-        pos += rec_len
+def get_auto_cat(variant: str) -> str:
+    code = str(variant or "").strip().upper()
+    return code[6] if len(code) >= 7 else ""
 
 
-def decode_rk(rk: int):
-    fx100 = rk & 1
-    fint = rk & 2
-    if fint:
-        raw_int = struct.unpack("<i", struct.pack("<I", rk & 0xFFFFFFFC))[0]
-        val = float(raw_int >> 2)
-    else:
-        val = struct.unpack("<d", struct.pack("<II", 0, rk & 0xFFFFFFFC))[0]
-    return val / 100.0 if fx100 else val
+def extract_portfolio(row: dict, variant_code: str) -> str:
+    for key in ("PORTFOLIO", "PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY", "PORTFOLIO_NAME"):
+        val = row.get(key)
+        if val is not None and str(val).strip() != "":
+            return re.sub(r"\.0$", "", str(val).strip())
+    m = re.search(r"(\d{2})$", variant_code)
+    return m.group(1) if m else ""
 
 
-def build_stock_json(xlsb_path: str = None, out_path: str = "stock_data.json"):
-    if not xlsb_path:
-        candidates = [
-            f for f in os.listdir(".")
-            if f.lower().endswith((".xlsb", ".xlsx")) and not f.startswith("~$")
-        ]
-        if not candidates:
-            raise FileNotFoundError("No .xlsb or .xlsx file found in current directory.")
-        candidates.sort(key=lambda f: os.path.getmtime(f), reverse=True)
-        xlsb_path = candidates[0]
+def format_karat(val) -> str:
+    if val is None:
+        return ""
+    return re.sub(r"\.0$", "", str(val).strip().upper())
 
-    print(f"Reading stock workbook: {xlsb_path}")
-    with zipfile.ZipFile(xlsb_path, "r") as z:
-        strings = []
-        if "xl/sharedStrings.bin" in z.namelist():
-            ss_data = z.read("xl/sharedStrings.bin")
-            for rec_id, payload in read_biff12_records(ss_data):
-                if rec_id == 0x0013 and len(payload) >= 5:
-                    cch = struct.unpack_from("<I", payload, 1)[0]
-                    strings.append(payload[5 : 5 + cch * 2].decode("utf-16le", errors="replace"))
 
-        sh_data = z.read("xl/worksheets/sheet1.bin")
-        unique_map = {}
-        total_qty = 0
-        total_rows = 0
-        curr_row = None
-        curr_cells = {}
-        col_map = {}
+def find_col(columns_upper: list[str], candidates: list[str]) -> str | None:
+    for cand in candidates:
+        for col in columns_upper:
+            if col == cand:
+                return col
+    for cand in candidates:
+        for col in columns_upper:
+            if cand in col:
+                return col
+    return None
 
-        def process_row(r_idx, cells):
-            global total_qty, total_rows
-            if r_idx == 0:
-                for c_i, c_v in cells.items():
-                    col_map[str(c_v).strip().upper()] = c_i
-                return
 
-            v_idx = col_map.get("VARIENT CODE", col_map.get("VARIANT CODE", col_map.get("SKU", 1)))
-            sku = str(cells.get(v_idx, "")).strip().upper()
-            if not sku:
-                return
+def build_stock_json(excel_path: str, output_path: str = "stock_data.json") -> dict:
+    src = Path(excel_path)
+    if not src.exists():
+        raise FileNotFoundError(f"Input file not found: {excel_path}")
 
-            total_rows += 1
-            sl = str(cells.get(col_map.get("STORE LOCATION", col_map.get("SL", 0)), "")).strip().upper()
-            lot = str(cells.get(col_map.get("LOT_NUMBER", col_map.get("LOT NUMBER", 3)), "")).strip().upper()
-            try:
-                qty = max(1, int(round(float(cells.get(col_map.get("QTY", 4), 1)))))
-            except Exception:
-                qty = 1
-            total_qty += qty
+    engine = "pyxlsb" if src.suffix.lower() == ".xlsb" else None
+    df = pd.read_excel(src, engine=engine)
+    df.columns = [str(c).strip().upper() for c in df.columns]
 
-            size = str(cells.get(col_map.get("SIZE", 5), "")).strip()
-            wt_raw = cells.get(col_map.get("WT", col_map.get("WEIGHT", 9)), None)
-            try:
-                wt = round(float(wt_raw), 3) if wt_raw not in (None, "") else None
-            except Exception:
-                wt = None
+    sl_col = find_col(df.columns.tolist(), ["STORE LOCATION", "SL", "STORE"])
+    v_col = find_col(df.columns.tolist(), ["VARIENT CODE", "VARIANT CODE", "SKU"])
+    lot_col = find_col(df.columns.tolist(), ["LOT_NUMBER", "LOT NUMBER", "LOT NO"])
+    qty_col = find_col(df.columns.tolist(), ["QTY"])
+    size_col = find_col(df.columns.tolist(), ["SIZE"])
+    wt_col = find_col(df.columns.tolist(), ["WT", "WEIGHT", "NET WT"])
+    prod_col = find_col(df.columns.tolist(), ["CATEGORY", "PRODUCT"])
+    clus_col = find_col(df.columns.tolist(), ["CLUSTER"])
+    kt_col = find_col(df.columns.tolist(), ["KT", "KARAT", "KARATAGE", "PURITY", "K"])
+    pb_col = find_col(df.columns.tolist(), ["PB"])
+    catpb_col = find_col(df.columns.tolist(), ["CATPB", "CAT_PB", "CAT PB", "PB"])
+    ms_col = find_col(df.columns.tolist(), ["MS STATUS"])
+    pf_col = find_col(df.columns.tolist(), ["PORTFOLIO", "PF", "COLLECTION"])
+    fnd_col = find_col(df.columns.tolist(), ["FINDING", "FINDINGS", "FND"])
 
-            prod = str(cells.get(col_map.get("CATEGORY", col_map.get("PRODUCT", 13)), "")).strip()
-            clus = str(cells.get(col_map.get("CLUSTER", 7), "")).strip().upper() or (sku[6] if len(sku) >= 7 else "")
-            kt_raw = str(cells.get(col_map.get("KT", col_map.get("KARAT", 14)), "")).replace(".0", "").strip().upper()
-            kt = (kt_raw + "KT") if kt_raw.isdigit() else kt_raw
-            pb = str(cells.get(col_map.get("PB", 12), "")).strip()
-            ms = str(cells.get(col_map.get("MS STATUS", 11), "")).strip()
+    unique_map: dict[str, dict] = {}
 
-            pf_idx = next(
-                (idx for name, idx in col_map.items() if "PORTFOLIO" in name or name in ("PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY")),
-                -1,
-            )
-            fnd_idx = next(
-                (idx for name, idx in col_map.items() if "FINDING" in name or name in ("FND", "LOCK TYPE", "SCREW TYPE", "CLASP")),
-                -1,
-            )
-            pf = str(cells.get(pf_idx, "")).strip()
-            fnd = str(cells.get(fnd_idx, "")).strip()
+    for _, raw_row in df.iterrows():
+        row = raw_row.to_dict()
+        variant = str(row.get(v_col, "") if v_col else "").strip().upper()
+        if not variant or variant == "NAN":
+            continue
 
-            piece = [sl, lot, wt, qty, size] if size else ([sl, lot, wt, qty] if qty != 1 else [sl, lot, wt])
-            if sku not in unique_map:
-                unique_map[sku] = {
-                    "v": sku,
-                    "p": prod,
-                    "c": clus,
-                    "k": kt,
-                    "pf": pf,
-                    "f": fnd,
-                    "pb": pb,
-                    "ms": ms,
-                    "q": qty,
-                    "d": [piece],
-                }
-            else:
-                if not unique_map[sku]["pf"] and pf:
-                    unique_map[sku]["pf"] = pf
-                if not unique_map[sku]["f"] and fnd:
-                    unique_map[sku]["f"] = fnd
-                unique_map[sku]["q"] += qty
-                unique_map[sku]["d"].append(piece)
+        store_code = str(row.get(sl_col, "") if sl_col else "").strip().upper()
+        lot_no = str(row.get(lot_col, "") if lot_col else "").strip().upper()
+        sz_val = str(row.get(size_col, "") if size_col else "").strip()
+        if sz_val.upper() == "NAN":
+            sz_val = ""
 
-        for rec_id, payload in read_biff12_records(sh_data):
-            if rec_id == 0x0000:
-                if curr_row is not None:
-                    process_row(curr_row, curr_cells)
-                curr_row = struct.unpack_from("<I", payload, 0)[0]
-                curr_cells = {}
-            elif rec_id == 0x0007:
-                col, isst = struct.unpack_from("<II", payload, 0)
-                curr_cells[col] = strings[isst] if isst < len(strings) else ""
-            elif rec_id == 0x0002:
-                col, rk = struct.unpack_from("<II", payload, 0)
-                curr_cells[col] = decode_rk(rk)
-            elif rec_id in (0x0005, 0x0009):
-                col = struct.unpack_from("<I", payload, 0)[0]
-                val = struct.unpack_from("<d", payload, 8)[0]
-                curr_cells[col] = val
-            elif rec_id in (0x0006, 0x0008):
-                col, cch = struct.unpack_from("<II", payload, 0)
-                curr_cells[col] = payload[12 : 12 + cch * 2].decode("utf-16le", errors="replace")
+        try:
+            row_qty = max(1, int(float(row.get(qty_col, 1))))
+        except (TypeError, ValueError):
+            row_qty = 1
 
-        if curr_row is not None:
-            process_row(curr_row, curr_cells)
+        try:
+            raw_wt = float(row.get(wt_col, ""))
+            wt_val = None if pd.isna(raw_wt) else round(raw_wt, 3)
+        except (TypeError, ValueError):
+            wt_val = None
 
-    items_list = list(unique_map.values())
-    payload_out = {
-        "totalProducts": total_qty,
-        "totalRows": total_rows,
-        "uniqueCount": len(items_list),
-        "items": items_list,
-    }
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(payload_out, f, separators=(",", ":"))
-    print(f"Wrote {out_path}: {len(items_list)} unique variants, {total_qty} total pcs")
+        if sz_val:
+            piece = [store_code, lot_no, wt_val, row_qty, sz_val]
+        elif row_qty != 1:
+            piece = [store_code, lot_no, wt_val, row_qty]
+        else:
+            piece = [store_code, lot_no, wt_val]
+
+        if variant not in unique_map:
+            stores_obj = {store_code: row_qty} if store_code else {}
+            prod_val = str(row.get(prod_col, "") if prod_col else "").strip()
+            clus_val = str(row.get(clus_col, "") if clus_col else "").strip().upper()
+            cat_val = clus_val if clus_val and clus_val != "NAN" else get_auto_cat(variant)
+            pf_val = extract_portfolio(row, variant)
+            fnd_val = re.sub(r"\.0$", "", str(row.get(fnd_col, "") if fnd_col else "").strip())
+            if fnd_val.upper() == "NAN":
+                fnd_val = ""
+            catpb_val = re.sub(r"\.0$", "", str(row.get(catpb_col, "") if catpb_col else "").strip())
+            if catpb_val.upper() == "NAN":
+                catpb_val = ""
+            pb_val = str(row.get(pb_col, "") if pb_col else "").strip()
+            ms_val = str(row.get(ms_col, "") if ms_col else "").strip()
+
+            unique_map[variant] = {
+                "v": variant,
+                "p": "" if prod_val.upper() == "NAN" else prod_val,
+                "c": cat_val,
+                "k": format_karat(row.get(kt_col, "") if kt_col else ""),
+                "pf": pf_val,
+                "f": fnd_val,
+                "catpb": catpb_val,
+                "pb": "" if pb_val.upper() == "NAN" else pb_val,
+                "ms": "" if ms_val.upper() == "NAN" else ms_val,
+                "q": row_qty,
+                "s": stores_obj,
+                "d": [piece],
+            }
+        else:
+            entry = unique_map[variant]
+            entry["q"] += row_qty
+            if store_code:
+                entry["s"][store_code] = entry["s"].get(store_code, 0) + row_qty
+            entry["d"].append(piece)
+
+    payload = {"items": list(unique_map.values())}
+    out = Path(output_path)
+    out.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return payload
 
 
 if __name__ == "__main__":
-    build_stock_json()
-```[cite: 33]
+    if len(sys.argv) < 2:
+        print("Usage: python build_stock_data.py <input_stock_file.xlsb|xlsx> [stock_data.json]")
+        sys.exit(1)
+    in_file = sys.argv[1]
+    out_file = sys.argv[2] if len(sys.argv) > 2 else "stock_data.json"
+    result = build_stock_json(in_file, out_file)
+    print(f"Exported {len(result['items'])} unique variants to {out_file}")
+```[cite: 40]
 
-### HTML (`index.html`)
-
+### HTML Code (`index.html`)
 ```html
 <!DOCTYPE html>
 <html lang="en">
@@ -213,6 +178,7 @@ if __name__ == "__main__":
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
+    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
@@ -221,6 +187,7 @@ if __name__ == "__main__":
     .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
+    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -249,6 +216,7 @@ if __name__ == "__main__":
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
+    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -324,33 +292,32 @@ if __name__ == "__main__":
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
+    /* Full Details & Smooth Left-Image / Right-Details Modal */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; padding: 14px; text-align: center; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); scroll-behavior: smooth; }
+    .modal-split { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 18px; align-items: start; }
+    .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; gap: 8px; }
+    .modal-right { display: flex; flex-direction: column; min-width: 0; }
 
     .zoom-stage {
-      position: relative; width: 100%; height: 46vh; min-height: 260px;
-      background: #111827; border-radius: 10px; overflow: hidden;
+      position: relative; width: 100%; height: 480px; min-height: 330px;
+      background: #ffffff; border-radius: 12px; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid #374151; touch-action: none; cursor: zoom-in;
+      border: 1px solid #e5e7eb; touch-action: pan-y; cursor: default;
     }
-    .zoom-stage.zoomed { cursor: grab; }
-    .zoom-stage.zoomed:active { cursor: grabbing; }
     .zoom-stage.fullscreen {
       position: fixed; inset: 0; width: 100vw; height: 100vh; max-height: 100vh;
-      border-radius: 0; z-index: 300; border: none;
+      border-radius: 0; z-index: 300; border: none; background: #fff;
     }
     .zoom-stage img {
-      max-width: 100%; max-height: 100%; object-fit: contain;
-      pointer-events: none; transform-origin: center center;
-      transition: transform 0.14s ease-out; will-change: transform;
+      width: 100%; height: 100%; object-fit: contain; padding: 6px;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
     }
-    .zoom-stage.dragging img { transition: none; }
-    .zoom-badge {
-      position: absolute; top: 10px; left: 10px;
-      background: rgba(0,0,0,0.75); color: #fff; font-size: 0.78rem; font-weight: 700;
-      padding: 4px 10px; border-radius: 6px; pointer-events: none;
-    }
+    .zoom-stage img.switching { opacity: 0.25; transform: scale(0.985); }
+    .zoom-badge, .zoom-controls { display: none !important; }
     .fs-exit-btn {
       display: none; position: absolute; top: 14px; right: 14px;
       background: #832729; color: #fff; border: 2px solid #fff;
@@ -358,11 +325,13 @@ if __name__ == "__main__":
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
+    /* Prev / Select / Next Bar Directly Below Left Image */
     .modal-quick-nav {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin-top: 9px;
+      display: flex; align-items: stretch; justify-content: space-between;
+      gap: 8px; margin-top: 4px; width: 100%;
     }
-    .modal-quick-nav .btn { padding: 10px 12px; font-size: 0.9rem; }
+    .modal-quick-nav .btn { padding: 11px 12px; font-size: 0.92rem; transition: transform 0.12s ease, background 0.15s ease; }
+    .modal-quick-nav .btn:active { transform: scale(0.97); }
 
     .zoom-controls {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -413,6 +382,7 @@ if __name__ == "__main__":
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
+    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -425,6 +395,11 @@ if __name__ == "__main__":
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .toast.show { opacity: 1; }
 
+    @media (max-width: 820px) {
+      .modal-split { grid-template-columns: 1fr; gap: 12px; }
+      .modal-left { position: static; }
+      .zoom-stage { height: 42vh; min-height: 240px; }
+    }
     @media (max-width: 1024px) {
       .filter-grid { grid-template-columns: 1fr 1fr; }
       .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
@@ -470,6 +445,7 @@ if __name__ == "__main__":
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
+<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -491,7 +467,9 @@ if __name__ == "__main__":
   </div>
 </div>
 
+<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
+
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -515,8 +493,9 @@ if __name__ == "__main__":
   <div class="header-top">
     <h1>EASY PRODUCT FINDER</h1>
     <div class="user-tag">
-      <div class="user-name">PARTHASARATHY</div>
-      <div class="user-org">TANISHQ</div>
+      <div class="user-name">SA PARTHASARATHY</div>
+      <div class="user-org">LEARN LEAD WIN</div>
+      <div class="user-org" style="font-size:0.68rem;letter-spacing:1.1px;color:#fff;margin-top:1px;">TANISHQ</div>
     </div>
   </div>
   <div class="actions">
@@ -548,10 +527,12 @@ if __name__ == "__main__":
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
+  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
+      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -564,6 +545,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -576,6 +558,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -588,6 +571,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -599,6 +583,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -610,6 +595,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -622,6 +608,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -634,6 +621,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -646,6 +634,7 @@ if __name__ == "__main__":
         </div>
       </div>
 
+      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -674,74 +663,71 @@ if __name__ == "__main__":
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
+    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
       <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo or <b>Zoom</b> for details</div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn btn-light" style="border:1px solid #d1d5db;" id="prevBtn" onclick="changePage(-1)">&larr; Prev</button>
-        <button class="btn btn-light" style="border:1px solid #d1d5db;" id="nextBtn" onclick="changePage(1)">Next &rarr;</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-primary" style="padding:9px 18px;font-size:0.88rem;" id="loadMoreBtn" onclick="loadMoreItems()">Load More</button>
       </div>
     </div>
   </div>
 </div>
 
+<!-- Full Details + Interactive Image Zoom Modal -->
 <div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="zoom-stage" id="zoomStage">
-      <div class="zoom-badge" id="zoomBadge">100% &bull; Click image to zoom</div>
-      <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
-      <img id="modalImg" src="" alt="Design" />
-    </div>
+    <div class="modal-split">
+      <div class="modal-left">
+        <div class="zoom-stage" id="zoomStage">
+          <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
+          <img id="modalImg" src="" alt="Design" />
+        </div>
 
-    <div id="modalThumbs" class="modal-thumbs" style="display:none;"></div>
+        <div id="modalThumbs" class="modal-thumbs" style="display:none;"></div>
 
-    <div class="modal-quick-nav">
-      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
-      <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
-      <button type="button" class="btn btn-primary" style="flex:1.3;" onclick="stepModal(1)">Next &rarr;</button>
-      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="closeModal()">Close</button>
-    </div>
-
-    <div class="zoom-controls">
-      <button type="button" class="z-btn" onclick="adjustZoom(-0.5)">&minus; Zoom Out</button>
-      <input type="range" id="zoomSlider" class="z-slider" min="100" max="450" value="100" oninput="setZoomPercent(this.value)" />
-      <button type="button" class="z-btn" onclick="adjustZoom(0.5)">+ Zoom In</button>
-      <button type="button" class="z-btn" onclick="resetZoom()">Reset 100%</button>
-      <button type="button" class="z-btn" style="background:#832729;color:#fff;border-color:#832729;" onclick="toggleFullScreenZoom(event)">&#x26F6; Full Screen</button>
-    </div>
-
-    <div id="modalCaption" class="selectable" style="margin-top:10px;font-weight:800;font-size:1.18rem;color:#832729;"></div>
-    <div class="detail-grid" id="modalDetails"></div>
-    <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
-      <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
-      <div class="wt-pills" id="modalWeightsPills"></div>
-    </div>
-    <div class="lot-table-wrap" id="modalLotWrap">
-      <div class="lot-table-head">
-        <span id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</span>
-        <input type="text" id="lotSearchInput" class="lot-filter-inp" placeholder="Filter store or lot no..." oninput="filterModalLots()" />
+        <div class="modal-quick-nav" style="margin-top:auto;padding-top:10px;">
+          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;flex:1;" onclick="stepModal(-1)">&larr; Prev</button>
+          <button type="button" class="btn btn-gold" id="modalSelectBtn" style="border:1px solid #fcd34d;flex:1;" onclick="toggleCurrentModalSelect()">Select</button>
+          <button type="button" class="btn btn-primary" style="flex:1.2;" onclick="stepModal(1)">Next &rarr;</button>
+        </div>
       </div>
-      <div class="lot-scroll">
-        <table class="lot-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Store</th>
-              <th>Lot Number</th>
-              <th>Weight (WT)</th>
-              <th>Qty</th>
-              <th>Size</th>
-            </tr>
-          </thead>
-          <tbody id="modalLotBody"></tbody>
-        </table>
+
+      <div class="modal-right">
+        <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
+        <div class="detail-grid" id="modalDetails"></div>
+        <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
+          <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
+          <div class="wt-pills" id="modalWeightsPills"></div>
+        </div>
+        <div class="lot-table-wrap" id="modalLotWrap">
+          <div class="lot-table-head">
+            <span id="modalLotHead">Store Location, Lot Number &amp; Individual Weights</span>
+            <input type="text" id="lotSearchInput" class="lot-filter-inp" placeholder="Filter store or lot no..." oninput="filterModalLots()" />
+          </div>
+          <div class="lot-scroll">
+            <table class="lot-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Store</th>
+                  <th>Lot Number</th>
+                  <th>Weight (WT)</th>
+                  <th>Qty</th>
+                  <th>Size</th>
+                </tr>
+              </thead>
+              <tbody id="modalLotBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-nav">
+          <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(-1)">&larr; Prev</button>
+          <button class="btn btn-primary" onclick="closeModal()">Close</button>
+          <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(1)">Next &rarr;</button>
+        </div>
       </div>
-    </div>
-    <div class="modal-nav">
-      <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(-1)">&larr; Prev</button>
-      <button class="btn btn-primary" onclick="closeModal()">Close</button>
-      <button class="btn btn-light" style="border:1px solid #d1d5db;" onclick="stepModal(1)">Next &rarr;</button>
     </div>
   </div>
 </div>
@@ -774,6 +760,7 @@ if __name__ == "__main__":
 
   let filteredCache = [];
   let currentPage = 1;
+  let visibleCount = PAGE_SIZE;
   let currentModalPos = -1;
   let currentModalItem = null;
 
@@ -1666,7 +1653,7 @@ if __name__ == "__main__":
           </div>
         </div>
         <div style="text-align:right;font-size:8.5pt;font-weight:700;color:#832729;">
-          PARTHASARATHY<br>TANISHQ
+          SA PARTHASARATHY<br>LEARN LEAD WIN<br>TANISHQ
         </div>
       </div>
       <div class="print-cards-grid">${cardsHtml}</div>
@@ -1974,8 +1961,8 @@ if __name__ == "__main__":
   }
 
   function toggleSelectPage() {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const slice = filteredCache.slice(start, start + PAGE_SIZE);
+    const start = 0;
+    const slice = filteredCache.slice(0, Math.min(filteredCache.length, visibleCount));
     const allSelected = slice.length > 0 && slice.every(idx => selectedVariants.has(items[idx].v));
     slice.forEach(idx => {
       if (allSelected) selectedVariants.delete(items[idx].v);
@@ -2099,7 +2086,17 @@ if __name__ == "__main__":
     mImg.setAttribute("data-v", it.v);
     mImg.setAttribute("data-try", "0");
     mImg.onerror = function() { handleImgFallback(this); };
-    mImg.src = url;
+    mImg.classList.add("switching");
+    requestAnimationFrame(() => {
+      mImg.src = url;
+      setTimeout(() => mImg.classList.remove("switching"), 45);
+    });
+    if (filteredCache.length > 1) {
+      const prevIdx = (filteredPos - 1 + filteredCache.length) % filteredCache.length;
+      const nextIdx = (filteredPos + 1) % filteredCache.length;
+      discoverVariantSlides(items[filteredCache[prevIdx]].v);
+      discoverVariantSlides(items[filteredCache[nextIdx]].v);
+    }
 
     const thumbsEl = document.getElementById("modalThumbs");
     if (thumbsEl) {
@@ -2197,12 +2194,22 @@ if __name__ == "__main__":
     openModalAt(next, 1);
   }
 
-  function resetAndRender() { currentPage = 1; refreshAllMenuCounts(); renderGrid(); }
-  function changePage(delta) {
-    const maxPage = Math.max(1, Math.ceil(filteredCache.length / PAGE_SIZE));
-    currentPage = Math.min(maxPage, Math.max(1, currentPage + delta));
+  function resetAndRender() {
+    currentPage = 1;
+    visibleCount = PAGE_SIZE;
+    refreshAllMenuCounts();
     renderGrid();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function loadMoreItems() {
+    if (visibleCount < filteredCache.length) {
+      visibleCount = Math.min(filteredCache.length, visibleCount + PAGE_SIZE);
+      renderGrid();
+    }
+  }
+
+  function changePage(delta) {
+    if (delta > 0) loadMoreItems();
   }
 
   function renderGrid() {
@@ -2281,16 +2288,28 @@ if __name__ == "__main__":
     document.getElementById("totalProdCount").textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
     document.getElementById("uniqueCount").textContent = `Unique Variants: ${totalUnique.toLocaleString()}`;
 
-    const maxPage = Math.max(1, Math.ceil(totalUnique / PAGE_SIZE));
-    if (currentPage > maxPage) currentPage = maxPage;
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const slice = filteredCache.slice(start, start + PAGE_SIZE);
+    if (visibleCount < PAGE_SIZE && totalUnique > 0) {
+      visibleCount = Math.min(totalUnique, PAGE_SIZE);
+    }
+    const shownCount = Math.min(totalUnique, visibleCount);
+    const start = 0;
+    const slice = filteredCache.slice(0, shownCount);
 
     document.getElementById("pageInfo").textContent = totalUnique
-      ? `Showing ${start + 1}–${start + slice.length} of ${totalUnique.toLocaleString()} unique (Page ${currentPage}/${maxPage})`
+      ? `Showing 1–${slice.length} of ${totalUnique.toLocaleString()} unique`
       : "";
-    document.getElementById("prevBtn").disabled = currentPage <= 1;
-    document.getElementById("nextBtn").disabled = currentPage >= maxPage;
+
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    if (loadMoreBtn) {
+      const remaining = totalUnique - slice.length;
+      if (remaining > 0) {
+        loadMoreBtn.style.display = "inline-block";
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = `Load More (${remaining.toLocaleString()} more)`;
+      } else {
+        loadMoreBtn.style.display = "none";
+      }
+    }
 
     const grid = document.getElementById("catalogGrid");
     if (!slice.length) {
@@ -2318,7 +2337,6 @@ if __name__ == "__main__":
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
-            <button type="button" class="zoom-pill-btn" onclick="openModalAt(${filteredPos}, 2.0)">&#128269; Zoom</button>
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="openModalAt(${filteredPos}, 1)">
             ${url
@@ -2586,8 +2604,7 @@ if __name__ == "__main__":
       ];
       const designColIdx = headers.length - 1;
 
-      let sheetRowsXml = "";
-      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
@@ -2780,7 +2797,7 @@ if __name__ == "__main__":
 </xdr:wsDr>`;
         const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  ${drawingRels.join("\n")}
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
 </Relationships>`;
 
         zipFiles.push(
@@ -2813,8 +2830,4 @@ if __name__ == "__main__":
 </script>
 </body>
 </html>
-```[cite: 36]
-
-### How to Apply
-1. Upload **`index-final.html`** (`[file-tag: code-generated-file-33d7394c-297b-4bb5-9c07-3536680aeece]`) to your `partha361/s1` repository on GitHub as **`index.html`** and commit the change[cite: 16, 17, 36].
-2. Place **`build_stock_data.py`** in your local stock folder and run `python build_stock_data.py` whenever you want to generate an updated `stock_data.json` from your `.xlsb` or `.xlsx` stock file[cite: 33].
+```[cite: 38]
