@@ -29,7 +29,6 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
-    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
@@ -38,7 +37,6 @@
     .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
-    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -67,7 +65,6 @@
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
-    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -116,10 +113,7 @@
       transition: transform 0.15s, background 0.15s;
     }
     .slide-dot.active { background: #fff; transform: scale(1.25); }
-    .modal-thumbs {
-      display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
-      margin-top: 8px;
-    }
+    .modal-thumbs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .modal-thumb {
       width: 54px; height: 54px; object-fit: contain; background: #fff;
       border: 2px solid #e5e7eb; border-radius: 8px; padding: 3px; cursor: pointer;
@@ -143,7 +137,6 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
-    /* Full Details & Smooth Left-Image / Right-Details Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); scroll-behavior: smooth; }
@@ -176,25 +169,12 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
-    /* Prev / Select / Next Bar Directly Below Left Image */
     .modal-quick-nav {
       display: flex; align-items: stretch; justify-content: space-between;
       gap: 8px; margin-top: 4px; width: 100%;
     }
     .modal-quick-nav .btn { padding: 11px 12px; font-size: 0.92rem; transition: transform 0.12s ease, background 0.15s ease; }
     .modal-quick-nav .btn:active { transform: scale(0.97); }
-
-    .zoom-controls {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-      gap: 8px; margin-top: 8px; padding: 7px 10px; background: #f8fafc;
-      border: 1px solid #e2e8f0; border-radius: 8px;
-    }
-    .z-btn {
-      background: #fff; border: 1px solid #cbd5e1; color: #1e293b;
-      border-radius: 6px; padding: 5px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
-    }
-    .z-btn:hover { background: #fdf2f2; border-color: #832729; color: #832729; }
-    .z-slider { width: 120px; accent-color: #832729; cursor: pointer; }
 
     .detail-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -233,7 +213,6 @@
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
-    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -296,7 +275,6 @@
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
-<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -318,9 +296,7 @@
   </div>
 </div>
 
-<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
-
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -378,12 +354,10 @@
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
-  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
-      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -396,7 +370,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -409,7 +382,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -422,7 +394,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -434,7 +405,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -446,7 +416,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -459,7 +428,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -472,7 +440,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -485,7 +452,6 @@
         </div>
       </div>
 
-      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -514,11 +480,10 @@
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
-    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo or <b>Zoom</b> for details</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo for details</div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button type="button" class="btn btn-primary" style="padding:9px 18px;font-size:0.88rem;" id="loadMoreBtn" onclick="loadMoreItems()">Load More</button>
       </div>
@@ -526,7 +491,6 @@
   </div>
 </div>
 
-<!-- Full Details + Interactive Image Zoom Modal -->
 <div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="modal-split">
@@ -1382,17 +1346,58 @@
     }
   }
 
+  const SESSION_DURATION_MS = 20 * 60 * 1000;
+  let sessionLogoutTimer = null;
+
+  function applyUnlockedView() {
+    const lockEl = document.getElementById("lockScreen");
+    if (lockEl) {
+      lockEl.style.setProperty("display", "none", "important");
+      lockEl.classList.remove("lock-overlay");
+    }
+  }
+
+  function scheduleSessionAutoLogout(expiryMs) {
+    if (sessionLogoutTimer) {
+      clearTimeout(sessionLogoutTimer);
+      sessionLogoutTimer = null;
+    }
+    const remaining = expiryMs - Date.now();
+    if (remaining <= 0) {
+      lockApp();
+      return;
+    }
+    sessionLogoutTimer = setTimeout(() => {
+      lockApp();
+      showToast("Session expired after 20 minutes. Please enter password.");
+    }, remaining);
+  }
+
+  function restoreSessionIfValid() {
+    try {
+      const rawExpiry = localStorage.getItem("pef_auth_expiry");
+      const expiryMs = rawExpiry ? Number(rawExpiry) : 0;
+      if (expiryMs && !isNaN(expiryMs) && expiryMs > Date.now()) {
+        applyUnlockedView();
+        scheduleSessionAutoLogout(expiryMs);
+        return true;
+      } else if (rawExpiry) {
+        localStorage.removeItem("pef_auth_expiry");
+      }
+    } catch (err) {}
+    return false;
+  }
+
   function unlockApp(e) {
     if (e && e.preventDefault) e.preventDefault();
     const inp = document.getElementById("passInput");
     const errEl = document.getElementById("passError");
     const entered = String(inp ? inp.value : "").replace(/\s+/g, "").trim();
     if (entered === ACCESS_PASSWORD) {
-      const lockEl = document.getElementById("lockScreen");
-      if (lockEl) {
-        lockEl.style.setProperty("display", "none", "important");
-        lockEl.classList.remove("lock-overlay");
-      }
+      const expiryMs = Date.now() + SESSION_DURATION_MS;
+      try { localStorage.setItem("pef_auth_expiry", String(expiryMs)); } catch (err) {}
+      applyUnlockedView();
+      scheduleSessionAutoLogout(expiryMs);
       if (errEl) errEl.textContent = "";
       if (inp) inp.value = "";
       if (!filteredCache.length && items.length) {
@@ -1410,11 +1415,24 @@
     }
     return false;
   }
+
   function lockApp() {
+    if (sessionLogoutTimer) {
+      clearTimeout(sessionLogoutTimer);
+      sessionLogoutTimer = null;
+    }
+    try { localStorage.removeItem("pef_auth_expiry"); } catch (err) {}
     closeModal();
-    document.getElementById("lockScreen").style.display = "flex";
-    document.getElementById("passInput").focus();
+    const lockEl = document.getElementById("lockScreen");
+    if (lockEl) {
+      lockEl.classList.add("lock-overlay");
+      lockEl.style.setProperty("display", "flex", "important");
+    }
+    const inp = document.getElementById("passInput");
+    if (inp) inp.focus();
   }
+
+  restoreSessionIfValid();
 
   function printCatalogPdf(onlySelected) {
     if (selectedVariants.size === 0) {
@@ -1812,7 +1830,6 @@
   }
 
   function toggleSelectPage() {
-    const start = 0;
     const slice = filteredCache.slice(0, Math.min(filteredCache.length, visibleCount));
     const allSelected = slice.length > 0 && slice.every(idx => selectedVariants.has(items[idx].v));
     slice.forEach(idx => {
@@ -2074,6 +2091,7 @@
       }
     }
   }
+
   function _renderGridInner() {
     const q = document.getElementById("searchInput").value.trim().toUpperCase();
     const selProds = selectedFilters.product;
@@ -2143,7 +2161,6 @@
       visibleCount = Math.min(totalUnique, PAGE_SIZE);
     }
     const shownCount = Math.min(totalUnique, visibleCount);
-    const start = 0;
     const slice = filteredCache.slice(0, shownCount);
 
     document.getElementById("pageInfo").textContent = totalUnique
@@ -2170,7 +2187,7 @@
 
     grid.innerHTML = slice.map((origIdx, idx) => {
       const it = items[origIdx];
-      const filteredPos = start + idx;
+      const filteredPos = idx;
       const url = getImageUrl(it.v);
       const wtLabel = formatWeight(it);
       const isSel = selectedVariants.has(it.v);
@@ -2188,7 +2205,6 @@
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
-
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
             ${url
@@ -2521,16 +2537,16 @@
           );
           const zeroRow = rowNum - 1;
           drawingAnchors.push(
-            `<xdr:twoCellAnchor editAs="oneCell">` +
-            `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>50000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>50000</xdr:rowOff></xdr:from>` +
-            `<xdr:to><xdr:col>${designColIdx}</xdr:col><xdr:colOff>1020000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>1020000</xdr:rowOff></xdr:to>` +
+            `<xdr:oneCellAnchor>` +
+            `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from>` +
+            `<xdr:ext cx="914400" cy="914400"/>` +
             `<xdr:pic>` +
-            `<xdr:nvPicPr><xdr:cNvPr id="${imgCounter}" name="Picture ${imgCounter}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
-            `<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
-            `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="970000" cy="970000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>` +
+            `<xdr:nvPicPr><xdr:cNvPr id="${imgCounter}" name="Image ${imgCounter}" descr="Picture"/><xdr:cNvPicPr/></xdr:nvPicPr>` +
+            `<xdr:blipFill><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" cstate="print" r:embed="${rId}"/><a:stretch xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:fillRect/></a:stretch></xdr:blipFill>` +
+            `<xdr:spPr><a:prstGeom xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" prst="rect"/></spPr>` +
             `</xdr:pic>` +
             `<xdr:clientData/>` +
-            `</xdr:twoCellAnchor>`
+            `</xdr:oneCellAnchor>`
           );
         }
       }
@@ -2631,7 +2647,7 @@
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
 </Relationships>`;
         const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   ${drawingAnchors.join("\n")}
 </xdr:wsDr>`;
         const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -2669,4 +2685,4 @@
 </script>
 </body>
 </html>
-```[cite: 33, 36, 38, 41]
+```[cite: 37]
