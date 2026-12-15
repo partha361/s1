@@ -151,7 +151,23 @@
     .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; gap: 8px; }
     .modal-right { display: flex; flex-direction: column; min-width: 0; }
 
-        .img-popup-btn {
+        @keyframes kfBlink {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.9), 0 4px 12px rgba(0,0,0,0.25); opacity: 1; }
+      50% { box-shadow: 0 0 0 6px rgba(253, 230, 138, 0), 0 4px 14px rgba(131,39,41,0.45); opacity: 0.72; }
+    }
+    @keyframes popupHeaderBlink {
+      0%, 100% { background: #fdf2f2; }
+      50% { background: #fef3c7; }
+    }
+    .img-popup-btn.blinking {
+      animation: kfBlink 1.35s infinite ease-in-out;
+    }
+    .kf-popup-header.blinking {
+      animation: popupHeaderBlink 1.2s ease-in-out 2;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .img-popup-btn {
       position: absolute; top: 10px; right: 10px; z-index: 25;
       background: rgba(131, 39, 41, 0.92); color: #fff;
       border: 1.5px solid #fde68a; border-radius: 8px;
@@ -568,21 +584,26 @@
 <!-- Top-Corner Triggered Key Features Popup -->
 <div class="kf-popup-backdrop" id="keyFeaturesPopup" onmousedown="if(event.target===this) closeKeyFeaturesPopup()">
   <div class="kf-popup-card" onclick="event.stopPropagation()">
-    <div class="kf-popup-header">
+    <div class="kf-popup-header blinking" id="kfPopupHeader">
       <div>
         <div id="kfPopupTitle" style="font-size:1.06rem;font-weight:900;color:#832729;">Key Features &amp; Selling Points</div>
         <div id="kfPopupSub" style="font-size:0.8rem;color:#4b5563;font-weight:700;margin-top:2px;"></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.75rem;" onclick="copySellingPitch()">Copy Pitch</button>
+        <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 9px;font-size:0.75rem;" onclick="checkProductDesignInPopup()">Check Product Design</button>
         <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.75rem;" onclick="askGeminiAboutCurrentItem()">Check with Gemini &#8599;</button>
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.75rem;" onclick="copySellingPitch()">Copy Pitch</button>
         <button type="button" class="btn btn-danger" style="padding:5px 9px;font-size:0.75rem;" onclick="closeKeyFeaturesPopup()">&times;</button>
       </div>
     </div>
-    <div class="ksp-title" style="margin-bottom:6px;">English Key Selling Points</div>
+    <div id="kfDesignPreviewBar" style="display:none;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+      <div style="font-size:0.76rem;font-weight:800;color:#1e3a8a;margin-bottom:6px;" id="kfDesignInfoText">Product Design Views</div>
+      <div id="kfDesignThumbs" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+    </div>
+    <div class="ksp-title" style="margin-bottom:6px;">Key Selling Features (5 Points — English)</div>
     <ul class="ksp-list" id="kfPopupEnList"></ul>
     <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #e5b8ba;">
-      <div class="ksp-title" style="margin-bottom:6px;">தமிழ் முக்கிய சிறப்பம்சங்கள் (Tamil Selling Points)</div>
+      <div class="ksp-title" style="margin-bottom:6px;">முக்கிய விற்பனை சிறப்பம்சங்கள் (5 Points — தமிழ்)</div>
       <ul class="ksp-list" id="kfPopupTaList"></ul>
     </div>
   </div>
@@ -593,7 +614,7 @@
     <div class="modal-split">
       <div class="modal-left">
         <div class="zoom-stage" id="zoomStage">
-          <button type="button" class="img-popup-btn" onclick="openKeyFeaturesPopup(event)">&#10024; Key Features</button>
+          <button type="button" class="img-popup-btn blinking" onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" onclick="event.preventDefault(); event.stopPropagation(); openKeyFeaturesPopup(event);">&#10024; Key Features</button>
           <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
           <img id="modalImg" src="" alt="Design" />
         </div>
@@ -893,7 +914,7 @@
       if (!isDragging) return;
       isDragging = false;
       stage.classList.remove("dragging");
-      if (!hasMoved && !e.target.closest(".fs-exit-btn")) {
+      if (!hasMoved && !e.target.closest(".fs-exit-btn, .img-popup-btn")) {
         const rect = stage.getBoundingClientRect();
         const clickOffsetX = (rect.left + rect.width / 2) - e.clientX;
         const clickOffsetY = (rect.top + rect.height / 2) - e.clientY;
@@ -2110,13 +2131,48 @@
     if (kfTaEl) kfTaEl.innerHTML = taHtml;
   }
 
-  function openKeyFeaturesPopup(e) {
-    if (e) e.stopPropagation();
+  function checkProductDesignInPopup() {
     if (!currentModalItem) return;
+    const it = currentModalItem;
+    const bar = document.getElementById("kfDesignPreviewBar");
+    const info = document.getElementById("kfDesignInfoText");
+    const thumbs = document.getElementById("kfDesignThumbs");
+    if (!bar || !info || !thumbs) return;
+    bar.style.display = "block";
+    const designCode = it.v.length >= 9 ? it.v.substring(2, 9) : it.v;
+    info.textContent = `Design Check: ${it.v} (Design Code: ${designCode} • Category: ${it.c || "N/A"} • Karat: ${formatKaratDisplay(it.k)})`;
+    thumbs.innerHTML = `<span style="font-size:0.76rem;color:#64748b;">Checking design views...</span>`;
+    discoverVariantSlides(it.v).then(slides => {
+      if (!slides || !slides.length) {
+        thumbs.innerHTML = `<span style="font-size:0.76rem;color:#9ca3af;">No extra angle images found.</span>`;
+        return;
+      }
+      thumbs.innerHTML = slides.map((sUrl, sIdx) =>
+        `<img src="${sUrl}" class="modal-thumb ${sIdx === 0 ? "active" : ""}" title="View ${sIdx + 1}" onclick="selectModalSlide('${esc(it.v)}', ${sIdx}, this); document.querySelectorAll('#kfDesignThumbs .modal-thumb').forEach((el, i) => el.classList.toggle('active', i === ${sIdx}));" />`
+      ).join("");
+    });
+  }
+
+  function openKeyFeaturesPopup(e) {
+    if (e) {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+    }
+    if (!currentModalItem) return;
+    // Keep image zoom at 1x (do not zoom when pressing Key Features)
+    if (zoomLevel !== 1) resetZoom();
     renderKeySellingPoints(currentModalItem);
     document.getElementById("kfPopupTitle").textContent = `Key Features • ${currentModalItem.v}`;
     document.getElementById("kfPopupSub").textContent =
       `${currentModalItem.p || "Item"} • ${formatKaratDisplay(currentModalItem.k)} • ${formatWeight(currentModalItem)}`;
+    const hdr = document.getElementById("kfPopupHeader");
+    if (hdr) {
+      hdr.classList.remove("blinking");
+      void hdr.offsetWidth;
+      hdr.classList.add("blinking");
+    }
+    const bar = document.getElementById("kfDesignPreviewBar");
+    if (bar) bar.style.display = "none";
     document.getElementById("keyFeaturesPopup").classList.add("open");
   }
 
