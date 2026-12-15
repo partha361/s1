@@ -29,6 +29,7 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
+    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
@@ -37,6 +38,7 @@
     .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
+    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -65,6 +67,7 @@
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
+    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -87,6 +90,12 @@
     .card-sel-pill.active { background: #832729; color: #fff; }
     .card-sel-pill input { accent-color: #832729; width: 13px; height: 13px; margin: 0; cursor: pointer; }
 
+    .zoom-pill-btn {
+      background: #832729; color: #fff; border: none; border-radius: 6px;
+      padding: 3px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .zoom-pill-btn:hover { background: #681d1f; }
+
     .img-box {
       width: 100%; height: 235px; background: #ffffff;
       display: flex; align-items: center; justify-content: center;
@@ -107,7 +116,10 @@
       transition: transform 0.15s, background 0.15s;
     }
     .slide-dot.active { background: #fff; transform: scale(1.25); }
-    .modal-thumbs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .modal-thumbs {
+      display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px;
+    }
     .modal-thumb {
       width: 54px; height: 54px; object-fit: contain; background: #fff;
       border: 2px solid #e5e7eb; border-radius: 8px; padding: 3px; cursor: pointer;
@@ -131,6 +143,7 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
+    /* Full Details & Smooth Left-Image / Right-Details Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); scroll-behavior: smooth; }
@@ -138,7 +151,7 @@
     .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; gap: 8px; }
     .modal-right { display: flex; flex-direction: column; min-width: 0; }
 
-    .img-popup-btn {
+        .img-popup-btn {
       position: absolute; top: 10px; right: 10px; z-index: 25;
       background: rgba(131, 39, 41, 0.92); color: #fff;
       border: 1.5px solid #fde68a; border-radius: 8px;
@@ -188,12 +201,25 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
+    /* Prev / Select / Next Bar Directly Below Left Image */
     .modal-quick-nav {
       display: flex; align-items: stretch; justify-content: space-between;
       gap: 8px; margin-top: 4px; width: 100%;
     }
     .modal-quick-nav .btn { padding: 11px 12px; font-size: 0.92rem; transition: transform 0.12s ease, background 0.15s ease; }
     .modal-quick-nav .btn:active { transform: scale(0.97); }
+
+    .zoom-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px; margin-top: 8px; padding: 7px 10px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+    }
+    .z-btn {
+      background: #fff; border: 1px solid #cbd5e1; color: #1e293b;
+      border-radius: 6px; padding: 5px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .z-btn:hover { background: #fdf2f2; border-color: #832729; color: #832729; }
+    .z-slider { width: 120px; accent-color: #832729; cursor: pointer; }
 
     .detail-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -203,7 +229,7 @@
     .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
     .detail-val { font-size: 0.94rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
 
-    .ksp-box {
+        .ksp-box {
       margin-top: 10px; padding: 11px 13px; background: #fdf2f2; border: 1px solid #f1d4d5;
       border-radius: 10px; text-align: left;
     }
@@ -244,6 +270,7 @@
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
+    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -306,6 +333,7 @@
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
+<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -327,7 +355,9 @@
   </div>
 </div>
 
+<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
+
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -358,7 +388,7 @@
   </div>
   <div class="actions">
     <button type="button" class="btn btn-light" id="linkFolderBtn" onclick="linkLocalFolder()" style="display:none;">&#128193; Link Local Folder</button>
-    <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;">Download stock_data.json</button>
+    <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
@@ -367,15 +397,30 @@
 </header>
 
 <div class="container">
+  <div id="syncBanner" class="sync-banner no-print">
+    <span id="syncBannerText"></span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-primary" id="reconnectFolderBtn" style="display:none;" onclick="resumeLinkedFolder()">Reconnect</button>
+      <button type="button" class="btn btn-light" onclick="syncLinkedFolder(true)">Refresh</button>
+      <button type="button" class="btn btn-danger" onclick="unlinkLocalFolder()">Unlink</button>
+    </div>
+  </div>
+
+  <div id="mobileNoticeBanner" class="panel no-print" style="display:none !important;">
+    <div id="mobileNoticeText"></div>
+  </div>
+
   <div class="quote-banner">
     <div class="quote-title">Right product, right customer, right approach</div>
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
+  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
+      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -388,6 +433,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -400,6 +446,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -412,6 +459,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -423,6 +471,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -434,6 +483,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -446,6 +496,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -458,6 +509,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -470,6 +522,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -491,16 +544,18 @@
       <div class="status-left">
         <div class="stat-pill blue" id="totalProdCount">Total Products: 0 pcs</div>
         <div class="stat-pill" id="uniqueCount">Unique Variants: 0</div>
+        <div class="stat-pill green" id="storageBadge" style="display:none !important;"></div>
         <button type="button" class="btn btn-light no-print" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;" onclick="toggleSelectPage()">Select Page</button>
         <button type="button" class="btn btn-light no-print" id="clearSelBtn" style="border:1px solid #d1d5db;padding:4px 10px;font-size:0.78rem;display:none;" onclick="clearSelection()">Clear Selected</button>
       </div>
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
+    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo for details</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo or <b>Zoom</b> for details</div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button type="button" class="btn btn-primary" style="padding:9px 18px;font-size:0.88rem;" id="loadMoreBtn" onclick="loadMoreItems()">Load More</button>
       </div>
@@ -508,6 +563,9 @@
   </div>
 </div>
 
+<!-- Full Details + Interactive Image Zoom Modal -->
+
+<!-- Top-Corner Triggered Key Features Popup -->
 <div class="kf-popup-backdrop" id="keyFeaturesPopup" onmousedown="if(event.target===this) closeKeyFeaturesPopup()">
   <div class="kf-popup-card" onclick="event.stopPropagation()">
     <div class="kf-popup-header">
@@ -552,22 +610,7 @@
       <div class="modal-right">
         <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
         <div class="detail-grid" id="modalDetails"></div>
-        <div class="ksp-box" id="modalKspBox">
-          <div class="ksp-head">
-            <span class="ksp-title">Key Selling Points &bull; Craftsmanship &amp; Design (English &amp; தமிழ்)</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:4px 9px;font-size:0.75rem;" onclick="copySellingPitch()">Copy Pitch</button>
-              <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:0.75rem;" onclick="askGeminiAboutCurrentItem()">Check with Gemini &#8599;</button>
-            </div>
-          </div>
-          <ul class="ksp-list" id="modalKspList"></ul>
-          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e5b8ba;">
-            <div class="ksp-title" style="margin-bottom:5px;">தமிழ் விற்பனை சிறப்பம்சங்கள் (Tamil Selling Points)</div>
-            <ul class="ksp-list" id="modalKspTamilList"></ul>
-          </div>
-        </div>
-
-        <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
+                <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
           <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
           <div class="wt-pills" id="modalWeightsPills"></div>
         </div>
@@ -609,6 +652,7 @@
   const STORE_KEY = "unique_items_permanent";
   const DIR_HANDLE_KEY = "linked_stock_dir_handle";
   const PAGE_SIZE = 48;
+
   const IS_MOBILE = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "");
 
   const WEIGHT_RANGES = [
@@ -638,8 +682,17 @@
   let folderWatchTimer = null;
   let isSyncingFolder = false;
 
-  let zoomLevel = 1, panX = 0, panY = 0, isDragging = false, hasMoved = false;
-  let dragStartX = 0, dragStartY = 0, pinchStartDist = 0, pinchStartZoom = 1, swipeStartX = 0, swipeStartY = 0;
+  let zoomLevel = 1;
+  let panX = 0;
+  let panY = 0;
+  let isDragging = false;
+  let hasMoved = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let swipeStartX = 0;
+  let swipeStartY = 0;
 
   function loadSheetJS() {
     return new Promise((resolve, reject) => {
@@ -655,28 +708,51 @@
   function applyZoomTransform() {
     const stage = document.getElementById("zoomStage");
     const img = document.getElementById("modalImg");
+    const badge = document.getElementById("zoomBadge");
+    const slider = document.getElementById("zoomSlider");
     if (zoomLevel <= 1) {
-      zoomLevel = 1; panX = 0; panY = 0;
+      zoomLevel = 1;
+      panX = 0;
+      panY = 0;
       if (stage) stage.classList.remove("zoomed");
-    } else if (stage) stage.classList.add("zoomed");
+      if (badge) badge.textContent = "100% • Click image to zoom";
+    } else {
+      if (stage) stage.classList.add("zoomed");
+      if (badge) badge.textContent = `${Math.round(zoomLevel * 100)}% • Drag to move • Click to cycle`;
+    }
+    if (slider) slider.value = Math.round(zoomLevel * 100);
     if (img) img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
   }
 
-  function resetZoom() { zoomLevel = 1; panX = 0; panY = 0; applyZoomTransform(); }
-  function adjustZoom(delta) { zoomLevel = Math.min(4.5, Math.max(1, +(zoomLevel + delta).toFixed(2))); applyZoomTransform(); }
+  function setZoomPercent(pct) {
+    zoomLevel = Math.min(4.5, Math.max(1, Number(pct) / 100));
+    applyZoomTransform();
+  }
+
+  function resetZoom() {
+    zoomLevel = 1;
+    panX = 0;
+    panY = 0;
+    applyZoomTransform();
+  }
+
+  function adjustZoom(delta) {
+    zoomLevel = Math.min(4.5, Math.max(1, +(zoomLevel + delta).toFixed(2)));
+    applyZoomTransform();
+  }
+
   function toggleFullScreenZoom(e) {
     if (e) e.stopPropagation();
     const stage = document.getElementById("zoomStage");
     stage.classList.toggle("fullscreen");
-    if (stage.classList.contains("fullscreen") && zoomLevel === 1) { zoomLevel = 1.8; applyZoomTransform(); }
+    if (stage.classList.contains("fullscreen") && zoomLevel === 1) {
+      zoomLevel = 1.8;
+      applyZoomTransform();
+    }
   }
 
-  const variantGalleryCache = new Map();
-  const variantGalleryResolved = new Map();
-  const TANISHQ_CDN_BASES = [
-    "https://www.tanishq.co.in/dw/image/v2/BKCK_PRD/on/demandware.static/-/Sites-Tanishq-product-catalog/default/images/hi-res/",
-    "https://staticimg.titan.co.in/Tanishq/Catalog/"
-  ];
+  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
+  const variantGalleryResolved = new Map(); // variantCode -> string[]
 
   function probeImageExists(url) {
     return new Promise(resolve => {
@@ -692,47 +768,86 @@
     if (!code) return [];
     if (variantGalleryResolved.has(code)) return variantGalleryResolved.get(code);
     if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
+
     const p = (async () => {
-      let activeBase = null, firstUrl = null;
+      // Check which Tanishq base responds for _1.jpg first
+      let activeBase = null;
+      let firstUrl = null;
       for (const base of TANISHQ_CDN_BASES) {
-        const ok = await probeImageExists(`${base}${encodeURIComponent(code)}_1.jpg`);
-        if (ok) { activeBase = base; firstUrl = ok; break; }
+        const u1 = `${base}${encodeURIComponent(code)}_1.jpg`;
+        const ok = await probeImageExists(u1);
+        if (ok) {
+          activeBase = base;
+          firstUrl = ok;
+          break;
+        }
       }
+
       const slides = [];
       if (activeBase && firstUrl) {
         slides.push(firstUrl);
-        const extra = await Promise.all([2, 3, 4, 5, 6].map(idx => probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)));
-        for (const u of extra) if (u) slides.push(u);
+        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
+        const extraProbes = [2, 3, 4, 5, 6].map(idx =>
+          probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
+        );
+        const extraResults = await Promise.all(extraProbes);
+        for (const u of extraResults) {
+          if (u) slides.push(u);
+        }
       } else {
+        // Check single unnumbered Tanishq image, then Jewbridge fallback
         const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
-        if (uSingle) slides.push(uSingle);
-        else if (code.length >= 9) slides.push(`${IMAGE_BASE}${encodeURIComponent(code.substring(2, 9))}.jpg`);
+        if (uSingle) {
+          slides.push(uSingle);
+        } else if (code.length >= 9) {
+          const jbUrl = `${IMAGE_BASE}${encodeURIComponent(code.substring(2, 9))}.jpg`;
+          slides.push(jbUrl);
+        }
       }
+
       variantGalleryResolved.set(code, slides);
       return slides;
     })();
+
     variantGalleryCache.set(code, p);
     return p;
   }
 
   function renderSlideDots(box, total, activeIdx) {
     let dotsWrap = box.querySelector(".slide-dots");
-    if (total <= 1) { if (dotsWrap) dotsWrap.remove(); return; }
-    if (!dotsWrap) { dotsWrap = document.createElement("div"); dotsWrap.className = "slide-dots"; box.appendChild(dotsWrap); }
-    dotsWrap.innerHTML = Array.from({ length: total }, (_, i) => `<span class="slide-dot ${i === activeIdx ? "active" : ""}"></span>`).join("");
+    if (total <= 1) {
+      if (dotsWrap) dotsWrap.remove();
+      return;
+    }
+    if (!dotsWrap) {
+      dotsWrap = document.createElement("div");
+      dotsWrap.className = "slide-dots";
+      box.appendChild(dotsWrap);
+    }
+    let dotsHtml = "";
+    for (let i = 0; i < total; i++) {
+      dotsHtml += `<span class="slide-dot ${i === activeIdx ? "active" : ""}"></span>`;
+    }
+    dotsWrap.innerHTML = dotsHtml;
   }
 
   async function hoverSlideCard(box, e) {
     const img = box.querySelector("img");
     if (!img) return;
-    const slides = await discoverVariantSlides(img.getAttribute("data-v") || "");
+    const v = img.getAttribute("data-v") || "";
+    if (!v) return;
+
+    const slides = await discoverVariantSlides(v);
     if (!slides || slides.length <= 1) return;
+
+    // Scrub through slides smoothly based on horizontal cursor position across the image box
     const rect = box.getBoundingClientRect();
     const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const slideIdx = Math.floor(relX * slides.length);
-    if (img.getAttribute("data-slide-idx") !== String(slideIdx)) {
+    const targetSrc = slides[slideIdx];
+    if (targetSrc && img.getAttribute("data-slide-idx") !== String(slideIdx)) {
       img.setAttribute("data-slide-idx", String(slideIdx));
-      img.src = slides[slideIdx];
+      img.src = targetSrc;
     }
     renderSlideDots(box, slides.length, slideIdx);
   }
@@ -740,61 +855,114 @@
   function resetCardSlide(box) {
     const img = box.querySelector("img");
     if (!img) return;
-    const slides = variantGalleryResolved.get(img.getAttribute("data-v") || "");
-    if (slides && slides.length > 1) { img.setAttribute("data-slide-idx", "0"); img.src = slides[0]; renderSlideDots(box, slides.length, 0); }
+    const v = img.getAttribute("data-v") || "";
+    const slides = variantGalleryResolved.get(v);
+    if (slides && slides.length > 1) {
+      img.setAttribute("data-slide-idx", "0");
+      img.src = slides[0];
+      renderSlideDots(box, slides.length, 0);
+    }
   }
 
   (function initZoomEvents() {
     const stage = document.getElementById("zoomStage");
+
     stage.addEventListener("pointerdown", e => {
-      if (e.target.closest(".fs-exit-btn, .img-popup-btn")) return;
-      isDragging = true; hasMoved = false;
-      dragStartX = e.clientX - panX; dragStartY = e.clientY - panY;
-      stage.classList.add("dragging"); stage.setPointerCapture(e.pointerId);
+      if (e.target.closest(".fs-exit-btn")) return;
+      isDragging = true;
+      hasMoved = false;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      stage.classList.add("dragging");
+      stage.setPointerCapture(e.pointerId);
     });
+
     stage.addEventListener("pointermove", e => {
       if (!isDragging) return;
-      const nx = e.clientX - dragStartX, ny = e.clientY - dragStartY;
+      const nx = e.clientX - dragStartX;
+      const ny = e.clientY - dragStartY;
       if (Math.hypot(nx - panX, ny - panY) > 4) hasMoved = true;
-      if (zoomLevel > 1) { panX = nx; panY = ny; applyZoomTransform(); }
-    });
-    stage.addEventListener("pointerup", e => {
-      if (!isDragging) return;
-      isDragging = false; stage.classList.remove("dragging");
-      if (!hasMoved && !e.target.closest(".fs-exit-btn, .img-popup-btn")) {
-        const rect = stage.getBoundingClientRect();
-        const cx = (rect.left + rect.width / 2) - e.clientX, cy = (rect.top + rect.height / 2) - e.clientY;
-        if (zoomLevel < 2) { zoomLevel = 2.2; panX = cx * 0.9; panY = cy * 0.9; }
-        else if (zoomLevel < 3.2) { zoomLevel = 3.5; panX = cx * 1.4; panY = cy * 1.4; }
-        else { zoomLevel = 1; panX = 0; panY = 0; }
+      if (zoomLevel > 1) {
+        panX = nx;
+        panY = ny;
         applyZoomTransform();
       }
     });
-    stage.addEventListener("wheel", e => { e.preventDefault(); adjustZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
+
+    stage.addEventListener("pointerup", e => {
+      if (!isDragging) return;
+      isDragging = false;
+      stage.classList.remove("dragging");
+      if (!hasMoved && !e.target.closest(".fs-exit-btn")) {
+        const rect = stage.getBoundingClientRect();
+        const clickOffsetX = (rect.left + rect.width / 2) - e.clientX;
+        const clickOffsetY = (rect.top + rect.height / 2) - e.clientY;
+        if (zoomLevel < 2) {
+          zoomLevel = 2.2;
+          panX = clickOffsetX * 0.9;
+          panY = clickOffsetY * 0.9;
+        } else if (zoomLevel < 3.2) {
+          zoomLevel = 3.5;
+          panX = clickOffsetX * 1.4;
+          panY = clickOffsetY * 1.4;
+        } else {
+          zoomLevel = 1;
+          panX = 0;
+          panY = 0;
+        }
+        applyZoomTransform();
+      }
+    });
+
+    stage.addEventListener("wheel", e => {
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.35 : -0.35;
+      adjustZoom(step);
+    }, { passive: false });
+
     stage.addEventListener("touchstart", e => {
-      if (e.touches.length === 1) { swipeStartX = e.touches[0].clientX; swipeStartY = e.touches[0].clientY; }
-      else if (e.touches.length === 2) { isDragging = false; pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); pinchStartZoom = zoomLevel; }
+      if (e.touches.length === 1) {
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = zoomLevel;
+      }
     }, { passive: true });
+
     stage.addEventListener("touchmove", e => {
       if (e.touches.length === 2 && pinchStartDist > 0) {
-        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
         zoomLevel = Math.min(4.5, Math.max(1, +(pinchStartZoom * (dist / pinchStartDist)).toFixed(2)));
         applyZoomTransform();
       }
     }, { passive: true });
+
     stage.addEventListener("touchend", e => {
       if (zoomLevel === 1 && e.changedTouches.length === 1 && swipeStartX) {
-        const dx = e.changedTouches[0].clientX - swipeStartX, dy = e.changedTouches[0].clientY - swipeStartY;
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) stepModal(dx < 0 ? 1 : -1);
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepModal(dx < 0 ? 1 : -1);
+        }
       }
-      swipeStartX = 0; swipeStartY = 0;
+      swipeStartX = 0;
+      swipeStartY = 0;
     }, { passive: true });
   })();
 
   let toastTimer;
   function showToast(msg) {
     const t = document.getElementById("toast");
-    t.textContent = msg; t.classList.add("show");
+    t.textContent = msg;
+    t.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
   }
@@ -812,13 +980,19 @@
       if (e.key === "+" || e.key === "=") adjustZoom(0.5);
       if (e.key === "-") adjustZoom(-0.5);
       if (e.key === "Escape") {
-        if (document.getElementById("keyFeaturesPopup").classList.contains("open")) closeKeyFeaturesPopup();
-        else { const stage = document.getElementById("zoomStage"); if (stage.classList.contains("fullscreen")) stage.classList.remove("fullscreen"); else closeModal(); }
+        const stage = document.getElementById("zoomStage");
+        if (stage.classList.contains("fullscreen")) stage.classList.remove("fullscreen");
+        else closeModal();
       }
     }
   });
   document.addEventListener("contextmenu", e => { e.preventDefault(); showToast("Right-click is restricted."); });
-  document.addEventListener("click", e => { if (!e.target.closest(".ms-wrap")) document.querySelectorAll(".ms-menu.open").forEach(m => m.classList.remove("open")); });
+
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".ms-wrap")) {
+      document.querySelectorAll(".ms-menu.open").forEach(m => m.classList.remove("open"));
+    }
+  });
 
   function toggleMenu(type) {
     const menu = document.getElementById("menu-" + type);
@@ -828,34 +1002,55 @@
   }
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  const TANISHQ_CDN_BASES = [
+    "https://www.tanishq.co.in/dw/image/v2/BKCK_PRD/on/demandware.static/-/Sites-Tanishq-product-catalog/default/images/hi-res/",
+    "https://staticimg.titan.co.in/Tanishq/Catalog/"
+  ];
 
   function getImageCandidates(v) {
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
-    const list = [
-      `${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`,
-      `${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`,
-      `${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`
-    ];
-    if (c.length >= 9) list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
+    const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
+    list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
+    list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
+    list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
+    if (c.length >= 9) {
+      list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
+    }
     return list;
   }
 
-  const getImageUrl = v => { const cands = getImageCandidates(v); return cands.length ? cands[0] : ""; };
-  const getTanishqProductPageUrl = v => { const c = String(v || "").trim().toLowerCase(); return c ? `https://www.tanishq.co.in/product/${encodeURIComponent(c)}.html?lang=en_IN` : ""; };
+  const getImageUrl = v => {
+    const cands = getImageCandidates(v);
+    return cands.length ? cands[0] : "";
+  };
+
+  function getTanishqProductPageUrl(v) {
+    const c = String(v || "").trim().toLowerCase();
+    return c ? `https://www.tanishq.co.in/product/${encodeURIComponent(c)}.html?lang=en_IN` : "";
+  }
 
   function handleImgFallback(imgEl) {
     const v = imgEl.getAttribute("data-v") || "";
     const cands = getImageCandidates(v);
     const nextIdx = (parseInt(imgEl.getAttribute("data-try") || "0", 10)) + 1;
-    if (nextIdx < cands.length) { imgEl.setAttribute("data-try", String(nextIdx)); imgEl.src = cands[nextIdx]; }
-    else if (imgEl.parentElement) imgEl.parentElement.innerHTML = `<span class="no-img">No Photo Available</span>`;
+    if (nextIdx < cands.length) {
+      imgEl.setAttribute("data-try", String(nextIdx));
+      imgEl.src = cands[nextIdx];
+    } else if (imgEl.parentElement) {
+      imgEl.parentElement.innerHTML = `<span class="no-img">No Photo Available</span>`;
+    }
   }
-
   const getAutoCat = v => { const c = String(v || "").trim().toUpperCase(); return c.length >= 7 ? c.charAt(6) : ""; };
+
   function extractPortfolioValue(raw, variantCode) {
     let val = String(raw.pf || raw.portfolio || raw.PORTFOLIO || raw.portfolio_name || raw.PORTFOLIO_NAME || "").replace(/\.0$/, "").trim();
-    if (!val && variantCode) { const m = variantCode.match(/(\d{2})$/); if (m) val = m[1]; }
+    if (!val && variantCode) {
+      const m = variantCode.match(/(\d{2})$/);
+      if (m) val = m[1];
+    }
     return val;
   }
 
@@ -865,15 +1060,22 @@
       let sum = 0;
       for (let i = 0; i < it.d.length; i++) {
         const sz = String(it.d[i][4] ?? "").trim();
-        if (sz && selSizes.has(sz)) sum += (it.d[i][3] !== undefined && it.d[i][3] !== null ? Math.max(1, Number(it.d[i][3])) : 1);
+        if (sz && selSizes.has(sz)) {
+          const q = it.d[i][3] !== undefined && it.d[i][3] !== null ? Math.max(1, Number(it.d[i][3])) : 1;
+          sum += q;
+        }
       }
       if (sum > 0) return sum;
     }
-    if (getItemSizes(it).some(sz => selSizes.has(sz))) return Number(it.q) || 1;
+    const itemSz = getItemSizes(it);
+    if (itemSz.some(sz => selSizes.has(sz))) return Number(it.q) || 1;
     return 0;
   }
 
-  const formatKaratRaw = rawVal => String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
+  function formatKaratRaw(rawVal) {
+    return String(rawVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
+  }
+
   function formatKaratDisplay(kVal) {
     const s = String(kVal ?? "").replace(/\.0$/, "").trim().toUpperCase();
     if (!s) return "N/A";
@@ -885,9 +1087,14 @@
 
   function getItemSizes(it) {
     const out = new Set();
-    if (it && typeof it.sz === "string" && it.sz.trim()) it.sz.split(",").forEach(x => { const t = x.trim(); if (t) out.add(t); });
+    if (it && typeof it.sz === "string" && it.sz.trim()) {
+      it.sz.split(",").forEach(x => { const t = x.trim(); if (t) out.add(t); });
+    }
     if (it && Array.isArray(it.d)) {
-      for (let i = 0; i < it.d.length; i++) { const s = String(it.d[i][4] ?? "").trim(); if (s) out.add(s); }
+      for (let i = 0; i < it.d.length; i++) {
+        const s = String(it.d[i][4] ?? "").trim();
+        if (s) out.add(s);
+      }
     }
     return [...out];
   }
@@ -909,7 +1116,9 @@
         const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
         const qty = row[3] !== undefined && row[3] !== null ? Math.max(1, Number(row[3])) : 1;
         calcQ += qty;
-        if (!hasS && st) storesObj[st] = (storesObj[st] || 0) + qty;
+        if (!hasS && st) {
+          storesObj[st] = (storesObj[st] || 0) + qty;
+        }
         if (wt !== null && !isNaN(wt)) {
           if (firstW === null) firstW = wt;
           if (minW === null || wt < minW) minW = wt;
@@ -924,7 +1133,9 @@
       v: String(raw.v || raw.variant || "").trim().toUpperCase(),
       p: String(raw.p || raw.product || "").trim(),
       c: String(raw.c || raw.category || "").trim().toUpperCase(),
-      w: firstW, minW, maxW,
+      w: firstW,
+      minW: minW,
+      maxW: maxW,
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       catpb: String(raw.catpb || raw.CATPB || raw.cat_pb || raw.CAT_PB || raw.pb || "").replace(/\.0$/, "").trim(),
@@ -932,21 +1143,29 @@
       pf: extractPortfolioValue(raw, String(raw.v || raw.variant || "").trim().toUpperCase()),
       f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").replace(/\.0$/, "").trim(),
       sz: String(raw.sz || raw.size || "").trim(),
-      q: totalQ, s: storesObj, d: details
+      q: totalQ,
+      s: storesObj,
+      d: details
     };
   }
 
   function openDB(name = DB_NAME) {
     return new Promise((res, rej) => {
       const req = indexedDB.open(name, 1);
-      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv"); };
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv");
+      };
       req.onsuccess = () => res(req.result);
       req.onerror = () => rej(req.error);
     });
   }
 
   async function putKV(key, val) {
-    try { const db = await openDB(DB_NAME); db.transaction("kv", "readwrite").objectStore("kv").put(val, key); } catch (e) {}
+    try {
+      const db = await openDB(DB_NAME);
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(val, key);
+    } catch (e) {}
   }
 
   async function getKV(key, dbName = DB_NAME) {
@@ -954,16 +1173,21 @@
       const db = await openDB(dbName);
       if (!db.objectStoreNames.contains("kv")) return null;
       return await new Promise(resolve => {
-        const req = db.transaction("kv", "readonly").objectStore("kv").get(key);
+        const tx = db.transaction("kv", "readonly");
+        const req = tx.objectStore("kv").get(key);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => resolve(null);
       });
-    } catch (e) { return null; }
+    } catch (e) {
+      return null;
+    }
   }
 
   async function saveItemsToDB(sourceLabel) {
     await putKV(STORE_KEY, items);
-    if (sourceLabel !== undefined) localStorage.setItem("pef_data_source", sourceLabel);
+    if (sourceLabel !== undefined) {
+      localStorage.setItem("pef_data_source", sourceLabel);
+    }
   }
 
   async function parseExcelBuffer(arrayBuffer) {
@@ -994,12 +1218,14 @@
       const r = rows[i];
       const variant = String(r[vCol >= 0 ? vCol : 1] || "").trim().toUpperCase();
       if (!variant) continue;
+
       const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
       const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
       const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
       const rowQty = qtyCol >= 0 && !isNaN(parseFloat(r[qtyCol])) ? Math.max(1, parseInt(r[qtyCol], 10)) : 1;
       const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
       const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
+
       const piece = szVal ? [storeCode, lotNo, wtVal, rowQty, szVal] : (rowQty !== 1 ? [storeCode, lotNo, wtVal, rowQty] : [storeCode, lotNo, wtVal]);
 
       if (!uniqueMap.has(variant)) {
@@ -1009,21 +1235,28 @@
           v: variant,
           p: prodCol >= 0 ? String(r[prodCol] || "").trim() : "",
           c: (clusCol >= 0 ? String(r[clusCol] || "").trim().toUpperCase() : "") || getAutoCat(variant),
-          w: wtVal, minW: wtVal, maxW: wtVal,
+          w: wtVal,
+          minW: wtVal,
+          maxW: wtVal,
           k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
           catpb: catpbCol >= 0 ? String(r[catpbCol] || "").replace(/\.0$/, "").trim() : (pbCol >= 0 ? String(r[pbCol] || "").trim() : ""),
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
           pf: extractPortfolioValue({ pf: pfCol >= 0 ? r[pfCol] : "" }, variant),
           f: fndCol >= 0 ? String(r[fndCol] || "").replace(/\.0$/, "").trim() : "",
-          q: rowQty, s: storesObj, d: [piece]
+          q: rowQty,
+          s: storesObj,
+          d: [piece]
         });
       } else {
         const entry = uniqueMap.get(variant);
         entry.q += rowQty;
         if (wtVal !== null) {
-          if (entry.w === null) entry.w = entry.minW = entry.maxW = wtVal;
-          else { if (wtVal < entry.minW) entry.minW = wtVal; if (wtVal > entry.maxW) entry.maxW = wtVal; }
+          if (entry.w === null) { entry.w = entry.minW = entry.maxW = wtVal; }
+          else {
+            if (wtVal < entry.minW) entry.minW = wtVal;
+            if (wtVal > entry.maxW) entry.maxW = wtVal;
+          }
         }
         if (!entry.pf && pfCol >= 0 && r[pfCol]) entry.pf = String(r[pfCol]).trim();
         if (!entry.f && fndCol >= 0 && r[fndCol]) entry.f = String(r[fndCol]).trim();
@@ -1045,7 +1278,9 @@
       selectedVariants.clear();
       await saveItemsToDB("Synced");
       return true;
-    } catch (e) { return false; }
+    } catch (e) {
+      return false;
+    }
   }
 
   async function tryFetchAndLoadExcelUrl(fileUrl, labelName, expectedSig = "") {
@@ -1065,27 +1300,124 @@
   }
 
   async function autoFetchFromGitHub(forceRefresh = false) {
-    if (await tryLoadJsonFromGitHub()) return true;
-    if (IS_MOBILE) return false;
+    if (await tryLoadJsonFromGitHub()) {
+      return true;
+    }
+
+    if (IS_MOBILE) {
+      return false;
+    }
+
     const savedRepoSig = localStorage.getItem("pef_repo_excel_sig") || "";
     try {
       const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
       if (apiResp.ok) {
         const files = await apiResp.json();
         if (Array.isArray(files)) {
-          const excelFiles = files.filter(f => f && f.type === "file" && !String(f.name).startsWith("~$") && /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(String(f.name)));
+          const excelFiles = files.filter(f =>
+            f && f.type === "file" &&
+            !String(f.name).startsWith("~$") &&
+            /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(String(f.name))
+          );
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
             const repoSig = `${ef.name}|${ef.sha || ef.size}|v3_pf_fnd`;
             const hasPfFnd = items.some(it => it.pf || it.f);
-            if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) return true;
-            if (await tryFetchAndLoadExcelUrl("./" + encodeURIComponent(ef.name) + "?t=" + Date.now(), ef.name, repoSig)) return true;
+            if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) {
+              return true;
+            }
+            const pagesUrl = "./" + encodeURIComponent(ef.name) + "?t=" + Date.now();
+            if (await tryFetchAndLoadExcelUrl(pagesUrl, ef.name, repoSig)) return true;
             if (ef.download_url && await tryFetchAndLoadExcelUrl(ef.download_url, ef.name, repoSig)) return true;
           }
         }
       }
     } catch (e) {}
+
+    try {
+      if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb")) return true;
+    } catch (e) {}
+
     return false;
+  }
+
+  async function linkLocalFolder() {
+    if (!window.showDirectoryPicker) return;
+    try {
+      const handle = await window.showDirectoryPicker({ mode: "read" });
+      linkedDirHandle = handle;
+      await putKV(DIR_HANDLE_KEY, handle);
+      lastSyncedSig = "";
+      localStorage.removeItem("pef_last_synced_sig");
+      await syncLinkedFolder(true);
+      startFolderWatcher();
+    } catch (e) {}
+  }
+
+  async function resumeLinkedFolder() {
+    if (!linkedDirHandle) return linkLocalFolder();
+    try {
+      const perm = await linkedDirHandle.requestPermission({ mode: "read" });
+      if (perm === "granted") {
+        await syncLinkedFolder(true);
+        startFolderWatcher();
+      }
+    } catch (e) {}
+  }
+
+  async function unlinkLocalFolder() {
+    linkedDirHandle = null;
+    lastSyncedSig = "";
+    localStorage.removeItem("pef_last_synced_sig");
+    await putKV(DIR_HANDLE_KEY, null);
+    if (folderWatchTimer) clearInterval(folderWatchTimer);
+  }
+
+  function startFolderWatcher() {
+    if (folderWatchTimer) clearInterval(folderWatchTimer);
+    folderWatchTimer = setInterval(() => {
+      if (linkedDirHandle && !isSyncingFolder) syncLinkedFolder(false);
+    }, 5000);
+  }
+
+  async function syncLinkedFolder(forceReload) {
+    if (!linkedDirHandle || isSyncingFolder) return;
+    try {
+      const perm = await linkedDirHandle.queryPermission({ mode: "read" });
+      if (perm !== "granted") return;
+
+      let latestFile = null;
+      for await (const entry of linkedDirHandle.values()) {
+        if (entry.kind === "file" && !entry.name.startsWith("~$") && /\.(xlsb|xlsx|xlsm|xls|csv)$/i.test(entry.name)) {
+          const f = await entry.getFile();
+          if (!latestFile || f.lastModified > latestFile.lastModified) latestFile = f;
+        }
+      }
+
+      if (!latestFile) return;
+
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v3_pf_fnd`;
+      const hasPfFnd = items.some(it => it.pf || it.f);
+      if (!forceReload && sig === lastSyncedSig && items.length > 0 && hasPfFnd) return;
+
+      isSyncingFolder = true;
+      const buf = await latestFile.arrayBuffer();
+      const imported = await parseExcelBuffer(buf);
+      if (imported.length) {
+        items = imported;
+        selectedVariants.clear();
+        lastSyncedSig = sig;
+        localStorage.setItem("pef_last_synced_sig", sig);
+        await saveItemsToDB(latestFile.name);
+        rebuildFilterOptions();
+        resetAndRender();
+        updateSelectionUI();
+        document.getElementById("saveRepoBtn").style.display = "inline-block";
+      }
+    } catch (e) {
+    } finally {
+      isSyncingFolder = false;
+    }
   }
 
   async function initData() {
@@ -1096,26 +1428,53 @@
       loadedFromDB = true;
       if (!IS_MOBILE) document.getElementById("saveRepoBtn").style.display = "inline-block";
     }
+
     rebuildFilterOptions();
     resetAndRender();
+
     const synced = await autoFetchFromGitHub(false);
-    if (synced) { rebuildFilterOptions(); resetAndRender(); }
-    else if (!loadedFromDB) document.getElementById("pageInfo").textContent = "Loading catalogue...";
+    if (synced) {
+      rebuildFilterOptions();
+      resetAndRender();
+    } else if (!loadedFromDB) {
+      document.getElementById("pageInfo").textContent = "Loading catalogue...";
+    }
+
+    if (!IS_MOBILE) {
+      const savedHandle = await getKV(DIR_HANDLE_KEY, DB_NAME);
+      if (savedHandle) {
+        linkedDirHandle = savedHandle;
+        await syncLinkedFolder(false);
+        startFolderWatcher();
+      }
+    }
   }
 
-  const SESSION_DURATION_MS = 20 * 60 * 1000;
+  const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
   let sessionLogoutTimer = null;
 
   function applyUnlockedView() {
     const lockEl = document.getElementById("lockScreen");
-    if (lockEl) { lockEl.style.setProperty("display", "none", "important"); lockEl.classList.remove("lock-overlay"); }
+    if (lockEl) {
+      lockEl.style.setProperty("display", "none", "important");
+      lockEl.classList.remove("lock-overlay");
+    }
   }
 
   function scheduleSessionAutoLogout(expiryMs) {
-    if (sessionLogoutTimer) { clearTimeout(sessionLogoutTimer); sessionLogoutTimer = null; }
+    if (sessionLogoutTimer) {
+      clearTimeout(sessionLogoutTimer);
+      sessionLogoutTimer = null;
+    }
     const remaining = expiryMs - Date.now();
-    if (remaining <= 0) { lockApp(); return; }
-    sessionLogoutTimer = setTimeout(() => { lockApp(); showToast("Session expired after 20 minutes. Please enter password."); }, remaining);
+    if (remaining <= 0) {
+      lockApp();
+      return;
+    }
+    sessionLogoutTimer = setTimeout(() => {
+      lockApp();
+      showToast("Session expired after 20 minutes. Please enter password.");
+    }, remaining);
   }
 
   function restoreSessionIfValid() {
@@ -1126,7 +1485,9 @@
         applyUnlockedView();
         scheduleSessionAutoLogout(expiryMs);
         return true;
-      } else if (rawExpiry) localStorage.removeItem("pef_auth_expiry");
+      } else if (rawExpiry) {
+        localStorage.removeItem("pef_auth_expiry");
+      }
     } catch (err) {}
     return false;
   }
@@ -1143,7 +1504,15 @@
       scheduleSessionAutoLogout(expiryMs);
       if (errEl) errEl.textContent = "";
       if (inp) inp.value = "";
-      if (!filteredCache.length && items.length) { rebuildFilterOptions(); resetAndRender(); }
+      if (!filteredCache.length && items.length) {
+        rebuildFilterOptions();
+        resetAndRender();
+      }
+      try {
+        if (!IS_MOBILE && linkedDirHandle && typeof syncLinkedFolder === "function") {
+          syncLinkedFolder(false);
+        }
+      } catch (err) {}
     } else {
       if (errEl) errEl.textContent = "Incorrect password. Try again.";
       if (inp) inp.select();
@@ -1152,23 +1521,36 @@
   }
 
   function lockApp() {
-    if (sessionLogoutTimer) { clearTimeout(sessionLogoutTimer); sessionLogoutTimer = null; }
+    if (sessionLogoutTimer) {
+      clearTimeout(sessionLogoutTimer);
+      sessionLogoutTimer = null;
+    }
     try { localStorage.removeItem("pef_auth_expiry"); } catch (err) {}
     closeModal();
     const lockEl = document.getElementById("lockScreen");
-    if (lockEl) { lockEl.classList.add("lock-overlay"); lockEl.style.setProperty("display", "flex", "important"); }
+    if (lockEl) {
+      lockEl.classList.add("lock-overlay");
+      lockEl.style.setProperty("display", "flex", "important");
+    }
     const inp = document.getElementById("passInput");
     if (inp) inp.focus();
   }
 
   restoreSessionIfValid();
 
-  function printCatalogPdf() {
-    if (selectedVariants.size === 0) return alert("Please select at least one product first.");
-    document.getElementById("pdfModalSummary").textContent = `Selected Products: ${selectedVariants.size}  •  Total Qty: ${getSelectedTotalQty()} pcs`;
+  function printCatalogPdf(onlySelected) {
+    if (selectedVariants.size === 0) {
+      return alert("Please select at least one product first.");
+    }
+    const totalQty = getSelectedTotalQty();
+    document.getElementById("pdfModalSummary").textContent =
+      `Selected Products: ${selectedVariants.size}  •  Total Qty: ${totalQty} pcs`;
     document.getElementById("pdfOptionsModal").classList.add("open");
   }
-  function closePdfOptionsModal() { document.getElementById("pdfOptionsModal").classList.remove("open"); }
+
+  function closePdfOptionsModal() {
+    document.getElementById("pdfOptionsModal").classList.remove("open");
+  }
 
   function executeCustomPdfPrint() {
     if (selectedVariants.size === 0) return;
@@ -1181,7 +1563,8 @@
     const showProd = document.getElementById("pdfOptProd").checked;
     const showKS = document.getElementById("pdfOptKaratSize").checked;
 
-    const selStores = selectedFilters.store, selSizes = selectedFilters.size;
+    const selStores = selectedFilters.store;
+    const selSizes = selectedFilters.size;
     const selectedItems = items.filter(it => selectedVariants.has(it.v));
     const totalQty = getSelectedTotalQty();
 
@@ -1195,7 +1578,11 @@
         return true;
       });
       const rowsToUse = matchingRows.length ? matchingRows : allDetails;
-      const storeKeys = selStores.size > 0 ? Object.keys(it.s || {}).filter(s => selStores.has(s)).sort() : Object.keys(it.s || {}).sort();
+
+      const storeKeys = selStores.size > 0
+        ? Object.keys(it.s || {}).filter(s => selStores.has(s)).sort()
+        : Object.keys(it.s || {}).sort();
+
       const sizesList = getItemSizes(it);
       let detailLines = "";
       if (showLot && rowsToUse.length) {
@@ -1207,12 +1594,16 @@
           if (showKS && r[4]) parts.push(`Sz:${esc(r[4])}`);
           return parts.join(" • ");
         }).filter(Boolean);
-        if (lotEntries.length) detailLines += `<div class="p-lots"><b>Lots:</b> ${lotEntries.join(" | ")}</div>`;
+        if (lotEntries.length) {
+          detailLines += `<div class="p-lots"><b>Lots:</b> ${lotEntries.join(" | ")}</div>`;
+        }
       }
+
       return `
         <div class="p-card">
           <div class="p-row" style="display:flex;justify-content:space-between;font-weight:800;color:#832729;">
-            <span>#${idx + 1}</span>${showQty ? `<span>Qty: ${itemQty} pc${itemQty === 1 ? "" : "s"}</span>` : ""}
+            <span>#${idx + 1}</span>
+            ${showQty ? `<span>Qty: ${itemQty} pc${itemQty === 1 ? "" : "s"}</span>` : ""}
           </div>
           ${showImg && url ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(it.v)}" />` : ""}
           ${showVar ? `<div class="p-row" style="font-weight:800;font-size:9.5pt;">${esc(it.v)}</div>` : ""}
@@ -1225,50 +1616,87 @@
       `;
     }).join("");
 
-    document.getElementById("customPrintSheet").innerHTML = `
+    const sheet = document.getElementById("customPrintSheet");
+    sheet.innerHTML = `
       <div class="print-header-bar">
         <div>
           <div style="font-size:14pt;font-weight:900;color:#832729;">EASY PRODUCT FINDER</div>
-          <div style="font-size:9pt;font-weight:700;color:#1f2937;margin-top:2px;">Selected Products: ${selectedItems.length} &nbsp;|&nbsp; Total Qty: ${totalQty} pcs</div>
+          <div style="font-size:9pt;font-weight:700;color:#1f2937;margin-top:2px;">
+            Selected Products: ${selectedItems.length} &nbsp;|&nbsp; Total Qty: ${totalQty} pcs
+          </div>
         </div>
-        <div style="text-align:right;font-size:8.5pt;font-weight:700;color:#832729;">SA PARTHASARATHY<br>LEARN LEAD WIN<br>TANISHQ</div>
+        <div style="text-align:right;font-size:8.5pt;font-weight:700;color:#832729;">
+          SA PARTHASARATHY<br>LEARN LEAD WIN<br>TANISHQ
+        </div>
       </div>
       <div class="print-cards-grid">${cardsHtml}</div>
     `;
+
     closePdfOptionsModal();
     document.body.classList.add("print-selected-mode");
-    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("print-selected-mode"), 600); }, 150);
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("print-selected-mode"), 600);
+    }, 150);
   }
 
   async function clearAll() {
     if (!confirm("Reset local cache and reload catalogue?")) return;
-    items = []; selectedVariants.clear(); lastSyncedSig = "";
-    localStorage.removeItem("pef_data_source"); localStorage.removeItem("pef_last_synced_sig"); localStorage.removeItem("pef_repo_excel_sig");
-    await saveItemsToDB(""); document.getElementById("saveRepoBtn").style.display = "none";
-    await initData(); updateSelectionUI();
+    items = []; selectedVariants.clear();
+    lastSyncedSig = "";
+    localStorage.removeItem("pef_data_source");
+    localStorage.removeItem("pef_last_synced_sig");
+    localStorage.removeItem("pef_repo_excel_sig");
+    await saveItemsToDB("");
+    document.getElementById("saveRepoBtn").style.display = "none";
+    await initData();
+    updateSelectionUI();
   }
 
   function resetFilters() {
-    document.getElementById("searchInput").value = ""; document.getElementById("minWtInput").value = ""; document.getElementById("maxWtInput").value = "";
-    Object.values(selectedFilters).forEach(s => s.clear());
-    rebuildFilterOptions(); resetAndRender();
+    document.getElementById("searchInput").value = "";
+    document.getElementById("minWtInput").value = "";
+    document.getElementById("maxWtInput").value = "";
+    selectedFilters.product.clear();
+    selectedFilters.category.clear();
+    selectedFilters.store.clear();
+    selectedFilters.weight.clear();
+    selectedFilters.karat.clear();
+    selectedFilters.size.clear();
+    selectedFilters.portfolio.clear();
+    selectedFilters.findings.clear();
+    selectedFilters.catpb.clear();
+    rebuildFilterOptions();
+    resetAndRender();
   }
 
   function rebuildFilterOptions() {
-    const prodSet = new Set(), catSet = new Set(), storeSet = new Set(), karatSet = new Set(), sizeSet = new Set(), pfSet = new Set(), fndSet = new Set(), catpbSet = new Set();
+    const prodSet = new Set();
+    const catSet = new Set();
+    const storeSet = new Set();
+
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (it.p) prodSet.add(it.p);
       if (it.c) catSet.add(it.c);
       if (it.s) Object.keys(it.s).forEach(st => { if (st) storeSet.add(st); });
-      const kd = formatKaratDisplay(it.k);
+    }
+
+    const karatSet = new Set();
+    const sizeSet = new Set();
+    const pfSet = new Set();
+    const fndSet = new Set();
+    const catpbSet = new Set();
+    for (let i = 0; i < items.length; i++) {
+      const kd = formatKaratDisplay(items[i].k);
       if (kd && kd !== "N/A") karatSet.add(kd);
-      getItemSizes(it).forEach(sz => sizeSet.add(sz));
-      if (it.pf) pfSet.add(it.pf);
-      if (it.f) fndSet.add(it.f);
-      if (it.catpb) catpbSet.add(it.catpb);
+      getItemSizes(items[i]).forEach(sz => sizeSet.add(sz));
+      if (items[i].pf) pfSet.add(items[i].pf);
+      if (items[i].f) fndSet.add(items[i].f);
+      if (items[i].catpb) catpbSet.add(items[i].catpb);
     }
     if (karatSet.size === 0) KARAT_OPTIONS.forEach(k => karatSet.add(k));
+
     menuOptions.product = [...prodSet].sort();
     menuOptions.category = [...catSet].sort();
     menuOptions.store = [...storeSet].sort();
@@ -1277,18 +1705,31 @@
     menuOptions.portfolio = [...pfSet].sort();
     menuOptions.findings = [...fndSet].sort();
     menuOptions.catpb = [...catpbSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
     for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings", "catpb"]) {
-      for (const val of selectedFilters[key]) if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
+      for (const val of selectedFilters[key]) {
+        if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
+      }
     }
-    refreshAllMenuCounts(); updateMenuButtons();
+
+    refreshAllMenuCounts();
+    updateMenuButtons();
   }
 
   function computeOptionQtyMap(type) {
     const qtyMap = new Map();
     const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
-    const selProds = selectedFilters.product, selCats = selectedFilters.category, selStores = selectedFilters.store, selWeights = selectedFilters.weight;
-    const selKarats = selectedFilters.karat, selSizes = selectedFilters.size, selPortfolios = selectedFilters.portfolio, selFindings = selectedFilters.findings, selCatpb = selectedFilters.catpb;
-    const minWtVal = parseFloat(document.getElementById("minWtInput")?.value), maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
+    const selProds = selectedFilters.product;
+    const selCats = selectedFilters.category;
+    const selStores = selectedFilters.store;
+    const selWeights = selectedFilters.weight;
+    const selKarats = selectedFilters.karat;
+    const selSizes = selectedFilters.size;
+    const selPortfolios = selectedFilters.portfolio;
+    const selFindings = selectedFilters.findings;
+    const selCatpb = selectedFilters.catpb;
+    const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
+    const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
     const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
 
     for (let i = 0; i < items.length; i++) {
@@ -1299,6 +1740,7 @@
       if (type !== "portfolio" && selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (type !== "findings" && selFindings.size > 0 && !selFindings.has(it.f)) continue;
       if (type !== "catpb" && selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (type !== "store" && selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
 
@@ -1314,21 +1756,43 @@
       if (!isNaN(maxWtVal) && (w === null || w > maxWtVal)) continue;
 
       if (q) {
-        const matchBasic = it.v.includes(q) || (it.p && it.p.toUpperCase().includes(q)) || (it.c && it.c.toUpperCase().includes(q)) ||
-          (it.pf && it.pf.toUpperCase().includes(q)) || (it.f && it.f.toUpperCase().includes(q)) || (it.catpb && it.catpb.toUpperCase().includes(q)) ||
-          itemStoreKeys.some(st => st.includes(q)) || (w !== null && String(w).includes(q));
+        const matchBasic = it.v.includes(q) ||
+          (it.p && it.p.toUpperCase().includes(q)) ||
+          (it.c && it.c.toUpperCase().includes(q)) ||
+          (it.pf && it.pf.toUpperCase().includes(q)) ||
+          (it.f && it.f.toUpperCase().includes(q)) ||
+          (it.catpb && it.catpb.toUpperCase().includes(q)) ||
+          itemStoreKeys.some(st => st.includes(q)) ||
+          (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
         if (!matchBasic && !matchLot) continue;
       }
 
-      if (type === "product" && it.p) qtyMap.set(it.p, (qtyMap.get(it.p) || 0) + pcs);
-      else if (type === "category" && it.c) qtyMap.set(it.c, (qtyMap.get(it.c) || 0) + pcs);
-      else if (type === "karat") { const kd = formatKaratDisplay(it.k); if (kd && kd !== "N/A") qtyMap.set(kd, (qtyMap.get(kd) || 0) + pcs); }
-      else if (type === "portfolio" && it.pf) qtyMap.set(it.pf, (qtyMap.get(it.pf) || 0) + pcs);
-      else if (type === "findings" && it.f) qtyMap.set(it.f, (qtyMap.get(it.f) || 0) + pcs);
-      else if (type === "catpb" && it.catpb) qtyMap.set(it.catpb, (qtyMap.get(it.catpb) || 0) + pcs);
-      else if (type === "store" && it.s) for (const [stCode, stQty] of Object.entries(it.s)) if (stCode) qtyMap.set(stCode, (qtyMap.get(stCode) || 0) + (Number(stQty) || 1));
-      else if (type === "weight" && w !== null) for (const r of WEIGHT_RANGES) if (w >= r.min && w <= r.max) { qtyMap.set(r.id, (qtyMap.get(r.id) || 0) + pcs); break; }
+      if (type === "product" && it.p) {
+        qtyMap.set(it.p, (qtyMap.get(it.p) || 0) + pcs);
+      } else if (type === "category" && it.c) {
+        qtyMap.set(it.c, (qtyMap.get(it.c) || 0) + pcs);
+      } else if (type === "karat") {
+        const kd = formatKaratDisplay(it.k);
+        if (kd && kd !== "N/A") qtyMap.set(kd, (qtyMap.get(kd) || 0) + pcs);
+      } else if (type === "portfolio" && it.pf) {
+        qtyMap.set(it.pf, (qtyMap.get(it.pf) || 0) + pcs);
+      } else if (type === "findings" && it.f) {
+        qtyMap.set(it.f, (qtyMap.get(it.f) || 0) + pcs);
+      } else if (type === "catpb" && it.catpb) {
+        qtyMap.set(it.catpb, (qtyMap.get(it.catpb) || 0) + pcs);
+      } else if (type === "store" && it.s) {
+        for (const [stCode, stQty] of Object.entries(it.s)) {
+          if (stCode) qtyMap.set(stCode, (qtyMap.get(stCode) || 0) + (Number(stQty) || 1));
+        }
+      } else if (type === "weight" && w !== null) {
+        for (const r of WEIGHT_RANGES) {
+          if (w >= r.min && w <= r.max) {
+            qtyMap.set(r.id, (qtyMap.get(r.id) || 0) + pcs);
+            break;
+          }
+        }
+      }
     }
     return qtyMap;
   }
@@ -1346,50 +1810,119 @@
     const qtyMap = computeOptionQtyMap(type);
 
     if (type === "weight") {
-      listEl.innerHTML = WEIGHT_RANGES.map(w => `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${selectedFilters.weight.has(w.id) ? "checked" : ""} onchange="onToggleFilter('weight', '${w.id}', this.checked)"><span>${esc(w.label)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#832729;">${(qtyMap.get(w.id) || 0).toLocaleString()} pcs</span></label>`).join("");
+      listEl.innerHTML = WEIGHT_RANGES.map(w => {
+        const checked = selectedFilters.weight.has(w.id) ? "checked" : "";
+        const pcs = qtyMap.get(w.id) || 0;
+        return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${checked} onchange="onToggleFilter('weight', '${w.id}', this.checked)"><span>${esc(w.label)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#832729;">${pcs.toLocaleString()} pcs</span></label>`;
+      }).join("");
       return;
     }
     if (type === "karat") {
       listEl.innerHTML = menuOptions.karat.map(k => {
+        const checked = selectedFilters.karat.has(k) ? "checked" : "";
         const safeK = k.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${selectedFilters.karat.has(k) ? "checked" : ""} onchange="onToggleFilter('karat', '${safeK}', this.checked)"><span>${esc(k)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#832729;">${(qtyMap.get(k) || 0).toLocaleString()} pcs</span></label>`;
+        const pcs = qtyMap.get(k) || 0;
+        return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${checked} onchange="onToggleFilter('karat', '${safeK}', this.checked)"><span>${esc(k)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#832729;">${pcs.toLocaleString()} pcs</span></label>`;
       }).join("");
       return;
     }
     if (type === "size") {
       const sOpts = menuOptions.size.filter(o => !q || o.toUpperCase().includes(q));
-      listEl.innerHTML = sOpts.length ? sOpts.map(sz => `<label class="ms-item"><input type="checkbox" ${selectedFilters.size.has(sz) ? "checked" : ""} onchange="onToggleFilter('size', '${sz.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', this.checked)"><span>${esc(sz)}</span></label>`).join("") : `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No sizes found</div>`;
+      if (!sOpts.length) {
+        listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No sizes found</div>`;
+        return;
+      }
+      listEl.innerHTML = sOpts.map(sz => {
+        const checked = selectedFilters.size.has(sz) ? "checked" : "";
+        const safeSz = sz.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `<label class="ms-item"><input type="checkbox" ${checked} onchange="onToggleFilter('size', '${safeSz}', this.checked)"><span>${esc(sz)}</span></label>`;
+      }).join("");
       return;
     }
+
     const opts = menuOptions[type].filter(o => !q || o.toUpperCase().includes(q));
-    listEl.innerHTML = opts.length ? opts.map(val => {
+    if (!opts.length) {
+      listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No matches</div>`;
+      return;
+    }
+    listEl.innerHTML = opts.map(val => {
+      const checked = selectedFilters[type].has(val) ? "checked" : "";
       const safeVal = val.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-      return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${selectedFilters[type].has(val) ? "checked" : ""} onchange="onToggleFilter('${type}', '${safeVal}', this.checked)"><span>${esc(val)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#1e40af;">${(qtyMap.get(val) || 0).toLocaleString()} pcs</span></label>`;
-    }).join("") : `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No matches</div>`;
+      const pcs = qtyMap.get(val) || 0;
+      return `<label class="ms-item" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" ${checked} onchange="onToggleFilter('${type}', '${safeVal}', this.checked)"><span>${esc(val)}</span></span><span style="font-size:0.74rem;font-weight:800;color:#1e40af;">${pcs.toLocaleString()} pcs</span></label>`;
+    }).join("");
   }
 
   function filterMenuList(type, query) { renderMenuItems(type, query); }
-  function onToggleFilter(type, val, isChecked) { if (isChecked) selectedFilters[type].add(val); else selectedFilters[type].delete(val); refreshAllMenuCounts(); updateMenuButtons(); resetAndRender(); }
+
+  function onToggleFilter(type, val, isChecked) {
+    if (isChecked) selectedFilters[type].add(val);
+    else selectedFilters[type].delete(val);
+    refreshAllMenuCounts();
+    updateMenuButtons();
+    resetAndRender();
+  }
+
   function selectAllMenu(type, selectAll) {
     selectedFilters[type].clear();
     if (selectAll) menuOptions[type].forEach(v => selectedFilters[type].add(v));
-    renderMenuItems(type, document.querySelector(`#menu-${type} .ms-search`)?.value || "");
-    refreshAllMenuCounts(); updateMenuButtons(); resetAndRender();
+    const searchEl = document.querySelector(`#menu-${type} .ms-search`);
+    renderMenuItems(type, searchEl ? searchEl.value : "");
+    refreshAllMenuCounts();
+    updateMenuButtons();
+    resetAndRender();
   }
 
   function updateMenuButtons() {
-    const labels = { product: ["All Products", "Products"], category: ["All Categories", "Categories"], store: ["All Stores", "Stores"], weight: ["All Weights", "Weights"], karat: ["All Karats", "Karats"], size: ["All Sizes", "Sizes"], portfolio: ["All Portfolios", "Portfolios"], findings: ["All Findings", "Findings"], catpb: ["All CATPB", "CATPB"] };
-    for (const type of Object.keys(labels)) {
+    const labels = {
+      product: ["All Products", "Products"],
+      category: ["All Categories", "Categories"],
+      store: ["All Stores", "Stores"],
+      weight: ["All Weights", "Weights"],
+      karat: ["All Karats", "Karats"],
+      size: ["All Sizes", "Sizes"],
+      portfolio: ["All Portfolios", "Portfolios"],
+      findings: ["All Findings", "Findings"],
+      catpb: ["All CATPB", "CATPB"]
+    };
+    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
       const btn = document.querySelector(`#ms-${type} .ms-btn`);
       const lbl = btn.querySelector(".lbl");
-      const sel = selectedFilters[type], total = menuOptions[type].length;
-      if (sel.size === 0) { btn.classList.remove("active"); lbl.textContent = total ? `${labels[type][0]} (${total})` : labels[type][0]; }
-      else { btn.classList.add("active"); lbl.textContent = sel.size <= 2 ? [...sel].map(v => type === "weight" ? (WEIGHT_RANGES.find(w => w.id === v)?.label || v) : v).join(", ") : `${sel.size} ${labels[type][1]} selected`; }
+      const sel = selectedFilters[type];
+      const total = menuOptions[type].length;
+      if (sel.size === 0) {
+        btn.classList.remove("active");
+        lbl.textContent = total ? `${labels[type][0]} (${total})` : labels[type][0];
+      } else {
+        btn.classList.add("active");
+        if (sel.size <= 2) {
+          const arr = [...sel].map(v => type === "weight" ? (WEIGHT_RANGES.find(w => w.id === v)?.label || v) : v);
+          lbl.textContent = arr.join(", ");
+        } else {
+          lbl.textContent = `${sel.size} ${labels[type][1]} selected`;
+        }
+      }
     }
   }
 
-  function toggleCardSelect(variant, isChecked) { if (isChecked) selectedVariants.add(variant); else selectedVariants.delete(variant); updateSelectionUI(); renderGrid(); updateModalSelectBtn(); }
-  function toggleCurrentModalSelect() { if (!currentModalItem) return; const v = currentModalItem.v; if (selectedVariants.has(v)) selectedVariants.delete(v); else selectedVariants.add(v); updateSelectionUI(); renderGrid(); updateModalSelectBtn(); }
+  function toggleCardSelect(variant, isChecked) {
+    if (isChecked) selectedVariants.add(variant);
+    else selectedVariants.delete(variant);
+    updateSelectionUI();
+    renderGrid();
+    updateModalSelectBtn();
+  }
+
+  function toggleCurrentModalSelect() {
+    if (!currentModalItem) return;
+    const v = currentModalItem.v;
+    if (selectedVariants.has(v)) selectedVariants.delete(v);
+    else selectedVariants.add(v);
+    updateSelectionUI();
+    renderGrid();
+    updateModalSelectBtn();
+  }
+
   function updateModalSelectBtn() {
     const btn = document.getElementById("modalSelectBtn");
     if (!btn || !currentModalItem) return;
@@ -1401,88 +1934,180 @@
   }
 
   function toggleSelectPage() {
+    const start = 0;
     const slice = filteredCache.slice(0, Math.min(filteredCache.length, visibleCount));
     const allSelected = slice.length > 0 && slice.every(idx => selectedVariants.has(items[idx].v));
-    slice.forEach(idx => { if (allSelected) selectedVariants.delete(items[idx].v); else selectedVariants.add(items[idx].v); });
-    updateSelectionUI(); renderGrid();
+    slice.forEach(idx => {
+      if (allSelected) selectedVariants.delete(items[idx].v);
+      else selectedVariants.add(items[idx].v);
+    });
+    updateSelectionUI();
+    renderGrid();
   }
 
-  function clearSelection() { selectedVariants.clear(); updateSelectionUI(); renderGrid(); updateModalSelectBtn(); }
+  function clearSelection() {
+    selectedVariants.clear();
+    updateSelectionUI();
+    renderGrid();
+    updateModalSelectBtn();
+  }
+
   function getSelectedTotalQty() {
-    let total = 0; const selSizes = selectedFilters.size;
-    for (let i = 0; i < items.length; i++) if (selectedVariants.has(items[i].v)) total += (selSizes.size > 0 ? getItemMatchingQty(items[i], selSizes) : (Number(items[i].q) || 1));
+    let total = 0;
+    const selSizes = selectedFilters.size;
+    for (let i = 0; i < items.length; i++) {
+      if (selectedVariants.has(items[i].v)) {
+        total += (selSizes.size > 0 ? getItemMatchingQty(items[i], selSizes) : (Number(items[i].q) || 1));
+      }
+    }
     return total;
   }
 
   function updateSelectionUI() {
-    const n = selectedVariants.size, expBtn = document.getElementById("exportSelBtn"), clrBtn = document.getElementById("clearSelBtn"), prtBtn = document.getElementById("printSelBtn"), fltBar = document.getElementById("selFloatBar"), fltCnt = document.getElementById("selFloatCount");
+    const n = selectedVariants.size;
+    const expBtn = document.getElementById("exportSelBtn");
+    const clrBtn = document.getElementById("clearSelBtn");
+    const prtBtn = document.getElementById("printSelBtn");
+    const fltBar = document.getElementById("selFloatBar");
+    const fltCnt = document.getElementById("selFloatCount");
     const selQtyTotal = n > 0 ? getSelectedTotalQty() : 0;
+
     if (n > 0) {
-      expBtn.style.display = "inline-block"; expBtn.textContent = `Download Excel (${n} • ${selQtyTotal} pcs)`;
+      expBtn.style.display = "inline-block";
+      expBtn.textContent = `Download Excel (${n} • ${selQtyTotal} pcs)`;
       if (prtBtn) { prtBtn.style.display = "inline-block"; prtBtn.textContent = `Download PDF (${n} • ${selQtyTotal} pcs)`; }
       clrBtn.style.display = "inline-block";
       if (fltBar) fltBar.classList.add("open");
       if (fltCnt) fltCnt.textContent = `Selected: ${n} items • Total Qty: ${selQtyTotal} pcs`;
     } else {
-      expBtn.style.display = "none"; if (prtBtn) prtBtn.style.display = "none"; clrBtn.style.display = "none";
+      expBtn.style.display = "none";
+      if (prtBtn) prtBtn.style.display = "none";
+      clrBtn.style.display = "none";
       if (fltBar) fltBar.classList.remove("open");
     }
   }
 
   function formatWeight(it) {
     if (typeof it.w !== "number" || isNaN(it.w)) return "N/A";
-    if (typeof it.minW === "number" && typeof it.maxW === "number" && Math.abs(it.maxW - it.minW) >= 0.002) return `${it.minW.toFixed(3)}g – ${it.maxW.toFixed(3)}g`;
+    if (typeof it.minW === "number" && typeof it.maxW === "number" && Math.abs(it.maxW - it.minW) >= 0.002) {
+      return `${it.minW.toFixed(3)}g – ${it.maxW.toFixed(3)}g`;
+    }
     return `${it.w.toFixed(3)}g`;
   }
 
   function renderModalLotRows(it, query) {
-    const lotBody = document.getElementById("modalLotBody"), lotHead = document.getElementById("modalLotHead"), details = Array.isArray(it.d) ? it.d : [];
+    const lotBody = document.getElementById("modalLotBody");
+    const lotHead = document.getElementById("modalLotHead");
+    const details = Array.isArray(it.d) ? it.d : [];
     const q = String(query || "").trim().toUpperCase();
+
     if (details.length > 0) {
-      const filteredRows = q ? details.filter(r => String(r[0] || "").toUpperCase().includes(q) || String(r[1] || "").toUpperCase().includes(q)) : details;
+      const filteredRows = q
+        ? details.filter(r => String(r[0] || "").toUpperCase().includes(q) || String(r[1] || "").toUpperCase().includes(q))
+        : details;
+
       lotHead.textContent = `All Lots & Store Locations (${filteredRows.length} of ${details.length} records, ${it.q} total pcs)`;
-      lotBody.innerHTML = filteredRows.length ? filteredRows.map((row, idx) => `<tr><td>${idx + 1}</td><td class="selectable"><b>${esc(row[0] || "-")}</b></td><td class="lot-code selectable">${esc(row[1] || "-")}</td><td class="wt-cell selectable">${esc((row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) ? `${Number(row[2]).toFixed(3)}g` : "-")}</td><td>${esc(row[3] ?? 1)}</td><td>${esc(row[4] || "-")}</td></tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No matching store or lot number</td></tr>`;
+      lotBody.innerHTML = filteredRows.length
+        ? filteredRows.map((row, idx) => {
+            const st = row[0] || "-";
+            const lot = row[1] || "-";
+            const wt = (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) ? `${Number(row[2]).toFixed(3)}g` : "-";
+            const qty = row[3] !== undefined && row[3] !== null ? row[3] : 1;
+            const sz = row[4] || "-";
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td class="selectable"><b>${esc(st)}</b></td>
+                <td class="lot-code selectable">${esc(lot)}</td>
+                <td class="wt-cell selectable">${esc(wt)}</td>
+                <td>${esc(qty)}</td>
+                <td>${esc(sz)}</td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No matching store or lot number</td></tr>`;
     } else {
       const stKeys = it.s ? Object.keys(it.s).sort().filter(st => !q || st.includes(q)) : [];
       lotHead.textContent = `Stores Available (${stKeys.length})`;
-      lotBody.innerHTML = stKeys.length ? stKeys.map((st, idx) => `<tr><td>${idx + 1}</td><td class="selectable"><b>${esc(st)}</b></td><td>-</td><td class="wt-cell">${esc(formatWeight(it))}</td><td>${it.s[st]}</td><td>-</td></tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No lot details available</td></tr>`;
+      lotBody.innerHTML = stKeys.length
+        ? stKeys.map((st, idx) => `<tr><td>${idx + 1}</td><td class="selectable"><b>${esc(st)}</b></td><td>-</td><td class="wt-cell">${esc(formatWeight(it))}</td><td>${it.s[st]}</td><td>-</td></tr>`).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;">No lot details available</td></tr>`;
     }
   }
 
-  function filterModalLots() { if (currentModalItem) renderModalLotRows(currentModalItem, document.getElementById("lotSearchInput").value); }
+  function filterModalLots() {
+    if (!currentModalItem) return;
+    renderModalLotRows(currentModalItem, document.getElementById("lotSearchInput").value);
+  }
 
   function buildKeySellingPoints(it) {
-    const karatDisp = formatKaratDisplay(it.k), wtDisp = formatWeight(it), catUpper = String(it.c || "").toUpperCase();
-    const prodStr = it.p || "Jewellery piece", pfStr = it.pf ? `Portfolio ${it.pf}` : "curated line", fndStr = it.f ? `Finding ${it.f}` : "secure fitting";
-    const sizes = getItemSizes(it), szText = sizes.length ? `Sizes: ${sizes.join(", ")}` : "Easy wear fit", stCount = it.s ? Object.keys(it.s).length : 0;
-    return [
-      (catUpper.includes("STUD") || catUpper.includes("DIAMOND")) ? `<b>Craftsmanship:</b> Precision stone setting and smooth ${karatDisp} finishing (${wtDisp}) for sparkle and all-day comfort.` : `<b>Craftsmanship:</b> Detailed ${karatDisp} finishing at ${wtDisp} with balanced weight and ${fndStr} for everyday durability.`,
-      `<b>Design &amp; Styling:</b> ${prodStr} in ${pfStr}${it.catpb ? ` (${it.catpb})` : ""}, offering clean contours suited to modern and traditional outfits.`,
-      `<b>Weight &amp; Comfort:</b> Light-to-balanced feel at ${wtDisp} (${szText}), ideal for extended daily wear without heaviness.`,
-      `<b>Gifting &amp; Occasions:</b> Strong choice for birthdays, anniversaries, festive wear, or self-purchase with ${karatDisp} purity confidence.`,
-      `<b>Availability &amp; Stock:</b> Ready across ${stCount} store${stCount === 1 ? "" : "s"} (${it.q} pc${it.q === 1 ? "" : "s"} total) for quick counter fulfillment or transfer.`
-    ];
+    const karatDisp = formatKaratDisplay(it.k);
+    const wtDisp = formatWeight(it);
+    const catUpper = String(it.c || "").toUpperCase();
+    const prodStr = it.p || "Jewellery piece";
+    const pfStr = it.pf ? `Portfolio ${it.pf}` : "curated line";
+    const fndStr = it.f ? `Finding ${it.f}` : "secure fitting";
+    const sizes = getItemSizes(it);
+    const szText = sizes.length ? `Sizes: ${sizes.join(", ")}` : "Easy wear fit";
+    const stCount = it.s ? Object.keys(it.s).length : 0;
+
+    const p1 = catUpper.includes("STUD") || catUpper.includes("DIAMOND")
+      ? `<b>Craftsmanship:</b> Precision stone setting and smooth ${karatDisp} finishing (${wtDisp}) for sparkle and all-day comfort.`
+      : `<b>Craftsmanship:</b> Detailed ${karatDisp} finishing at ${wtDisp} with balanced weight and ${fndStr} for everyday durability.`;
+
+    const p2 = `<b>Design &amp; Styling:</b> ${prodStr} in ${pfStr}${it.catpb ? ` (${it.catpb})` : ""}, offering clean contours suited to modern and traditional outfits.`;
+
+    const p3 = `<b>Weight &amp; Comfort:</b> Light-to-balanced feel at ${wtDisp} (${szText}), ideal for extended daily wear without heaviness.`;
+
+    const p4 = `<b>Gifting &amp; Occasions:</b> Strong choice for birthdays, anniversaries, festive wear, or self-purchase with ${karatDisp} purity confidence.`;
+
+    const p5 = `<b>Availability &amp; Stock:</b> Ready across ${stCount} store${stCount === 1 ? "" : "s"} (${it.q} pc${it.q === 1 ? "" : "s"} total) for quick counter fulfillment or transfer.`;
+
+    return [p1, p2, p3, p4, p5];
   }
 
   function buildTamilSellingPoints(it) {
-    const karatDisp = formatKaratDisplay(it.k), wtDisp = formatWeight(it), catUpper = String(it.c || "").toUpperCase();
-    const prodStr = it.p || "நகை", pfStr = it.pf ? `போர்ட்ஃபோலியோ ${it.pf}` : "சிறப்புத் தொகுப்பு", fndStr = it.f ? `ஃபைண்டிங் ${it.f}` : "பாதுகாப்பான அமைப்பு";
-    const sizes = getItemSizes(it), szText = sizes.length ? `சைஸ்: ${sizes.join(", ")}` : "வசதியான அளவு", stCount = it.s ? Object.keys(it.s).length : 0;
-    return [
-      (catUpper.includes("STUD") || catUpper.includes("DIAMOND")) ? `<b>கைவினைத்திறன்:</b> ${karatDisp} (${wtDisp}) தரத்தில் துல்லியமான கல் பதிப்பு மற்றும் மென்மையான வேலைப்பாடு, நாள் முழுவதும் அணிய ஏற்றது.` : `<b>கைவினைத்திறன்:</b> ${karatDisp} தரத்தில் ${wtDisp} எடையுடன் சீரான வடிவமைப்பு மற்றும் உறுதியான ${fndStr} கொண்ட நேர்த்தியான நகை.`,
-      `<b>வடிவமைப்பு சிறப்பு:</b> ${prodStr} (${pfStr}${it.catpb ? ` • ${it.catpb}` : ""}) — மாடர்ன் மற்றும் பாரம்பரிய உடைகளுக்கு எளிதில் பொருந்தும் வடிவம்.`,
-      `<b>எடை &amp; அணியும் வசதி:</b> ${wtDisp} எடையில் (${szText}) களைப்பின்றி நீண்ட நேரம் அணியக்கூடிய வசதியான அமைப்பு.`,
-      `<b>பரிசளிப்பு &amp; விசேஷங்கள்:</b> பிறந்தநாள், திருமண நாள், பண்டிகை மற்றும் சுய பயன்பாட்டிற்கு ${karatDisp} தர உறுதியுடன் சிறந்த தேர்வு.`,
-      `<b>கையிருப்பு விவரம்:</b> ${stCount} கிளைகளில் (${it.q} எண்ணிக்கை) கிடைப்பதால் வாடிக்கையாளருக்கு உடனடித் தேர்வு செய்ய வசதியானது.`
-    ];
+    const karatDisp = formatKaratDisplay(it.k);
+    const wtDisp = formatWeight(it);
+    const catUpper = String(it.c || "").toUpperCase();
+    const prodStr = it.p || "நகை";
+    const pfStr = it.pf ? `போர்ட்ஃபோலியோ ${it.pf}` : "சிறப்புத் தொகுப்பு";
+    const fndStr = it.f ? `ஃபைண்டிங் ${it.f}` : "பாதுகாப்பான அமைப்பு";
+    const sizes = getItemSizes(it);
+    const szText = sizes.length ? `சைஸ்: ${sizes.join(", ")}` : "வசதியான அளவு";
+    const stCount = it.s ? Object.keys(it.s).length : 0;
+
+    const t1 = catUpper.includes("STUD") || catUpper.includes("DIAMOND")
+      ? `<b>கைவினைத்திறன்:</b> ${karatDisp} (${wtDisp}) தரத்தில் துல்லியமான கல் பதிப்பு மற்றும் மென்மையான வேலைப்பாடு, நாள் முழுவதும் அணிய ஏற்றது.`
+      : `<b>கைவினைத்திறன்:</b> ${karatDisp} தரத்தில் ${wtDisp} எடையுடன் சீரான வடிவமைப்பு மற்றும் உறுதியான ${fndStr} கொண்ட நேர்த்தியான நகை.`;
+
+    const t2 = `<b>வடிவமைப்பு சிறப்பு:</b> ${prodStr} (${pfStr}${it.catpb ? ` • ${it.catpb}` : ""}) — மாடர்ன் மற்றும் பாரம்பரிய உடைகளுக்கு எளிதில் பொருந்தும் வடிவம்.`;
+
+    const t3 = `<b>எடை &amp; அணியும் வசதி:</b> ${wtDisp} எடையில் (${szText}) களைப்பின்றி நீண்ட நேரம் அணியக்கூடிய வசதியான அமைப்பு.`;
+
+    const t4 = `<b>பரிசளிப்பு &amp; விசேஷங்கள்:</b> பிறந்தநாள், திருமண நாள், பண்டிகை மற்றும் சுய பயன்பாட்டிற்கு ${karatDisp} தர உறுதியுடன் சிறந்த தேர்வு.`;
+
+    const t5 = `<b>கையிருப்பு விவரம்:</b> ${stCount} கிளைகளில் (${it.q} எண்ணிக்கை) கிடைப்பதால் வாடிக்கையாளருக்கு உடனடித் தேர்வு செய்ய வசதியானது.`;
+
+    return [t1, t2, t3, t4, t5];
   }
 
   function renderKeySellingPoints(it) {
+    const listEl = document.getElementById("modalKspList");
+    const taListEl = document.getElementById("modalKspTamilList");
+    const kfEnEl = document.getElementById("kfPopupEnList");
+    const kfTaEl = document.getElementById("kfPopupTaList");
     if (!it) return;
-    const enHtml = buildKeySellingPoints(it).map(p => `<li class="selectable">${p}</li>`).join("");
-    const taHtml = buildTamilSellingPoints(it).map(p => `<li class="selectable">${p}</li>`).join("");
-    ["modalKspList", "kfPopupEnList"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = enHtml; });
-    ["modalKspTamilList", "kfPopupTaList"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = taHtml; });
+
+    const pts = buildKeySellingPoints(it);
+    const taPts = buildTamilSellingPoints(it);
+    const enHtml = pts.map(p => `<li class="selectable">${p}</li>`).join("");
+    const taHtml = taPts.map(p => `<li class="selectable">${p}</li>`).join("");
+
+    if (listEl) listEl.innerHTML = enHtml;
+    if (taListEl) taListEl.innerHTML = taHtml;
+    if (kfEnEl) kfEnEl.innerHTML = enHtml;
+    if (kfTaEl) kfTaEl.innerHTML = taHtml;
   }
 
   function openKeyFeaturesPopup(e) {
@@ -1490,29 +2115,40 @@
     if (!currentModalItem) return;
     renderKeySellingPoints(currentModalItem);
     document.getElementById("kfPopupTitle").textContent = `Key Features • ${currentModalItem.v}`;
-    document.getElementById("kfPopupSub").textContent = `${currentModalItem.p || "Item"} • ${formatKaratDisplay(currentModalItem.k)} • ${formatWeight(currentModalItem)}`;
+    document.getElementById("kfPopupSub").textContent =
+      `${currentModalItem.p || "Item"} • ${formatKaratDisplay(currentModalItem.k)} • ${formatWeight(currentModalItem)}`;
     document.getElementById("keyFeaturesPopup").classList.add("open");
   }
 
-  function closeKeyFeaturesPopup() { document.getElementById("keyFeaturesPopup").classList.remove("open"); }
+  function closeKeyFeaturesPopup() {
+    document.getElementById("keyFeaturesPopup").classList.remove("open");
+  }
 
   function getPlainPitchText(it) {
     const pts = buildKeySellingPoints(it).map(x => x.replace(/<[^>]+>/g, ""));
     const taPts = buildTamilSellingPoints(it).map(x => x.replace(/<[^>]+>/g, ""));
-    return `${it.v} (${it.p || "Item"} • ${formatKaratDisplay(it.k)} • ${formatWeight(it)})\n- ` + pts.join("\n- ") + "\n\nதமிழ்:\n- " + taPts.join("\n- ");
+    return `${it.v} (${it.p || "Item"} • ${formatKaratDisplay(it.k)} • ${formatWeight(it)})\n- ` +
+      pts.join("\n- ") + "\n\nதமிழ்:\n- " + taPts.join("\n- ");
   }
 
   function copySellingPitch() {
     if (!currentModalItem) return;
     const txt = getPlainPitchText(currentModalItem);
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast("Selling points copied!")).catch(() => showToast("Copy ready."));
-    else showToast("Copy ready.");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast("Selling points copied!")).catch(() => showToast("Copy ready."));
+    } else {
+      showToast("Copy ready.");
+    }
   }
 
   function askGeminiAboutCurrentItem() {
     if (!currentModalItem) return;
     const it = currentModalItem;
-    const prompt = encodeURIComponent(`Give concise customer selling points, craftsmanship highlights, and design pitch for ${it.v} (Product: ${it.p || "N/A"}, Category: ${it.c || "N/A"}, Karat: ${formatKaratDisplay(it.k)}, Weight: ${formatWeight(it)}, Portfolio: ${it.pf || "N/A"}, Findings: ${it.f || "N/A"}).`);
+    const prompt = encodeURIComponent(
+      `Give concise customer selling points, craftsmanship highlights, and design pitch for ${it.v} ` +
+      `(Product: ${it.p || "N/A"}, Category: ${it.c || "N/A"}, Karat: ${formatKaratDisplay(it.k)}, ` +
+      `Weight: ${formatWeight(it)}, Portfolio: ${it.pf || "N/A"}, Findings: ${it.f || "N/A"}).`
+    );
     window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
   }
 
@@ -1522,50 +2158,99 @@
     const it = items[filteredCache[filteredPos]];
     if (!it) return;
     currentModalItem = it;
-    resetZoom(); updateModalSelectBtn();
+    const url = getImageUrl(it.v) || "";
+
+    zoomLevel = initialZoom;
+    panX = 0;
+    panY = 0;
+    applyZoomTransform();
+    updateModalSelectBtn();
     document.getElementById("zoomStage").classList.remove("fullscreen");
     document.getElementById("lotSearchInput").value = "";
     const mImg = document.getElementById("modalImg");
-    mImg.setAttribute("data-v", it.v); mImg.setAttribute("data-try", "0");
+    mImg.setAttribute("data-v", it.v);
+    mImg.setAttribute("data-try", "0");
     mImg.onerror = function() { handleImgFallback(this); };
     mImg.classList.add("switching");
-    requestAnimationFrame(() => { mImg.src = getImageUrl(it.v) || ""; setTimeout(() => mImg.classList.remove("switching"), 45); });
+    requestAnimationFrame(() => {
+      mImg.src = url;
+      setTimeout(() => mImg.classList.remove("switching"), 45);
+    });
+    if (filteredCache.length > 1) {
+      const prevIdx = (filteredPos - 1 + filteredCache.length) % filteredCache.length;
+      const nextIdx = (filteredPos + 1) % filteredCache.length;
+      discoverVariantSlides(items[filteredCache[prevIdx]].v);
+      discoverVariantSlides(items[filteredCache[nextIdx]].v);
+    }
 
     const thumbsEl = document.getElementById("modalThumbs");
     if (thumbsEl) {
-      thumbsEl.style.display = "none"; thumbsEl.innerHTML = "";
+      thumbsEl.style.display = "none";
+      thumbsEl.innerHTML = "";
       discoverVariantSlides(it.v).then(slides => {
         if (currentModalItem && currentModalItem.v === it.v && slides && slides.length > 1) {
           thumbsEl.style.display = "flex";
-          thumbsEl.innerHTML = slides.map((sUrl, sIdx) => `<img src="${sUrl}" class="modal-thumb ${sIdx === 0 ? "active" : ""}" onclick="selectModalSlide('${esc(it.v)}', ${sIdx}, this)" />`).join("");
+          thumbsEl.innerHTML = slides.map((sUrl, sIdx) =>
+            `<img src="${sUrl}" class="modal-thumb ${sIdx === 0 ? "active" : ""}" onclick="selectModalSlide('${esc(it.v)}', ${sIdx}, this)" />`
+          ).join("");
         }
       });
     }
-
     const tUrl = getTanishqProductPageUrl(it.v);
-    document.getElementById("modalCaption").innerHTML = `${esc(it.v)} <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` + (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "");
+    document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
+      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "");
 
     const stCount = it.s ? Object.keys(it.s).length : 0;
-    const cells = [["Variant Code", it.v], ["Product", it.p || "N/A"], ["Category", it.c || "N/A"], ["Karat", formatKaratDisplay(it.k)], ["Weight Range", formatWeight(it)], ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"} (${stCount} store${stCount === 1 ? "" : "s"})`], ["Portfolio", it.pf || "N/A"], ["Findings", it.f || "N/A"], ["CATPB", it.catpb || "N/A"], ["Price Band", it.pb || "N/A"], ["MS Status", it.ms || "N/A"]];
-    document.getElementById("modalDetails").innerHTML = cells.map(([lbl, val]) => `<div class="detail-cell"><div class="detail-lbl">${esc(lbl)}</div><div class="detail-val selectable">${esc(val)}</div></div>`).join("");
+    const cells = [
+      ["Variant Code", it.v],
+      ["Product", it.p || "N/A"],
+      ["Category", it.c || "N/A"],
+      ["Karat", formatKaratDisplay(it.k)],
+      ["Weight Range", formatWeight(it)],
+      ["Total Stock", `${it.q} pc${it.q === 1 ? "" : "s"} (${stCount} store${stCount === 1 ? "" : "s"})`],
+      ["Portfolio", it.pf || "N/A"],
+      ["Findings", it.f || "N/A"],
+      ["CATPB", it.catpb || "N/A"],
+      ["Price Band", it.pb || "N/A"],
+      ["MS Status", it.ms || "N/A"]
+    ];
+    document.getElementById("modalDetails").innerHTML = cells.map(([lbl, val]) => `
+      <div class="detail-cell">
+        <div class="detail-lbl">${esc(lbl)}</div>
+        <div class="detail-val selectable">${esc(val)}</div>
+      </div>
+    `).join("");
 
     const wtSet = new Set();
-    if (Array.isArray(it.d)) it.d.forEach(row => { if (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) wtSet.add(Number(row[2]).toFixed(3)); });
-    if (wtSet.size === 0 && typeof it.w === "number" && !isNaN(it.w)) wtSet.add(it.w.toFixed(3));
+    if (Array.isArray(it.d)) {
+      it.d.forEach(row => {
+        if (row[2] !== undefined && row[2] !== null && row[2] !== "" && !isNaN(Number(row[2]))) {
+          wtSet.add(Number(row[2]).toFixed(3));
+        }
+      });
+    }
+    if (wtSet.size === 0 && typeof it.w === "number" && !isNaN(it.w)) {
+      wtSet.add(it.w.toFixed(3));
+    }
     const sortedWts = [...wtSet].sort((a, b) => Number(a) - Number(b));
     const wtBox = document.getElementById("modalWeightsBox");
     if (sortedWts.length > 0) {
       wtBox.style.display = "block";
       document.getElementById("modalWeightsTitle").textContent = `Different Weights Shown (${sortedWts.length} unique weight${sortedWts.length === 1 ? "" : "s"})`;
       document.getElementById("modalWeightsPills").innerHTML = sortedWts.map(w => `<span class="wt-pill selectable">${esc(w)}g</span>`).join("");
-    } else wtBox.style.display = "none";
+    } else {
+      wtBox.style.display = "none";
+    }
 
     const allSizes = getItemSizes(it);
-    const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
-    if (oldSzDiv) oldSzDiv.remove();
     if (allSizes.length > 0) {
       wtBox.style.display = "block";
+      const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
+      if (oldSzDiv) oldSzDiv.remove();
       wtBox.insertAdjacentHTML("beforeend", `<div class="modal-sizes-sec" style="margin-top:8px;padding-top:8px;border-top:1px dashed #fcd34d;"><div class="wt-pills-title" style="color:#1e3a8a;margin-bottom:5px;">Sizes Available (${allSizes.length})</div><div class="wt-pills">${allSizes.map(s => `<span class="wt-pill selectable" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">${esc(s)}</span>`).join("")}</div></div>`);
+    } else {
+      const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
+      if (oldSzDiv) oldSzDiv.remove();
     }
 
     renderKeySellingPoints(it);
@@ -1573,98 +2258,181 @@
     document.getElementById("imgModal").classList.add("open");
   }
 
-  function selectModalSlide(v, idx) {
+  function selectModalSlide(v, idx, thumbEl) {
     const slides = variantGalleryResolved.get(v);
     if (!slides || !slides[idx]) return;
-    resetZoom(); document.getElementById("modalImg").src = slides[idx];
-    document.querySelectorAll("#modalThumbs .modal-thumb").forEach((el, i) => el.classList.toggle("active", i === idx));
+    resetZoom();
+    document.getElementById("modalImg").src = slides[idx];
+    document.querySelectorAll("#modalThumbs .modal-thumb").forEach((el, i) => {
+      el.classList.toggle("active", i === idx);
+    });
   }
 
-  function closeModal() { closeKeyFeaturesPopup(); document.getElementById("zoomStage").classList.remove("fullscreen"); resetZoom(); document.getElementById("imgModal").classList.remove("open"); }
-  function stepModal(delta) { if (filteredCache.length) openModalAt((currentModalPos + delta + filteredCache.length) % filteredCache.length, 1); }
-  function resetAndRender() { currentPage = 1; visibleCount = PAGE_SIZE; refreshAllMenuCounts(); renderGrid(); }
-  function loadMoreItems() { if (visibleCount < filteredCache.length) { visibleCount = Math.min(filteredCache.length, visibleCount + PAGE_SIZE); renderGrid(); } }
-  function changePage(delta) { if (delta > 0) loadMoreItems(); }
+  function closeModal() {
+    closeKeyFeaturesPopup();
+    document.getElementById("zoomStage").classList.remove("fullscreen");
+    resetZoom();
+    document.getElementById("imgModal").classList.remove("open");
+  }
 
-  function renderGrid() {
-    try { _renderGridInner(); } catch (err) {
-      const grid = document.getElementById("catalogGrid");
-      if (grid && items.length) grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">Display error: ${esc(err.message)}</div>`;
+  function stepModal(delta) {
+    if (!filteredCache.length) return;
+    const next = (currentModalPos + delta + filteredCache.length) % filteredCache.length;
+    openModalAt(next, 1);
+  }
+
+  function resetAndRender() {
+    currentPage = 1;
+    visibleCount = PAGE_SIZE;
+    refreshAllMenuCounts();
+    renderGrid();
+  }
+
+  function loadMoreItems() {
+    if (visibleCount < filteredCache.length) {
+      visibleCount = Math.min(filteredCache.length, visibleCount + PAGE_SIZE);
+      renderGrid();
     }
   }
 
+  function changePage(delta) {
+    if (delta > 0) loadMoreItems();
+  }
+
+  function renderGrid() {
+    try {
+      _renderGridInner();
+    } catch (err) {
+      console.error("renderGrid error:", err);
+      const grid = document.getElementById("catalogGrid");
+      if (grid && items.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">Display error: ${esc(err.message)}</div>`;
+      }
+    }
+  }
   function _renderGridInner() {
     const q = document.getElementById("searchInput").value.trim().toUpperCase();
-    const selProds = selectedFilters.product, selCats = selectedFilters.category, selStores = selectedFilters.store, selWeights = selectedFilters.weight;
-    const selKarats = selectedFilters.karat, selSizes = selectedFilters.size, selPortfolios = selectedFilters.portfolio, selFindings = selectedFilters.findings, selCatpb = selectedFilters.catpb;
-    const minWtVal = parseFloat(document.getElementById("minWtInput").value), maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
+    const selProds = selectedFilters.product;
+    const selCats = selectedFilters.category;
+    const selStores = selectedFilters.store;
+    const selWeights = selectedFilters.weight;
+    const selKarats = selectedFilters.karat;
+    const selSizes = selectedFilters.size;
+    const selPortfolios = selectedFilters.portfolio;
+    const selFindings = selectedFilters.findings;
+    const selCatpb = selectedFilters.catpb;
+    const minWtVal = parseFloat(document.getElementById("minWtInput").value);
+    const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
+
     const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
 
     filteredCache = [];
     let totalPieces = 0;
-    const sizeQtyMap = new Map();
 
+    const sizeQtyMap = new Map();
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (selProds.size > 0 && !selProds.has(it.p)) continue;
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
+
       let itemQtyForFilter = it.q || 1;
       if (selSizes.size > 0) {
         if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
         itemQtyForFilter = getItemMatchingQty(it, selSizes);
       }
+
       if (selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (selFindings.size > 0 && !selFindings.has(it.f)) continue;
       if (selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
+
       const w = typeof it.w === "number" && !isNaN(it.w) ? it.w : null;
       if (activeRanges.length > 0 && (w === null || !activeRanges.some(r => w >= r.min && w <= r.max))) continue;
       if (!isNaN(minWtVal) && (w === null || w < minWtVal)) continue;
       if (!isNaN(maxWtVal) && (w === null || w > maxWtVal)) continue;
+
       if (q) {
-        const matchBasic = it.v.includes(q) || (it.p && it.p.toUpperCase().includes(q)) || (it.c && it.c.toUpperCase().includes(q)) ||
-          (it.pf && it.pf.toUpperCase().includes(q)) || (it.f && it.f.toUpperCase().includes(q)) || itemStoreKeys.some(st => st.includes(q)) || (w !== null && String(w).includes(q));
+        const matchBasic = it.v.includes(q) ||
+          (it.p && it.p.toUpperCase().includes(q)) ||
+          (it.c && it.c.toUpperCase().includes(q)) ||
+          (it.pf && it.pf.toUpperCase().includes(q)) ||
+          (it.f && it.f.toUpperCase().includes(q)) ||
+          itemStoreKeys.some(st => st.includes(q)) ||
+          (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
         if (!matchBasic && !matchLot) continue;
       }
-      filteredCache.push(i); sizeQtyMap.set(i, itemQtyForFilter); totalPieces += itemQtyForFilter;
+
+      filteredCache.push(i);
+      sizeQtyMap.set(i, itemQtyForFilter);
+      totalPieces += itemQtyForFilter;
     }
 
     const totalUnique = filteredCache.length;
     document.getElementById("totalProdCount").textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
     document.getElementById("uniqueCount").textContent = `Unique Variants: ${totalUnique.toLocaleString()}`;
-    if (visibleCount < PAGE_SIZE && totalUnique > 0) visibleCount = Math.min(totalUnique, PAGE_SIZE);
+
+    if (visibleCount < PAGE_SIZE && totalUnique > 0) {
+      visibleCount = Math.min(totalUnique, PAGE_SIZE);
+    }
     const shownCount = Math.min(totalUnique, visibleCount);
+    const start = 0;
     const slice = filteredCache.slice(0, shownCount);
-    document.getElementById("pageInfo").textContent = totalUnique ? `Showing 1–${slice.length} of ${totalUnique.toLocaleString()} unique` : "";
+
+    document.getElementById("pageInfo").textContent = totalUnique
+      ? `Showing 1–${slice.length} of ${totalUnique.toLocaleString()} unique`
+      : "";
 
     const loadMoreBtn = document.getElementById("loadMoreBtn");
     if (loadMoreBtn) {
       const remaining = totalUnique - slice.length;
-      loadMoreBtn.style.display = remaining > 0 ? "inline-block" : "none";
-      if (remaining > 0) { loadMoreBtn.disabled = false; loadMoreBtn.textContent = `Load More (${remaining.toLocaleString()} more)`; }
+      if (remaining > 0) {
+        loadMoreBtn.style.display = "inline-block";
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = `Load More (${remaining.toLocaleString()} more)`;
+      } else {
+        loadMoreBtn.style.display = "none";
+      }
     }
 
     const grid = document.getElementById("catalogGrid");
-    if (!slice.length) { grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No matching variants found.</div>`; return; }
+    if (!slice.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No matching variants found.</div>`;
+      return;
+    }
 
     grid.innerHTML = slice.map((origIdx, idx) => {
-      const it = items[origIdx], url = getImageUrl(it.v), wtLabel = formatWeight(it), isSel = selectedVariants.has(it.v);
+      const it = items[origIdx];
+      const filteredPos = start + idx;
+      const url = getImageUrl(it.v);
+      const wtLabel = formatWeight(it);
+      const isSel = selectedVariants.has(it.v);
+
       const storeKeys = it.s ? Object.keys(it.s).sort() : [];
-      const storeSummary = storeKeys.length ? `<b>Stores (${storeKeys.length}):</b> ${esc(storeKeys.slice(0, 7).join(", "))}${storeKeys.length > 7 ? ` +${storeKeys.length - 7} more` : ""}` : `<b>Stores:</b> N/A`;
+      const storeSummary = storeKeys.length
+        ? `<b>Stores (${storeKeys.length}):</b> ${esc(storeKeys.slice(0, 7).join(", "))}${storeKeys.length > 7 ? ` +${storeKeys.length - 7} more` : ""}`
+        : `<b>Stores:</b> N/A`;
+
       return `
         <div class="card ${isSel ? "selected" : ""}">
           <div class="card-top-bar">
-            <label class="card-sel-pill ${isSel ? "active" : ""}"><input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" /><span>${isSel ? "Selected" : "Select"}</span></label>
-            <span style="font-size:0.71rem;color:#6b7280;">#${idx + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
+            <label class="card-sel-pill ${isSel ? "active" : ""}">
+              <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
+              <span>${isSel ? "Selected" : "Select"}</span>
+            </label>
+            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
+
           </div>
-          <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${idx}, 1);">
-            ${url ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" data-slide-idx="0" alt="${esc(it.v)}" loading="lazy" onerror="handleImgFallback(this)">` : `<span class="no-img">No Photo Available</span>`}
+          <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
+            ${url
+              ? `<img src="${url}" data-v="${esc(it.v)}" data-try="0" data-slide-idx="0" alt="${esc(it.v)}" loading="lazy" onerror="handleImgFallback(this)">`
+              : `<span class="no-img">No Photo Available</span>`}
           </div>
           <div class="card-body">
-            <div class="sku-title" onclick="event.stopPropagation(); openModalAt(${idx}, 1);">${esc(it.v)}</div>
+            <div class="sku-title" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">${esc(it.v)}</div>
             <div class="meta-row">
               ${it.p ? `<span class="tag">${esc(it.p)}</span>` : ""}
               ${it.c ? `<span class="tag tag-cat">${esc(it.c)}</span>` : ""}
@@ -1680,18 +2448,30 @@
       `;
     }).join("");
 
-    grid.querySelectorAll(".img-box").forEach(box => {
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
+    const boxes = grid.querySelectorAll(".img-box");
+    boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
-      if (im) discoverVariantSlides(im.getAttribute("data-v")).then(slides => { if (slides && slides.length > 1) renderSlideDots(box, slides.length, 0); });
+      if (!im) return;
+      const vCode = im.getAttribute("data-v");
+      discoverVariantSlides(vCode).then(slides => {
+        if (slides && slides.length > 1) {
+          renderSlideDots(box, slides.length, 0);
+        }
+      });
     });
   }
 
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
-    const compact = items.map(it => ({ v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ms: it.ms, q: it.q, d: it.d }));
+    const compact = items.map(it => ({
+      v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ms: it.ms, q: it.q, d: it.d
+    }));
+    const blob = new Blob([JSON.stringify({ items: compact })], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ items: compact })], { type: "application/json" }));
-    a.download = "stock_data.json"; a.click();
+    a.href = URL.createObjectURL(blob);
+    a.download = "stock_data.json";
+    a.click();
     showToast("Downloaded stock_data.json!");
   }
 
@@ -1699,7 +2479,11 @@
     let table = crc32Bytes._t;
     if (!table) {
       table = crc32Bytes._t = new Uint32Array(256);
-      for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); table[i] = c; }
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[i] = c;
+      }
     }
     let crc = 0xFFFFFFFF;
     for (let i = 0; i < u8.length; i++) crc = table[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
@@ -1707,30 +2491,98 @@
   }
 
   function makeZipBlob(files) {
-    const enc = new TextEncoder(), parts = [], central = [];
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
     let offset = 0;
-    for (const f of files) {
-      const nameBytes = enc.encode(f.name), data = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data)), crc = crc32Bytes(data);
-      const lf = new Uint8Array(30 + nameBytes.length), dv = new DataView(lf.buffer);
-      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true); dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true); dv.setUint16(26, nameBytes.length, true);
-      lf.set(nameBytes, 30); parts.push(lf, data);
 
-      const cd = new Uint8Array(46 + nameBytes.length), cdv = new DataView(cd.buffer);
-      cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true); cdv.setUint16(8, 0x0800, true); cdv.setUint32(16, crc, true); cdv.setUint32(20, data.length, true); cdv.setUint32(24, data.length, true); cdv.setUint16(28, nameBytes.length, true); cdv.setUint32(42, offset, true);
-      cd.set(nameBytes, 46); central.push(cd);
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const data = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data));
+      const crc = crc32Bytes(data);
+
+      const lf = new Uint8Array(30 + nameBytes.length);
+      const dv = new DataView(lf.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
+      dv.setUint16(10, 0, true);
+      dv.setUint16(12, 0, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true);
+      dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      lf.set(nameBytes, 30);
+
+      parts.push(lf, data);
+
+      const cd = new Uint8Array(46 + nameBytes.length);
+      const cdv = new DataView(cd.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint16(12, 0, true);
+      cdv.setUint16(14, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, data.length, true);
+      cdv.setUint32(24, data.length, true);
+      cdv.setUint16(28, nameBytes.length, true);
+      cdv.setUint16(30, 0, true);
+      cdv.setUint16(32, 0, true);
+      cdv.setUint16(34, 0, true);
+      cdv.setUint16(36, 0, true);
+      cdv.setUint32(38, 0, true);
+      cdv.setUint32(42, offset, true);
+      cd.set(nameBytes, 46);
+      central.push(cd);
+
       offset += lf.length + data.length;
     }
+
     const centralOffset = offset;
     let centralSize = 0;
-    for (const c of central) { parts.push(c); centralSize += c.length; }
-    const eocd = new Uint8Array(22), edv = new DataView(eocd.buffer);
-    edv.setUint32(0, 0x06054b50, true); edv.setUint16(8, files.length, true); edv.setUint16(10, files.length, true); edv.setUint32(12, centralSize, true); edv.setUint32(16, centralOffset, true);
+    for (const c of central) {
+      parts.push(c);
+      centralSize += c.length;
+    }
+
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(4, 0, true);
+    edv.setUint16(6, 0, true);
+    edv.setUint16(8, files.length, true);
+    edv.setUint16(10, files.length, true);
+    edv.setUint32(12, centralSize, true);
+    edv.setUint32(16, centralOffset, true);
+    edv.setUint16(20, 0, true);
     parts.push(eocd);
+
     return new Blob(parts, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   }
 
-  const xmlEsc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-  function colLetter(idx0) { let n = idx0 + 1, s = ""; while (n > 0) { const rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function xmlEsc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+
+  function colLetter(idx0) {
+    let n = idx0 + 1, s = "";
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
 
   async function fetchImageAsJpegBytes(url) {
     if (!url) return null;
@@ -1739,92 +2591,320 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
-          const objUrl = URL.createObjectURL(new Blob([buf]));
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
+          const blob = new Blob([buf]);
+          const objUrl = URL.createObjectURL(blob);
           try {
-            const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = objUrl; });
-            const canvas = document.createElement("canvas"); canvas.width = canvas.height = 180;
-            const ctx = canvas.getContext("2d"); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, 180, 180);
-            const scale = Math.min(180 / img.naturalWidth, 180 / img.naturalHeight);
-            const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
-            ctx.drawImage(img, Math.round((180 - w) / 2), Math.round((180 - h) / 2), w, h);
+            const img = await new Promise((res, rej) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = rej;
+              im.src = objUrl;
+            });
+            const canvas = document.createElement("canvas");
+            const size = 180;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, size, size);
+            const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+            const w = Math.round(img.naturalWidth * scale);
+            const h = Math.round(img.naturalHeight * scale);
+            ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
             const jpegBlob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
             URL.revokeObjectURL(objUrl);
             if (jpegBlob) return new Uint8Array(await jpegBlob.arrayBuffer());
-          } catch (e) { URL.revokeObjectURL(objUrl); return new Uint8Array(buf); }
+          } catch (e) {
+            URL.revokeObjectURL(objUrl);
+            return new Uint8Array(buf);
+          }
         }
       }
     } catch (e) {}
+
+    // Fallback: draw via Image element with crossOrigin="anonymous"
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+      });
+      const canvas = document.createElement("canvas");
+      const size = 180;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, size, size);
+      const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+      const jpegBlob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
+      if (jpegBlob) return new Uint8Array(await jpegBlob.arrayBuffer());
+    } catch (e) {}
+
     return null;
   }
 
   async function exportExcel(onlySelected) {
-    let targetItems = onlySelected ? items.filter(it => selectedVariants.has(it.v)) : filteredCache.slice(0, 500).map(idx => items[idx]);
-    if (!targetItems.length) return alert(onlySelected ? "No products selected." : "No unique variants to export.");
+    let targetItems = [];
+    if (onlySelected) {
+      targetItems = items.filter(it => selectedVariants.has(it.v));
+      if (!targetItems.length) return alert("No products selected.");
+    } else {
+      if (!filteredCache.length) return alert("No unique variants to export.");
+      const slice = filteredCache.slice(0, 500);
+      if (filteredCache.length > 500 && !confirm(`Exporting top 500 of ${filteredCache.length.toLocaleString()} filtered unique variants with images. Continue?`)) return;
+      targetItems = slice.map(idx => items[idx]);
+    }
 
-    const expBtn = document.getElementById("exportSelBtn"), prevBtnTxt = expBtn ? expBtn.textContent : "";
+    const expBtn = document.getElementById("exportSelBtn");
+    const prevBtnTxt = expBtn ? expBtn.textContent : "";
     if (expBtn) { expBtn.disabled = true; expBtn.textContent = "Building Excel + Images..."; }
+    showToast(`Preparing Excel (.xlsx) with images for ${targetItems.length} product(s)...`);
+
     try {
-      const selSizes = selectedFilters.size, selStores = selectedFilters.store, imageBytesList = new Array(targetItems.length).fill(null);
-      for (let start = 0; start < targetItems.length; start += 8) {
-        await Promise.all(Array.from({ length: Math.min(8, targetItems.length - start) }, (_, k) => start + k).map(async j => {
-          for (const candUrl of getImageCandidates(targetItems[j].v)) { const b = await fetchImageAsJpegBytes(candUrl); if (b) { imageBytesList[j] = b; break; } }
-        }));
+      const selSizes = selectedFilters.size;
+      const selStores = selectedFilters.store;
+
+      // Fetch product images in batches of 8 for fast parallel download
+      const imageBytesList = new Array(targetItems.length).fill(null);
+      const BATCH = 8;
+      for (let start = 0; start < targetItems.length; start += BATCH) {
+        const chunk = [];
+        for (let j = start; j < Math.min(targetItems.length, start + BATCH); j++) {
+          const cands = getImageCandidates(targetItems[j].v);
+          chunk.push((async () => {
+            for (const candUrl of cands) {
+              const b = await fetchImageAsJpegBytes(candUrl);
+              if (b) { imageBytesList[j] = b; break; }
+            }
+          })());
+        }
+        await Promise.all(chunk);
+        if (expBtn) expBtn.textContent = `Fetching Images (${Math.min(targetItems.length, start + BATCH)}/${targetItems.length})...`;
       }
-      const headers = ["S.NO", "VARIANT CODE", "PRODUCT", "CATEGORY", "PORTFOLIO", "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE", "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"];
-      const designColIdx = headers.length - 1;
-      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">${headers.map((hText, cIdx) => `<c r="${colLetter(cIdx)}1" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`).join("")}</row>`;
-      const mediaFiles = [], drawingAnchors = [], drawingRels = [];
+
+      const headers = [
+        "S.NO", "VARIANT CODE", "PRODUCT", "CATEGORY", "PORTFOLIO",
+        "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
+        "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
+      ];
+      const designColIdx = headers.length - 1; // Col M (index 12)
+
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
+      headers.forEach((hText, cIdx) => {
+        const ref = `${colLetter(cIdx)}1`;
+        sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
+      });
+      sheetRowsXml += `</row>`;
+
+      const mediaFiles = [];
+      const drawingAnchors = [];
+      const drawingRels = [];
       let imgCounter = 0;
 
       for (let i = 0; i < targetItems.length; i++) {
-        const it = targetItems[i], rowNum = i + 2, itemQty = selSizes.size > 0 ? getItemMatchingQty(it, selSizes) : (Number(it.q) || 1);
-        const rowsToUse = (Array.isArray(it.d) ? it.d : []).filter(r => (!selStores.size || selStores.has(String(r[0] || "").trim().toUpperCase())) && (!selSizes.size || selSizes.has(String(r[4] || "").trim())));
-        const lotsStr = (rowsToUse.length ? rowsToUse : (it.d || [])).map(r => `${r[0] || ""}:${r[1] || ""}(${r[2] != null && r[2] !== "" ? Number(r[2]).toFixed(3) + "g" : "-"})`).join(", ");
+        const it = targetItems[i];
+        const rowNum = i + 2;
+        const itemQty = selSizes.size > 0 ? getItemMatchingQty(it, selSizes) : (Number(it.q) || 1);
+        const allDetails = Array.isArray(it.d) ? it.d : [];
+        const matchingRows = allDetails.filter(r => {
+          if (selStores.size > 0 && !selStores.has(String(r[0] || "").trim().toUpperCase())) return false;
+          if (selSizes.size > 0 && !selSizes.has(String(r[4] || "").trim())) return false;
+          return true;
+        });
+        const rowsToUse = matchingRows.length ? matchingRows : allDetails;
+        const lotsStr = rowsToUse.map(r => `${r[0] || ""}:${r[1] || ""}(${r[2] != null && r[2] !== "" ? Number(r[2]).toFixed(3) + "g" : "-"})`).join(", ");
+        const sizesStr = getItemSizes(it).join(", ");
+        const wtStr = formatWeight(it);
         const imgBytes = imageBytesList[i];
+
         const rowCells = [
-          { val: i + 1, num: true, style: 3 }, { val: it.v || "", num: false, style: 2 }, { val: it.p || "", num: false, style: 2 },
-          { val: it.c || "", num: false, style: 3 }, { val: it.pf || "", num: false, style: 3 }, { val: it.f || "", num: false, style: 2 },
-          { val: it.catpb || "", num: false, style: 3 }, { val: formatWeight(it), num: false, style: 3 }, { val: formatKaratDisplay(it.k), num: false, style: 3 },
-          { val: getItemSizes(it).join(", ") || "-", num: false, style: 3 }, { val: itemQty, num: true, style: 3 },
-          { val: lotsStr || "-", num: false, style: 2 }, { val: imgBytes ? "" : "No Photo", num: false, style: 3 }
+          { val: i + 1, num: true, style: 3 },
+          { val: it.v || "", num: false, style: 2 },
+          { val: it.p || "", num: false, style: 2 },
+          { val: it.c || "", num: false, style: 3 },
+          { val: it.pf || "", num: false, style: 3 },
+          { val: it.f || "", num: false, style: 2 },
+          { val: it.catpb || "", num: false, style: 3 },
+          { val: wtStr, num: false, style: 3 },
+          { val: formatKaratDisplay(it.k), num: false, style: 3 },
+          { val: sizesStr || "-", num: false, style: 3 },
+          { val: itemQty, num: true, style: 3 },
+          { val: lotsStr || "-", num: false, style: 2 },
+          { val: imgBytes ? "" : "No Photo", num: false, style: 3 }
         ];
-        sheetRowsXml += `<row r="${rowNum}" ht="92" customHeight="1">${rowCells.map((cell, cIdx) => cell.num ? `<c r="${colLetter(cIdx)}${rowNum}" s="${cell.style}"><v>${Number(cell.val) || 0}</v></c>` : `<c r="${colLetter(cIdx)}${rowNum}" t="inlineStr" s="${cell.style}"><is><t>${xmlEsc(cell.val)}</t></is></c>`).join("")}</row>`;
+
+        sheetRowsXml += `<row r="${rowNum}" ht="92" customHeight="1">`;
+        rowCells.forEach((cell, cIdx) => {
+          const ref = `${colLetter(cIdx)}${rowNum}`;
+          if (cell.num) {
+            sheetRowsXml += `<c r="${ref}" s="${cell.style}"><v>${Number(cell.val) || 0}</v></c>`;
+          } else {
+            sheetRowsXml += `<c r="${ref}" t="inlineStr" s="${cell.style}"><is><t>${xmlEsc(cell.val)}</t></is></c>`;
+          }
+        });
+        sheetRowsXml += `</row>`;
+
         if (imgBytes) {
-          imgCounter++; const rId = `rId${imgCounter}`, imgFileName = `image${imgCounter}.jpg`, zeroRow = rowNum - 1;
+          imgCounter++;
+          const rId = `rId${imgCounter}`;
+          const imgFileName = `image${imgCounter}.jpg`;
           mediaFiles.push({ name: `xl/media/${imgFileName}`, data: imgBytes });
-          drawingRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`);
-          drawingAnchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from><xdr:ext cx="914400" cy="914400"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${imgCounter}" name="Image ${imgCounter}" descr="Picture"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" cstate="print" r:embed="${rId}"/><a:stretch xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" prst="rect"/></spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
+          drawingRels.push(
+            `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`
+          );
+          const zeroRow = rowNum - 1;
+          // 92pt row height ~= 1,168,400 EMUs; col M width 18 ~= 1,180,000 EMUs
+          drawingAnchors.push(
+            `<xdr:oneCellAnchor>` +
+            `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from>` +
+            `<xdr:ext cx="914400" cy="914400"/>` +
+            `<xdr:pic>` +
+            `<xdr:nvPicPr><xdr:cNvPr id="${imgCounter}" name="Image ${imgCounter}" descr="Picture"/><xdr:cNvPicPr/></xdr:nvPicPr>` +
+            `<xdr:blipFill><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" cstate="print" r:embed="${rId}"/><a:stretch xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:fillRect/></a:stretch></xdr:blipFill>` +
+            `<xdr:spPr><a:prstGeom xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" prst="rect"/></spPr>` +
+            `</xdr:pic>` +
+            `<xdr:clientData/>` +
+            `</xdr:oneCellAnchor>`
+          );
         }
       }
 
       const hasDrawings = imgCounter > 0;
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
+</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Catalogue" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+      const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF832729"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD1D5DB"/></left>
+      <right style="thin"><color rgb="FFD1D5DB"/></right>
+      <top style="thin"><color rgb="FFD1D5DB"/></top>
+      <bottom style="thin"><color rgb="FFD1D5DB"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="4">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <cols>
+    <col min="1" max="1" width="7" customWidth="1"/>
+    <col min="2" max="2" width="19" customWidth="1"/>
+    <col min="3" max="3" width="18" customWidth="1"/>
+    <col min="4" max="4" width="14" customWidth="1"/>
+    <col min="5" max="5" width="12" customWidth="1"/>
+    <col min="6" max="6" width="16" customWidth="1"/>
+    <col min="7" max="7" width="12" customWidth="1"/>
+    <col min="8" max="8" width="18" customWidth="1"/>
+    <col min="9" max="9" width="10" customWidth="1"/>
+    <col min="10" max="10" width="14" customWidth="1"/>
+    <col min="11" max="11" width="11" customWidth="1"/>
+    <col min="12" max="12" width="34" customWidth="1"/>
+    <col min="13" max="13" width="18" customWidth="1"/>
+  </cols>
+  <sheetData>${sheetRowsXml}</sheetData>
+  ${hasDrawings ? '<drawing r:id="rId1"/>' : ''}
+</worksheet>`;
+
       const zipFiles = [
-        { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-drawing+xml"/>' : ''}</Types>` },
-        { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-        { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Catalogue" sheetId="1" r:id="rId1"/></sheets></workbook>` },
-        { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
-        { name: "xl/styles.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF832729"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>` },
-        { name: "xl/worksheets/sheet1.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="19" customWidth="1"/><col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="12" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/><col min="7" max="7" width="12" customWidth="1"/><col min="8" max="8" width="18" customWidth="1"/><col min="9" max="9" width="10" customWidth="1"/><col min="10" max="10" width="14" customWidth="1"/><col min="11" max="11" width="11" customWidth="1"/><col min="12" max="12" width="34" customWidth="1"/><col min="13" max="13" width="18" customWidth="1"/></cols><sheetData>${sheetRowsXml}</sheetData>${hasDrawings ? '<drawing r:id="rId1"/>' : ''}</worksheet>` }
+        { name: "[Content_Types].xml", data: contentTypesXml },
+        { name: "_rels/.rels", data: rootRelsXml },
+        { name: "xl/workbook.xml", data: workbookXml },
+        { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
+        { name: "xl/styles.xml", data: stylesXml },
+        { name: "xl/worksheets/sheet1.xml", data: sheetXml }
       ];
 
       if (hasDrawings) {
+        const sheetRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`;
+        const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  ${drawingAnchors.join("\n")}
+</xdr:wsDr>`;
+        const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${drawingRels.join("")}
+</Relationships>`;
+
         zipFiles.push(
-          { name: "xl/worksheets/_rels/sheet1.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>` },
-          { name: "xl/drawings/drawing1.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${drawingAnchors.join("\n")}</xdr:wsDr>` },
-          { name: "xl/drawings/_rels/drawing1.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${drawingRels.join("")}</Relationships>` },
+          { name: "xl/worksheets/_rels/sheet1.xml.rels", data: sheetRelsXml },
+          { name: "xl/drawings/drawing1.xml", data: drawingXml },
+          { name: "xl/drawings/_rels/drawing1.xml.rels", data: drawingRelsXml },
           ...mediaFiles
         );
       }
 
+      const xlsxBlob = makeZipBlob(zipFiles);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(makeZipBlob(zipFiles));
+      a.href = URL.createObjectURL(xlsxBlob);
       a.download = onlySelected ? "Selected_Variants_Catalog.xlsx" : "Unique_Variants_Catalog.xlsx";
       a.click();
-      showToast(`Downloaded .xlsx with ${imgCounter} embedded product image(s)!`);
+      showToast(imgCounter > 0
+        ? `Downloaded .xlsx with ${imgCounter} embedded product image(s)!`
+        : "Downloaded .xlsx file! (Note: If Titan image server blocks CORS, open via PDF for images.)");
     } catch (err) {
       alert("Error creating Excel file: " + err.message);
     } finally {
-      if (expBtn) { expBtn.disabled = false; expBtn.textContent = prevBtnTxt; }
+      if (expBtn) {
+        expBtn.disabled = false;
+        expBtn.textContent = prevBtnTxt;
+      }
     }
   }
 
