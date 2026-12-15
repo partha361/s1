@@ -29,6 +29,7 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
+    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
@@ -37,6 +38,7 @@
     .filter-grid #searchInput { grid-column: span 2; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
+    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -65,6 +67,7 @@
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
+    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -113,7 +116,10 @@
       transition: transform 0.15s, background 0.15s;
     }
     .slide-dot.active { background: #fff; transform: scale(1.25); }
-    .modal-thumbs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .modal-thumbs {
+      display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px;
+    }
     .modal-thumb {
       width: 54px; height: 54px; object-fit: contain; background: #fff;
       border: 2px solid #e5e7eb; border-radius: 8px; padding: 3px; cursor: pointer;
@@ -137,6 +143,7 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
+    /* Full Details & Smooth Left-Image / Right-Details Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); scroll-behavior: smooth; }
@@ -169,12 +176,25 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
+    /* Prev / Select / Next Bar Directly Below Left Image */
     .modal-quick-nav {
       display: flex; align-items: stretch; justify-content: space-between;
       gap: 8px; margin-top: 4px; width: 100%;
     }
     .modal-quick-nav .btn { padding: 11px 12px; font-size: 0.92rem; transition: transform 0.12s ease, background 0.15s ease; }
     .modal-quick-nav .btn:active { transform: scale(0.97); }
+
+    .zoom-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px; margin-top: 8px; padding: 7px 10px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+    }
+    .z-btn {
+      background: #fff; border: 1px solid #cbd5e1; color: #1e293b;
+      border-radius: 6px; padding: 5px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .z-btn:hover { background: #fdf2f2; border-color: #832729; color: #832729; }
+    .z-slider { width: 120px; accent-color: #832729; cursor: pointer; }
 
     .detail-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -183,6 +203,18 @@
     .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; }
     .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
     .detail-val { font-size: 0.94rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
+
+    .ksp-box {
+      margin-top: 10px; padding: 11px 13px; background: #fdf2f2; border: 1px solid #f1d4d5;
+      border-radius: 10px; text-align: left;
+    }
+    .ksp-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .ksp-title { font-size: 0.78rem; font-weight: 800; color: #832729; text-transform: uppercase; letter-spacing: 0.4px; }
+    .ksp-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 0.85rem; color: #1f2937; line-height: 1.42; }
+    .ksp-list li b { color: #832729; }
 
     .wt-pills-box {
       margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a;
@@ -213,6 +245,7 @@
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
+    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -275,6 +308,7 @@
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
+<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -296,7 +330,9 @@
   </div>
 </div>
 
+<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
+
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -354,10 +390,12 @@
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
+  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
+      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -370,6 +408,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -382,6 +421,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -394,6 +434,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -405,6 +446,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -416,6 +458,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -428,6 +471,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -440,6 +484,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -452,6 +497,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -480,10 +526,11 @@
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
+    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo for details</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo or <b>Zoom</b> for details</div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button type="button" class="btn btn-primary" style="padding:9px 18px;font-size:0.88rem;" id="loadMoreBtn" onclick="loadMoreItems()">Load More</button>
       </div>
@@ -491,6 +538,7 @@
   </div>
 </div>
 
+<!-- Full Details + Interactive Image Zoom Modal -->
 <div class="modal" id="imgModal" onmousedown="if(event.target===this) closeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="modal-split">
@@ -512,6 +560,21 @@
       <div class="modal-right">
         <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
         <div class="detail-grid" id="modalDetails"></div>
+        <div class="ksp-box" id="modalKspBox">
+          <div class="ksp-head">
+            <span class="ksp-title">Key Selling Points &bull; Craftsmanship &amp; Design (English &amp; தமிழ்)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:4px 9px;font-size:0.75rem;" onclick="copySellingPitch()">Copy Pitch</button>
+              <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:0.75rem;" onclick="askGeminiAboutCurrentItem()">Check with Gemini &#8599;</button>
+            </div>
+          </div>
+          <ul class="ksp-list" id="modalKspList"></ul>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e5b8ba;">
+            <div class="ksp-title" style="margin-bottom:5px;">தமிழ் விற்பனை சிறப்பம்சங்கள் (Tamil Selling Points)</div>
+            <ul class="ksp-list" id="modalKspTamilList"></ul>
+          </div>
+        </div>
+
         <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
           <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
           <div class="wt-pills" id="modalWeightsPills"></div>
@@ -1830,6 +1893,7 @@
   }
 
   function toggleSelectPage() {
+    const start = 0;
     const slice = filteredCache.slice(0, Math.min(filteredCache.length, visibleCount));
     const allSelected = slice.length > 0 && slice.every(idx => selectedVariants.has(items[idx].v));
     slice.forEach(idx => {
@@ -1935,6 +1999,96 @@
     renderModalLotRows(currentModalItem, document.getElementById("lotSearchInput").value);
   }
 
+  function buildKeySellingPoints(it) {
+    const karatDisp = formatKaratDisplay(it.k);
+    const wtDisp = formatWeight(it);
+    const catUpper = String(it.c || "").toUpperCase();
+    const prodStr = it.p || "Jewellery piece";
+    const pfStr = it.pf ? `Collection/Portfolio ${it.pf}` : "curated daily/occasional line";
+    const fndStr = it.f ? `finding code ${it.f}` : "secure closure/fitting";
+    const sizes = getItemSizes(it);
+    const szText = sizes.length ? `Available in size${sizes.length > 1 ? "s" : ""} ${sizes.join(", ")}` : "Standard/adjustable wearability";
+
+    const craftPoint = catUpper.includes("STUD") || catUpper.includes("DIAMOND")
+      ? `<b>Craftsmanship:</b> Precision stone setting and clean metal finishing in ${karatDisp} (${wtDisp}) crafted for brilliance and comfortable all-day wear.`
+      : `<b>Craftsmanship:</b> Fine ${karatDisp} finishing at ${wtDisp} with balanced weight distribution and durable ${fndStr} for reliable everyday handling.`;
+
+    const designPoint = `<b>Design Appeal:</b> ${prodStr} styled under ${pfStr}${it.catpb ? ` (${it.catpb})` : ""}, blending clean contours with versatile styling.`;
+
+    const customerPitch = `<b>Customer Pitch:</b> Highlight lightweight comfort (${wtDisp}), hallmark/karat assurance (${karatDisp}), and easy pairing for work, gifting, or festive wear (${szText}).`;
+
+    return [craftPoint, designPoint, customerPitch];
+  }
+
+  function buildTamilSellingPoints(it) {
+    const karatDisp = formatKaratDisplay(it.k);
+    const wtDisp = formatWeight(it);
+    const catUpper = String(it.c || "").toUpperCase();
+    const prodStr = it.p || "நகை";
+    const pfStr = it.pf ? `போர்ட்ஃபோலியோ ${it.pf}` : "சிறப்புத் தொகுப்பு";
+    const fndStr = it.f ? `ஃபைண்டிங் குறியீடு ${it.f}` : "பாதுகாப்பான பூட்டு/அமைப்பு";
+    const sizes = getItemSizes(it);
+    const szText = sizes.length ? `சைஸ்: ${sizes.join(", ")}` : "வசதியான அணியும் தன்மை";
+
+    const craftTa = catUpper.includes("STUD") || catUpper.includes("DIAMOND")
+      ? `<b>கைவினைத்திறன்:</b> ${karatDisp} (${wtDisp}) தரத்தில் துல்லியமான கல் பதிப்பு மற்றும் நேர்த்தியான வேலைப்பாடு, நாள் முழுவதும் வசதியாக அணிய ஏற்றது.`
+      : `<b>கைவினைத்திறன்:</b> ${karatDisp} தரத்தில் ${wtDisp} எடையுடன் சமச்சீரான வடிவமைப்பு மற்றும் உறுதியான ${fndStr} கொண்ட நேர்த்தியான தயாரிப்பு.`;
+
+    const designTa = `<b>வடிவமைப்பு சிறப்பு:</b> ${prodStr} (${pfStr}${it.catpb ? ` • ${it.catpb}` : ""}) — தினசரி பயன்பாடு, பரிசளிப்பு மற்றும் விசேஷ நிகழ்வுகளுக்கு எளிதில் பொருந்தும் ஸ்டைல்.`;
+
+    const pitchTa = `<b>வாடிக்கையாளர் விளக்கம்:</b> இலகுவான எடை (${wtDisp}), ${karatDisp} தூய்மை உறுதி மற்றும் ${szText} ஆகியவற்றை வாடிக்கையாளரிடம் எளிதாக எடுத்துரைக்கலாம்.`;
+
+    return [craftTa, designTa, pitchTa];
+  }
+
+  function renderKeySellingPoints(it) {
+    const listEl = document.getElementById("modalKspList");
+    const taListEl = document.getElementById("modalKspTamilList");
+    if (!it) return;
+    if (listEl) {
+      const pts = buildKeySellingPoints(it);
+      listEl.innerHTML = pts.map(p => `<li class="selectable">${p}</li>`).join("");
+    }
+    if (taListEl) {
+      const taPts = buildTamilSellingPoints(it);
+      taListEl.innerHTML = taPts.map(p => `<li class="selectable">${p}</li>`).join("");
+    }
+  }
+
+  function getPlainPitchText(it) {
+    const pts = buildKeySellingPoints(it).map(x => x.replace(/<[^>]+>/g, ""));
+    const taPts = buildTamilSellingPoints(it).map(x => x.replace(/<[^>]+>/g, ""));
+    return `${it.v} (${it.p || "Item"} • ${formatKaratDisplay(it.k)} • ${formatWeight(it)})
+- ` +
+      pts.join("
+- ") + "
+
+தமிழ்:
+- " + taPts.join("
+- ");
+  }
+
+  function copySellingPitch() {
+    if (!currentModalItem) return;
+    const txt = getPlainPitchText(currentModalItem);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast("Selling points copied!")).catch(() => showToast("Copy ready."));
+    } else {
+      showToast("Copy ready.");
+    }
+  }
+
+  function askGeminiAboutCurrentItem() {
+    if (!currentModalItem) return;
+    const it = currentModalItem;
+    const prompt = encodeURIComponent(
+      `Give concise customer selling points, craftsmanship highlights, and design pitch for ${it.v} ` +
+      `(Product: ${it.p || "N/A"}, Category: ${it.c || "N/A"}, Karat: ${formatKaratDisplay(it.k)}, ` +
+      `Weight: ${formatWeight(it)}, Portfolio: ${it.pf || "N/A"}, Findings: ${it.f || "N/A"}).`
+    );
+    window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
+  }
+
   function openModalAt(filteredPos, initialZoom = 1) {
     if (!filteredCache.length || filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
@@ -2036,6 +2190,7 @@
       if (oldSzDiv) oldSzDiv.remove();
     }
 
+    renderKeySellingPoints(it);
     renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
   }
@@ -2091,7 +2246,6 @@
       }
     }
   }
-
   function _renderGridInner() {
     const q = document.getElementById("searchInput").value.trim().toUpperCase();
     const selProds = selectedFilters.product;
@@ -2161,6 +2315,7 @@
       visibleCount = Math.min(totalUnique, PAGE_SIZE);
     }
     const shownCount = Math.min(totalUnique, visibleCount);
+    const start = 0;
     const slice = filteredCache.slice(0, shownCount);
 
     document.getElementById("pageInfo").textContent = totalUnique
@@ -2187,7 +2342,7 @@
 
     grid.innerHTML = slice.map((origIdx, idx) => {
       const it = items[origIdx];
-      const filteredPos = idx;
+      const filteredPos = start + idx;
       const url = getImageUrl(it.v);
       const wtLabel = formatWeight(it);
       const isSel = selectedVariants.has(it.v);
@@ -2205,6 +2360,7 @@
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
+
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
             ${url
@@ -2685,4 +2841,4 @@
 </script>
 </body>
 </html>
-```[cite: 37]
+```[cite: 33, 36]
