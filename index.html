@@ -551,6 +551,19 @@
         </div>
       </div>
 
+      <!-- Multi-Select AG -->
+      <div class="ms-wrap" id="ms-ag">
+        <button type="button" class="ms-btn" onclick="toggleMenu('ag')"><span class="lbl">All AG</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-ag">
+          <input type="text" class="ms-search" placeholder="Search AG..." oninput="filterMenuList('ag', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('ag', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('ag', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-ag"></div>
+        </div>
+      </div>
+
       <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
       <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="resetFilters()">Reset</button>
@@ -688,8 +701,8 @@
   const KARAT_OPTIONS = ["22KT", "18KT", "14KT"];
 
   let items = [];
-  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set(), catpb: new Set() };
-  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [], catpb: [] };
+  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set(), catpb: new Set(), ag: new Set() };
+  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [], catpb: [], ag: [] };
   const selectedVariants = new Set();
 
   let filteredCache = [];
@@ -772,8 +785,8 @@
     }
   }
 
-  const variantGalleryCache = new Map();
-  const variantGalleryResolved = new Map();
+  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
+  const variantGalleryResolved = new Map(); // variantCode -> string[]
 
   function probeImageExists(url) {
     return new Promise(resolve => {
@@ -791,6 +804,7 @@
     if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
 
     const p = (async () => {
+      // Check which Tanishq base responds for _1.jpg first
       let activeBase = null;
       let firstUrl = null;
       for (const base of TANISHQ_CDN_BASES) {
@@ -806,6 +820,7 @@
       const slides = [];
       if (activeBase && firstUrl) {
         slides.push(firstUrl);
+        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
         const extraProbes = [2, 3, 4, 5, 6].map(idx =>
           probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
         );
@@ -814,6 +829,7 @@
           if (u) slides.push(u);
         }
       } else {
+        // Check single unnumbered Tanishq image, then Jewbridge fallback
         const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
         if (uSingle) {
           slides.push(uSingle);
@@ -858,6 +874,7 @@
     const slides = await discoverVariantSlides(v);
     if (!slides || slides.length <= 1) return;
 
+    // Scrub through slides smoothly based on horizontal cursor position across the image box
     const rect = box.getBoundingClientRect();
     const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const slideIdx = Math.floor(relX * slides.length);
@@ -1028,9 +1045,11 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1154,6 +1173,7 @@
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       catpb: String(raw.catpb || raw.CATPB || raw.cat_pb || raw.CAT_PB || raw.pb || "").replace(/\.0$/, "").trim(),
+      ag: String(raw.ag || raw.AG || raw.age_group || raw.AGE_GROUP || raw.ageGroup || raw.AGE || "").replace(/\.0$/, "").trim(),
       ms: String(raw.ms || "").trim(),
       pf: extractPortfolioValue(raw, String(raw.v || raw.variant || "").trim().toUpperCase()),
       f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").replace(/\.0$/, "").trim(),
@@ -1224,6 +1244,7 @@
     const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
     const pbCol = h.findIndex(x => x === "PB");
     const catpbCol = h.findIndex(x => x.includes("CATPB") || x.includes("CAT_PB") || x === "CAT PB" || x === "PB");
+    const agCol = h.findIndex(x => x === "AG" || x === "AGE" || x.includes("AGE_GROUP") || x.includes("AGE GROUP"));
     const msCol = h.findIndex(x => x === "MS STATUS");
     const pfCol = h.findIndex(x => x.includes("PORTFOLIO") || ["PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY"].includes(x));
     const fndCol = h.findIndex(x => x.includes("FINDING") || ["FND", "LOCK TYPE", "SCREW TYPE", "CLASP"].includes(x));
@@ -1256,6 +1277,7 @@
           k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
           catpb: catpbCol >= 0 ? String(r[catpbCol] || "").replace(/\.0$/, "").trim() : (pbCol >= 0 ? String(r[pbCol] || "").trim() : ""),
+          ag: agCol >= 0 ? String(r[agCol] || "").replace(/\.0$/, "").trim() : "",
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
           pf: extractPortfolioValue({ pf: pfCol >= 0 ? r[pfCol] : "" }, variant),
           f: fndCol >= 0 ? String(r[fndCol] || "").replace(/\.0$/, "").trim() : "",
@@ -1275,6 +1297,7 @@
         }
         if (!entry.pf && pfCol >= 0 && r[pfCol]) entry.pf = String(r[pfCol]).trim();
         if (!entry.f && fndCol >= 0 && r[fndCol]) entry.f = String(r[fndCol]).trim();
+        if (!entry.ag && agCol >= 0 && r[agCol]) entry.ag = String(r[agCol]).replace(/\.0$/, "").trim();
         if (storeCode) entry.s[storeCode] = (entry.s[storeCode] || 0) + rowQty;
         entry.d.push(piece);
       }
@@ -1465,7 +1488,7 @@
     }
   }
 
-  const SESSION_DURATION_MS = 20 * 60 * 1000;
+  const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
   let sessionLogoutTimer = null;
 
   function applyUnlockedView() {
@@ -1570,6 +1593,7 @@
   async function resolvePrintImageSrc(variantCode) {
     const cands = getImageCandidates(variantCode);
     for (const candUrl of cands) {
+      // Try fetching as blob/dataURL so print preview embeds it reliably
       try {
         const resp = await fetch(candUrl, { mode: "cors", cache: "force-cache" });
         if (resp.ok) {
@@ -1603,6 +1627,7 @@
         }
       } catch (e) {}
 
+      // Fallback: probe via standard Image element
       const okUrl = await probeImageExists(candUrl);
       if (okUrl) return okUrl;
     }
@@ -1739,6 +1764,7 @@
     selectedFilters.portfolio.clear();
     selectedFilters.findings.clear();
     selectedFilters.catpb.clear();
+    selectedFilters.ag.clear();
     rebuildFilterOptions();
     resetAndRender();
   }
@@ -1760,6 +1786,7 @@
     const pfSet = new Set();
     const fndSet = new Set();
     const catpbSet = new Set();
+    const agSet = new Set();
     for (let i = 0; i < items.length; i++) {
       const kd = formatKaratDisplay(items[i].k);
       if (kd && kd !== "N/A") karatSet.add(kd);
@@ -1767,6 +1794,7 @@
       if (items[i].pf) pfSet.add(items[i].pf);
       if (items[i].f) fndSet.add(items[i].f);
       if (items[i].catpb) catpbSet.add(items[i].catpb);
+      if (items[i].ag) agSet.add(items[i].ag);
     }
     if (karatSet.size === 0) KARAT_OPTIONS.forEach(k => karatSet.add(k));
 
@@ -1778,8 +1806,9 @@
     menuOptions.portfolio = [...pfSet].sort();
     menuOptions.findings = [...fndSet].sort();
     menuOptions.catpb = [...catpbSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    menuOptions.ag = [...agSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings", "catpb"]) {
+    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings", "catpb", "ag"]) {
       for (const val of selectedFilters[key]) {
         if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
       }
@@ -1801,6 +1830,8 @@
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
     const selCatpb = selectedFilters.catpb;
+    const selAg = selectedFilters.ag;
+    const selAg = selectedFilters.ag;
     const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
     const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
@@ -1813,6 +1844,7 @@
       if (type !== "portfolio" && selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (type !== "findings" && selFindings.size > 0 && !selFindings.has(it.f)) continue;
       if (type !== "catpb" && selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+      if (type !== "ag" && selAg.size > 0 && !selAg.has(it.ag)) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (type !== "store" && selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -1835,6 +1867,7 @@
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
           (it.catpb && it.catpb.toUpperCase().includes(q)) ||
+          (it.ag && it.ag.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
@@ -1854,6 +1887,8 @@
         qtyMap.set(it.f, (qtyMap.get(it.f) || 0) + pcs);
       } else if (type === "catpb" && it.catpb) {
         qtyMap.set(it.catpb, (qtyMap.get(it.catpb) || 0) + pcs);
+      } else if (type === "ag" && it.ag) {
+        qtyMap.set(it.ag, (qtyMap.get(it.ag) || 0) + pcs);
       } else if (type === "store" && it.s) {
         for (const [stCode, stQty] of Object.entries(it.s)) {
           if (stCode) qtyMap.set(stCode, (qtyMap.get(stCode) || 0) + (Number(stQty) || 1));
@@ -1871,7 +1906,7 @@
   }
 
   function refreshAllMenuCounts() {
-    for (const t of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
+    for (const t of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb", "ag"]) {
       const searchEl = document.querySelector(`#menu-${t} .ms-search`);
       renderMenuItems(t, searchEl ? searchEl.value : "");
     }
@@ -1956,9 +1991,10 @@
       size: ["All Sizes", "Sizes"],
       portfolio: ["All Portfolios", "Portfolios"],
       findings: ["All Findings", "Findings"],
-      catpb: ["All CATPB", "CATPB"]
+      catpb: ["All CATPB", "CATPB"],
+      ag: ["All AG", "AG"]
     };
-    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
+    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb", "ag"]) {
       const btn = document.querySelector(`#ms-${type} .ms-btn`);
       const lbl = btn.querySelector(".lbl");
       const sel = selectedFilters[type];
@@ -2211,6 +2247,7 @@
       if (e.stopPropagation) e.stopPropagation();
     }
     if (!currentModalItem) return;
+    // Keep image zoom at 1x (do not zoom when pressing Key Features)
     if (zoomLevel !== 1) resetZoom();
     renderKeySellingPoints(currentModalItem);
     document.getElementById("kfPopupTitle").textContent = `Key Features • ${currentModalItem.v}`;
@@ -2452,6 +2489,7 @@
       if (selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (selFindings.size > 0 && !selFindings.has(it.f)) continue;
       if (selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+      if (selAg.size > 0 && !selAg.has(it.ag)) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -2548,6 +2586,7 @@
               ${it.pf ? `<span class="tag" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;">${esc(it.pf)}</span>` : ""}
               ${it.f ? `<span class="tag" style="background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;">${esc(it.f)}</span>` : ""}
               ${it.catpb ? `<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;">${esc(it.catpb)}</span>` : ""}
+              ${it.ag ? `<span class="tag" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;">AG: ${esc(it.ag)}</span>` : ""}
             </div>
             <div class="store-box">${storeSummary}</div>
           </div>
@@ -2555,6 +2594,7 @@
       `;
     }).join("");
 
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2611,8 +2651,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2697,6 +2737,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2728,6 +2769,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2775,6 +2817,7 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2797,9 +2840,10 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
       let sheetRowsXml = "";
+      // Header row (Row 1)
       sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
@@ -2864,6 +2908,7 @@
             `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`
           );
           const zeroRow = rowNum - 1;
+          // 92pt row height ~= 1,168,400 EMUs; col M width 18 ~= 1,180,000 EMUs
           drawingAnchors.push(
             `<xdr:oneCellAnchor>` +
             `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from>` +
@@ -2888,7 +2933,7 @@
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-drawing+xml"/>' : ''}
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
 </Types>`;
 
       const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
