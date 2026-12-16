@@ -151,7 +151,7 @@
     .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; gap: 8px; }
     .modal-right { display: flex; flex-direction: column; min-width: 0; }
 
-    @keyframes kfBlink {
+        @keyframes kfBlink {
       0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.9), 0 4px 12px rgba(0,0,0,0.25); opacity: 1; }
       50% { box-shadow: 0 0 0 6px rgba(253, 230, 138, 0), 0 4px 14px rgba(131,39,41,0.45); opacity: 0.72; }
     }
@@ -245,7 +245,7 @@
     .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
     .detail-val { font-size: 0.94rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
 
-    .ksp-box {
+        .ksp-box {
       margin-top: 10px; padding: 11px 13px; background: #fdf2f2; border: 1px solid #f1d4d5;
       border-radius: 10px; text-align: left;
     }
@@ -644,7 +644,7 @@
       <div class="modal-right">
         <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
         <div class="detail-grid" id="modalDetails"></div>
-        <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
+                <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
           <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
           <div class="wt-pills" id="modalWeightsPills"></div>
         </div>
@@ -785,8 +785,8 @@
     }
   }
 
-  const variantGalleryCache = new Map();
-  const variantGalleryResolved = new Map();
+  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
+  const variantGalleryResolved = new Map(); // variantCode -> string[]
 
   function probeImageExists(url) {
     return new Promise(resolve => {
@@ -804,6 +804,7 @@
     if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
 
     const p = (async () => {
+      // Check which Tanishq base responds for _1.jpg first
       let activeBase = null;
       let firstUrl = null;
       for (const base of TANISHQ_CDN_BASES) {
@@ -819,6 +820,7 @@
       const slides = [];
       if (activeBase && firstUrl) {
         slides.push(firstUrl);
+        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
         const extraProbes = [2, 3, 4, 5, 6].map(idx =>
           probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
         );
@@ -827,6 +829,7 @@
           if (u) slides.push(u);
         }
       } else {
+        // Check single unnumbered Tanishq image, then Jewbridge fallback
         const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
         if (uSingle) {
           slides.push(uSingle);
@@ -871,6 +874,7 @@
     const slides = await discoverVariantSlides(v);
     if (!slides || slides.length <= 1) return;
 
+    // Scrub through slides smoothly based on horizontal cursor position across the image box
     const rect = box.getBoundingClientRect();
     const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const slideIdx = Math.floor(relX * slides.length);
@@ -1041,9 +1045,11 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1167,7 +1173,7 @@
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       catpb: String(raw.catpb || raw.CATPB || raw.cat_pb || raw.CAT_PB || raw.pb || "").replace(/\.0$/, "").trim(),
-      ag: String(raw.ag || raw.AG || raw.age_group || raw.AGE_GROUP || raw.ageGroup || raw.AGE || "").replace(/\.0$/, "").trim(),
+      ag: String(raw.ag || raw.AG || raw["A.G"] || raw["A.G."] || raw.age_group || raw.AGE_GROUP || raw.ageGroup || raw.AGE || "").replace(/\.0$/, "").trim(),
       ms: String(raw.ms || "").trim(),
       pf: extractPortfolioValue(raw, String(raw.v || raw.variant || "").trim().toUpperCase()),
       f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").replace(/\.0$/, "").trim(),
@@ -1238,7 +1244,7 @@
     const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
     const pbCol = h.findIndex(x => x === "PB");
     const catpbCol = h.findIndex(x => x.includes("CATPB") || x.includes("CAT_PB") || x === "CAT PB" || x === "PB");
-    const agCol = h.findIndex(x => x === "AG" || x === "AGE" || x.includes("AGE_GROUP") || x.includes("AGE GROUP"));
+    const agCol = h.findIndex(x => x === "AG" || x === "A.G" || x === "A.G." || x === "AGE" || x.includes("AGE_GROUP") || x.includes("AGE GROUP"));
     const msCol = h.findIndex(x => x === "MS STATUS");
     const pfCol = h.findIndex(x => x.includes("PORTFOLIO") || ["PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY"].includes(x));
     const fndCol = h.findIndex(x => x.includes("FINDING") || ["FND", "LOCK TYPE", "SCREW TYPE", "CLASP"].includes(x));
@@ -1482,7 +1488,7 @@
     }
   }
 
-  const SESSION_DURATION_MS = 20 * 60 * 1000;
+  const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
   let sessionLogoutTimer = null;
 
   function applyUnlockedView() {
@@ -1587,6 +1593,7 @@
   async function resolvePrintImageSrc(variantCode) {
     const cands = getImageCandidates(variantCode);
     for (const candUrl of cands) {
+      // Try fetching as blob/dataURL so print preview embeds it reliably
       try {
         const resp = await fetch(candUrl, { mode: "cors", cache: "force-cache" });
         if (resp.ok) {
@@ -1620,6 +1627,7 @@
         }
       } catch (e) {}
 
+      // Fallback: probe via standard Image element
       const okUrl = await probeImageExists(candUrl);
       if (okUrl) return okUrl;
     }
@@ -1941,7 +1949,8 @@
 
     const opts = menuOptions[type].filter(o => !q || o.toUpperCase().includes(q));
     if (!opts.length) {
-      listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No matches</div>`;
+      const emptyMsg = (type === "ag" && menuOptions.ag.length === 0) ? "No AG column/values in current data" : "No matches";
+      listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">${emptyMsg}</div>`;
       return;
     }
     listEl.innerHTML = opts.map(val => {
@@ -2238,6 +2247,7 @@
       if (e.stopPropagation) e.stopPropagation();
     }
     if (!currentModalItem) return;
+    // Keep image zoom at 1x (do not zoom when pressing Key Features)
     if (zoomLevel !== 1) resetZoom();
     renderKeySellingPoints(currentModalItem);
     document.getElementById("kfPopupTitle").textContent = `Key Features • ${currentModalItem.v}`;
@@ -2455,7 +2465,6 @@
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
     const selCatpb = selectedFilters.catpb;
-    const selAg = selectedFilters.ag;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -2585,6 +2594,7 @@
       `;
     }).join("");
 
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2641,8 +2651,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2727,6 +2737,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2758,6 +2769,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2805,6 +2817,7 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2827,9 +2840,10 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
       let sheetRowsXml = "";
+      // Header row (Row 1)
       sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
@@ -2894,6 +2908,7 @@
             `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`
           );
           const zeroRow = rowNum - 1;
+          // 92pt row height ~= 1,168,400 EMUs; col M width 18 ~= 1,180,000 EMUs
           drawingAnchors.push(
             `<xdr:oneCellAnchor>` +
             `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from>` +
@@ -2918,7 +2933,7 @@
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-drawing+xml"/>' : ''}
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
 </Types>`;
 
       const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -3010,7 +3025,7 @@
 </xdr:wsDr>`;
         const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+  ${drawingRels.join("")}
 </Relationships>`;
 
         zipFiles.push(
