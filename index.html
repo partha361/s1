@@ -1312,7 +1312,12 @@
       const data = await resp.json();
       const arr = Array.isArray(data) ? data : (data.items || []);
       if (!arr.length) return false;
-      items = arr.map(normalizeItem);
+      const parsedJsonItems = arr.map(normalizeItem);
+      const hasAnyAg = parsedJsonItems.some(x => x.ag && x.ag.trim());
+      if (!hasAnyAg) {
+        return false;
+      }
+      items = parsedJsonItems;
       selectedVariants.clear();
       await saveItemsToDB("Synced");
       return true;
@@ -1359,7 +1364,7 @@
           );
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
-            const repoSig = `${ef.name}|${ef.sha || ef.size}|v3_pf_fnd`;
+            const repoSig = `${ef.name}|${ef.sha || ef.size}|v4_ag_col`;
             const hasPfFnd = items.some(it => it.pf || it.f);
             if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) {
               return true;
@@ -1434,7 +1439,7 @@
 
       if (!latestFile) return;
 
-      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v3_pf_fnd`;
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v4_ag_col`;
       const hasPfFnd = items.some(it => it.pf || it.f);
       if (!forceReload && sig === lastSyncedSig && items.length > 0 && hasPfFnd) return;
 
@@ -1470,7 +1475,8 @@
     rebuildFilterOptions();
     resetAndRender();
 
-    const synced = await autoFetchFromGitHub(false);
+    const cachedHasAg = items.some(x => x.ag && x.ag.trim());
+    const synced = await autoFetchFromGitHub(!cachedHasAg);
     if (synced) {
       rebuildFilterOptions();
       resetAndRender();
@@ -2612,7 +2618,7 @@
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
     const compact = items.map(it => ({
-      v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ms: it.ms, q: it.q, d: it.d
+      v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ag: it.ag, ms: it.ms, q: it.q, d: it.d
     }));
     const blob = new Blob([JSON.stringify({ items: compact })], { type: "application/json" });
     const a = document.createElement("a");
