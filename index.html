@@ -772,8 +772,8 @@
     }
   }
 
-  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
-  const variantGalleryResolved = new Map(); // variantCode -> string[]
+  const variantGalleryCache = new Map();
+  const variantGalleryResolved = new Map();
 
   function probeImageExists(url) {
     return new Promise(resolve => {
@@ -791,7 +791,6 @@
     if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
 
     const p = (async () => {
-      // Check which Tanishq base responds for _1.jpg first
       let activeBase = null;
       let firstUrl = null;
       for (const base of TANISHQ_CDN_BASES) {
@@ -807,7 +806,6 @@
       const slides = [];
       if (activeBase && firstUrl) {
         slides.push(firstUrl);
-        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
         const extraProbes = [2, 3, 4, 5, 6].map(idx =>
           probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
         );
@@ -816,7 +814,6 @@
           if (u) slides.push(u);
         }
       } else {
-        // Check single unnumbered Tanishq image, then Jewbridge fallback
         const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
         if (uSingle) {
           slides.push(uSingle);
@@ -861,7 +858,6 @@
     const slides = await discoverVariantSlides(v);
     if (!slides || slides.length <= 1) return;
 
-    // Scrub through slides smoothly based on horizontal cursor position across the image box
     const rect = box.getBoundingClientRect();
     const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const slideIdx = Math.floor(relX * slides.length);
@@ -1032,11 +1028,9 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
-    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
-    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1471,7 +1465,7 @@
     }
   }
 
-  const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
+  const SESSION_DURATION_MS = 20 * 60 * 1000;
   let sessionLogoutTimer = null;
 
   function applyUnlockedView() {
@@ -1573,7 +1567,49 @@
     document.getElementById("pdfOptionsModal").classList.remove("open");
   }
 
-  function executeCustomPdfPrint() {
+  async function resolvePrintImageSrc(variantCode) {
+    const cands = getImageCandidates(variantCode);
+    for (const candUrl of cands) {
+      try {
+        const resp = await fetch(candUrl, { mode: "cors", cache: "force-cache" });
+        if (resp.ok) {
+          const buf = await resp.arrayBuffer();
+          if (buf && buf.byteLength > 100) {
+            const objUrl = URL.createObjectURL(new Blob([buf]));
+            try {
+              const img = await new Promise((res, rej) => {
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = rej;
+                im.src = objUrl;
+              });
+              const canvas = document.createElement("canvas");
+              canvas.width = 240;
+              canvas.height = 240;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, 240, 240);
+              const scale = Math.min(240 / img.naturalWidth, 240 / img.naturalHeight);
+              const w = Math.round(img.naturalWidth * scale);
+              const h = Math.round(img.naturalHeight * scale);
+              ctx.drawImage(img, Math.round((240 - w) / 2), Math.round((240 - h) / 2), w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+              URL.revokeObjectURL(objUrl);
+              if (dataUrl && dataUrl.startsWith("data:image/")) return dataUrl;
+            } catch (e) {
+              URL.revokeObjectURL(objUrl);
+            }
+          }
+        }
+      } catch (e) {}
+
+      const okUrl = await probeImageExists(candUrl);
+      if (okUrl) return okUrl;
+    }
+    return cands[0] || "";
+  }
+
+  async function executeCustomPdfPrint() {
     if (selectedVariants.size === 0) return;
     const showImg = document.getElementById("pdfOptImage").checked;
     const showVar = document.getElementById("pdfOptVariant").checked;
@@ -1589,8 +1625,14 @@
     const selectedItems = items.filter(it => selectedVariants.has(it.v));
     const totalQty = getSelectedTotalQty();
 
+    showToast(`Preparing PDF preview with images for ${selectedItems.length} item(s)...`);
+
+    const resolvedSrcs = showImg
+      ? await Promise.all(selectedItems.map(it => resolvePrintImageSrc(it.v)))
+      : selectedItems.map(() => "");
+
     const cardsHtml = selectedItems.map((it, idx) => {
-      const url = getImageUrl(it.v);
+      const url = resolvedSrcs[idx] || getImageUrl(it.v);
       const itemQty = selSizes.size > 0 ? getItemMatchingQty(it, selSizes) : (Number(it.q) || 1);
       const allDetails = Array.isArray(it.d) ? it.d : [];
       const matchingRows = allDetails.filter(r => {
@@ -1655,6 +1697,16 @@
 
     closePdfOptionsModal();
     document.body.classList.add("print-selected-mode");
+
+    const printImgs = Array.from(sheet.querySelectorAll("img"));
+    await Promise.race([
+      Promise.all(printImgs.map(im => im.complete ? Promise.resolve() : new Promise(res => {
+        im.addEventListener("load", res, { once: true });
+        im.addEventListener("error", res, { once: true });
+      }))),
+      new Promise(res => setTimeout(res, 2500))
+    ]);
+
     setTimeout(() => {
       window.print();
       setTimeout(() => document.body.classList.remove("print-selected-mode"), 600);
@@ -2159,7 +2211,6 @@
       if (e.stopPropagation) e.stopPropagation();
     }
     if (!currentModalItem) return;
-    // Keep image zoom at 1x (do not zoom when pressing Key Features)
     if (zoomLevel !== 1) resetZoom();
     renderKeySellingPoints(currentModalItem);
     document.getElementById("kfPopupTitle").textContent = `Key Features • ${currentModalItem.v}`;
@@ -2504,7 +2555,6 @@
       `;
     }).join("");
 
-    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2561,8 +2611,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true); // UTF-8 flag
-      dv.setUint16(8, 0, true); // store (no compression)
+      dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true);
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2647,7 +2697,6 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
-          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2679,7 +2728,6 @@
       }
     } catch (e) {}
 
-    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2727,7 +2775,6 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
-      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2750,10 +2797,9 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1; // Col M (index 12)
+      const designColIdx = headers.length - 1;
 
       let sheetRowsXml = "";
-      // Header row (Row 1)
       sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
@@ -2818,7 +2864,6 @@
             `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`
           );
           const zeroRow = rowNum - 1;
-          // 92pt row height ~= 1,168,400 EMUs; col M width 18 ~= 1,180,000 EMUs
           drawingAnchors.push(
             `<xdr:oneCellAnchor>` +
             `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from>` +
@@ -2843,7 +2888,7 @@
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-drawing+xml"/>' : ''}
 </Types>`;
 
       const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
