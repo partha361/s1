@@ -36,6 +36,7 @@
 
     .filter-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: center; }
     .filter-grid #searchInput { grid-column: span 2; }
+    .filter-grid #ms-ag { grid-column: 1 / -1; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
     /* Custom Multi-Select Dropdown */
@@ -551,6 +552,10 @@
         </div>
       </div>
 
+      <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
+      <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="resetFilters()">Reset</button>
+
       <!-- Multi-Select AG -->
       <div class="ms-wrap" id="ms-ag">
         <button type="button" class="ms-btn" onclick="toggleMenu('ag')"><span class="lbl">All AG</span><span>&#9662;</span></button>
@@ -563,10 +568,6 @@
           <div class="ms-list" id="list-ag"></div>
         </div>
       </div>
-
-      <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
-      <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
-      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="resetFilters()">Reset</button>
     </div>
 
     <div class="status-bar">
