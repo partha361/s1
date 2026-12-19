@@ -29,14 +29,17 @@
     .quote-title { color: #ef4444; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
     .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.9rem; line-height: 1.45; color: #f9fafb; font-weight: 600; }
 
+    /* Hide Auto-Fetch Locator & Auto-Sync GitHub UI */
     .sync-banner, #linkFolderBtn, #mobileNoticeBanner, #storageBadge {
       display: none !important;
     }
 
     .filter-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: center; }
     .filter-grid #searchInput { grid-column: span 2; }
+    .filter-grid #ms-ag { grid-column: 1 / -1; }
     input[type="text"], input[type="number"], input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.88rem; background: #fff; }
 
+    /* Custom Multi-Select Dropdown */
     .ms-wrap { position: relative; width: 100%; }
     .ms-btn {
       width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -65,6 +68,7 @@
     .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 800; }
     .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 
+    /* Side-by-Side Horizontal Catalog Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
     .card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
@@ -113,7 +117,10 @@
       transition: transform 0.15s, background 0.15s;
     }
     .slide-dot.active { background: #fff; transform: scale(1.25); }
-    .modal-thumbs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .modal-thumbs {
+      display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px;
+    }
     .modal-thumb {
       width: 54px; height: 54px; object-fit: contain; background: #fff;
       border: 2px solid #e5e7eb; border-radius: 8px; padding: 3px; cursor: pointer;
@@ -137,12 +144,54 @@
 
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
+    /* Full Details & Smooth Left-Image / Right-Details Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
     .modal-box { background: #fff; border-radius: 14px; max-width: 1180px; width: 100%; padding: 16px; text-align: left; max-height: 95vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); scroll-behavior: smooth; }
     .modal-split { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 18px; align-items: start; }
     .modal-left { display: flex; flex-direction: column; text-align: center; position: sticky; top: 0; gap: 8px; }
     .modal-right { display: flex; flex-direction: column; min-width: 0; }
+
+        @keyframes kfBlink {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.9), 0 4px 12px rgba(0,0,0,0.25); opacity: 1; }
+      50% { box-shadow: 0 0 0 6px rgba(253, 230, 138, 0), 0 4px 14px rgba(131,39,41,0.45); opacity: 0.72; }
+    }
+    @keyframes popupHeaderBlink {
+      0%, 100% { background: #fdf2f2; }
+      50% { background: #fef3c7; }
+    }
+    .img-popup-btn.blinking {
+      animation: kfBlink 1.35s infinite ease-in-out;
+    }
+    .kf-popup-header.blinking {
+      animation: popupHeaderBlink 1.2s ease-in-out 2;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .img-popup-btn {
+      position: absolute; top: 10px; right: 10px; z-index: 25;
+      background: rgba(131, 39, 41, 0.92); color: #fff;
+      border: 1.5px solid #fde68a; border-radius: 8px;
+      padding: 6px 11px; font-size: 0.78rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.14s ease, background 0.15s ease;
+    }
+    .img-popup-btn:hover { background: #681d1f; transform: translateY(-1px); }
+    .kf-popup-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+      z-index: 400; align-items: center; justify-content: center; padding: 14px;
+    }
+    .kf-popup-backdrop.open { display: flex; }
+    .kf-popup-card {
+      background: #fff; border-radius: 14px; max-width: 640px; width: 100%;
+      max-height: 86vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 22px 50px rgba(0,0,0,0.38); border: 2px solid #832729;
+    }
+    .kf-popup-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      border-bottom: 1px solid #f1d4d5; padding-bottom: 10px; margin-bottom: 12px;
+    }
 
     .zoom-stage {
       position: relative; width: 100%; height: 520px; min-height: 360px;
@@ -169,12 +218,25 @@
     }
     .zoom-stage.fullscreen .fs-exit-btn { display: inline-block; }
 
+    /* Prev / Select / Next Bar Directly Below Left Image */
     .modal-quick-nav {
       display: flex; align-items: stretch; justify-content: space-between;
       gap: 8px; margin-top: 4px; width: 100%;
     }
     .modal-quick-nav .btn { padding: 11px 12px; font-size: 0.92rem; transition: transform 0.12s ease, background 0.15s ease; }
     .modal-quick-nav .btn:active { transform: scale(0.97); }
+
+    .zoom-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px; margin-top: 8px; padding: 7px 10px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+    }
+    .z-btn {
+      background: #fff; border: 1px solid #cbd5e1; color: #1e293b;
+      border-radius: 6px; padding: 5px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .z-btn:hover { background: #fdf2f2; border-color: #832729; color: #832729; }
+    .z-slider { width: 120px; accent-color: #832729; cursor: pointer; }
 
     .detail-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -183,6 +245,18 @@
     .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; }
     .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
     .detail-val { font-size: 0.94rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
+
+        .ksp-box {
+      margin-top: 10px; padding: 11px 13px; background: #fdf2f2; border: 1px solid #f1d4d5;
+      border-radius: 10px; text-align: left;
+    }
+    .ksp-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .ksp-title { font-size: 0.78rem; font-weight: 800; color: #832729; text-transform: uppercase; letter-spacing: 0.4px; }
+    .ksp-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 0.85rem; color: #1f2937; line-height: 1.42; }
+    .ksp-list li b { color: #832729; }
 
     .wt-pills-box {
       margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a;
@@ -213,6 +287,7 @@
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
 
+    /* Floating Selection Bar (Appears only when >= 1 product is selected) */
     .sel-float-bar {
       display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
@@ -275,6 +350,7 @@
   <button type="button" class="btn btn-light" style="padding:6px 10px;font-size:0.78rem;" onclick="clearSelection()">Clear</button>
 </div>
 
+<!-- PDF Field Selection Modal -->
 <div class="modal no-print" id="pdfOptionsModal" onmousedown="if(event.target===this) closePdfOptionsModal()">
   <div class="modal-box" style="max-width:440px;text-align:left;" onclick="event.stopPropagation()">
     <h3 style="margin:0 0 6px;color:#832729;font-size:1.12rem;">PDF Print Field Options</h3>
@@ -296,7 +372,9 @@
   </div>
 </div>
 
+<!-- Dedicated Clean Print Sheet (Rendered Only During PDF Print) -->
 <div id="customPrintSheet" style="display:none;"></div>
+
 <div id="toast" class="toast">Saving this page is restricted.</div>
 
 <div id="lockScreen" class="lock-overlay">
@@ -304,15 +382,15 @@
     <div class="quote-title">Right product, right customer, right approach</div>
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
-  <form class="lock-card" onsubmit="unlockApp(event)">
+  <form id="lockForm" class="lock-card" onsubmit="return unlockApp(event)">
     <h2 style="margin:0 0 6px;color:#832729;font-size:1.25rem;">EASY PRODUCT FINDER</h2>
     <p style="margin:0 0 14px;color:#6b7280;font-size:0.88rem;">Enter password to access catalogue</p>
-    <input type="password" id="passInput" inputmode="numeric" placeholder="Enter Password" required autofocus style="text-align:center;font-size:1.1rem;letter-spacing:3px;margin-bottom:8px;" />
+    <input type="password" id="passInput" inputmode="numeric" placeholder="Enter Password" autofocus style="text-align:center;font-size:1.1rem;letter-spacing:3px;margin-bottom:8px;" />
     <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:0.82rem;color:#4b5563;margin-bottom:8px;cursor:pointer;">
       <input type="checkbox" onchange="document.getElementById('passInput').type = this.checked ? 'text' : 'password'" /> Show Password
     </label>
     <div id="passError" style="color:#dc2626;font-size:0.82rem;min-height:18px;margin-bottom:8px;"></div>
-    <button type="submit" id="unlockSubmitBtn" onclick="unlockApp(event)" class="btn btn-primary" style="width:100%;padding:10px;">Unlock</button>
+    <button type="button" id="unlockSubmitBtn" onclick="return unlockApp(event)" class="btn btn-primary" style="width:100%;padding:10px;">Unlock</button>
   </form>
 </div>
 
@@ -354,10 +432,12 @@
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
   </div>
 
+  <!-- Multi-Select Filters & Catalogue -->
   <div class="panel">
     <div class="filter-grid no-print" style="margin-bottom:12px;">
       <input type="text" id="searchInput" placeholder="Search Variant, Lot No, Portfolio, Findings, Store..." oninput="resetAndRender()" />
 
+      <!-- Multi-Select Product -->
       <div class="ms-wrap" id="ms-product">
         <button type="button" class="ms-btn" onclick="toggleMenu('product')"><span class="lbl">All Products</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-product">
@@ -370,6 +450,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Category -->
       <div class="ms-wrap" id="ms-category">
         <button type="button" class="ms-btn" onclick="toggleMenu('category')"><span class="lbl">All Categories</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-category">
@@ -382,6 +463,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Store -->
       <div class="ms-wrap" id="ms-store">
         <button type="button" class="ms-btn" onclick="toggleMenu('store')"><span class="lbl">All Stores</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-store">
@@ -394,6 +476,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Weight Range -->
       <div class="ms-wrap" id="ms-weight">
         <button type="button" class="ms-btn" onclick="toggleMenu('weight')"><span class="lbl">All Weights</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-weight">
@@ -405,6 +488,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Karat -->
       <div class="ms-wrap" id="ms-karat">
         <button type="button" class="ms-btn" onclick="toggleMenu('karat')"><span class="lbl">All Karats</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-karat">
@@ -416,6 +500,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Size -->
       <div class="ms-wrap" id="ms-size">
         <button type="button" class="ms-btn" onclick="toggleMenu('size')"><span class="lbl">All Sizes</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-size">
@@ -428,6 +513,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Portfolio -->
       <div class="ms-wrap" id="ms-portfolio">
         <button type="button" class="ms-btn" onclick="toggleMenu('portfolio')"><span class="lbl">All Portfolios</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-portfolio">
@@ -440,6 +526,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select Findings -->
       <div class="ms-wrap" id="ms-findings">
         <button type="button" class="ms-btn" onclick="toggleMenu('findings')"><span class="lbl">All Findings</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-findings">
@@ -452,6 +539,7 @@
         </div>
       </div>
 
+      <!-- Multi-Select CATPB -->
       <div class="ms-wrap" id="ms-catpb">
         <button type="button" class="ms-btn" onclick="toggleMenu('catpb')"><span class="lbl">All CATPB</span><span>&#9662;</span></button>
         <div class="ms-menu" id="menu-catpb">
@@ -467,6 +555,19 @@
       <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
       <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="resetFilters()">Reset</button>
+
+      <!-- Multi-Select AG -->
+      <div class="ms-wrap" id="ms-ag">
+        <button type="button" class="ms-btn" onclick="toggleMenu('ag')"><span class="lbl">All AG</span><span>&#9662;</span></button>
+        <div class="ms-menu" id="menu-ag">
+          <input type="text" class="ms-search" placeholder="Search AG..." oninput="filterMenuList('ag', this.value)" />
+          <div class="ms-actions">
+            <button type="button" onclick="selectAllMenu('ag', true)">Select All</button>
+            <button type="button" onclick="selectAllMenu('ag', false)">Clear</button>
+          </div>
+          <div class="ms-list" id="list-ag"></div>
+        </div>
+      </div>
     </div>
 
     <div class="status-bar">
@@ -480,13 +581,44 @@
       <div id="pageInfo" style="font-size:0.84rem;color:#6b7280;font-weight:600;"></div>
     </div>
 
+    <!-- Side-by-Side Unique Variant Image Grid -->
     <div class="catalog-grid" id="catalogGrid"></div>
 
     <div class="pager no-print">
-      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo for details</div>
+      <div style="font-size:0.82rem;color:#6b7280;">Move cursor across image to slide views &bull; Click photo or <b>Zoom</b> for details</div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button type="button" class="btn btn-primary" style="padding:9px 18px;font-size:0.88rem;" id="loadMoreBtn" onclick="loadMoreItems()">Load More</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full Details + Interactive Image Zoom Modal -->
+
+<!-- Top-Corner Triggered Key Features Popup -->
+<div class="kf-popup-backdrop" id="keyFeaturesPopup" onmousedown="if(event.target===this) closeKeyFeaturesPopup()">
+  <div class="kf-popup-card" onclick="event.stopPropagation()">
+    <div class="kf-popup-header blinking" id="kfPopupHeader">
+      <div>
+        <div id="kfPopupTitle" style="font-size:1.06rem;font-weight:900;color:#832729;">Key Features &amp; Selling Points</div>
+        <div id="kfPopupSub" style="font-size:0.8rem;color:#4b5563;font-weight:700;margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 9px;font-size:0.75rem;" onclick="checkProductDesignInPopup()">Check Product Design</button>
+        <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.75rem;" onclick="askGeminiAboutCurrentItem()">Check with Gemini &#8599;</button>
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.75rem;" onclick="copySellingPitch()">Copy Pitch</button>
+        <button type="button" class="btn btn-danger" style="padding:5px 9px;font-size:0.75rem;" onclick="closeKeyFeaturesPopup()">&times;</button>
+      </div>
+    </div>
+    <div id="kfDesignPreviewBar" style="display:none;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+      <div style="font-size:0.76rem;font-weight:800;color:#1e3a8a;margin-bottom:6px;" id="kfDesignInfoText">Product Design Views</div>
+      <div id="kfDesignThumbs" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+    </div>
+    <div class="ksp-title" style="margin-bottom:6px;">Key Selling Features (5 Points — English)</div>
+    <ul class="ksp-list" id="kfPopupEnList"></ul>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #e5b8ba;">
+      <div class="ksp-title" style="margin-bottom:6px;">முக்கிய விற்பனை சிறப்பம்சங்கள் (5 Points — தமிழ்)</div>
+      <ul class="ksp-list" id="kfPopupTaList"></ul>
     </div>
   </div>
 </div>
@@ -496,6 +628,7 @@
     <div class="modal-split">
       <div class="modal-left">
         <div class="zoom-stage" id="zoomStage">
+          <button type="button" class="img-popup-btn blinking" onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" onclick="event.preventDefault(); event.stopPropagation(); openKeyFeaturesPopup(event);">&#10024; Key Features</button>
           <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
           <img id="modalImg" src="" alt="Design" />
         </div>
@@ -512,7 +645,7 @@
       <div class="modal-right">
         <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
         <div class="detail-grid" id="modalDetails"></div>
-        <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
+                <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
           <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
           <div class="wt-pills" id="modalWeightsPills"></div>
         </div>
@@ -569,8 +702,8 @@
   const KARAT_OPTIONS = ["22KT", "18KT", "14KT"];
 
   let items = [];
-  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set(), catpb: new Set() };
-  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [], catpb: [] };
+  const selectedFilters = { product: new Set(), category: new Set(), store: new Set(), weight: new Set(), karat: new Set(), size: new Set(), portfolio: new Set(), findings: new Set(), catpb: new Set(), ag: new Set() };
+  let menuOptions = { product: [], category: [], store: [], weight: WEIGHT_RANGES.map(w => w.id), karat: [...KARAT_OPTIONS], size: [], portfolio: [], findings: [], catpb: [], ag: [] };
   const selectedVariants = new Set();
 
   let filteredCache = [];
@@ -653,8 +786,8 @@
     }
   }
 
-  const variantGalleryCache = new Map();
-  const variantGalleryResolved = new Map();
+  const variantGalleryCache = new Map(); // variantCode -> Promise<string[]> or resolved string[]
+  const variantGalleryResolved = new Map(); // variantCode -> string[]
 
   function probeImageExists(url) {
     return new Promise(resolve => {
@@ -672,6 +805,7 @@
     if (variantGalleryCache.has(code)) return variantGalleryCache.get(code);
 
     const p = (async () => {
+      // Check which Tanishq base responds for _1.jpg first
       let activeBase = null;
       let firstUrl = null;
       for (const base of TANISHQ_CDN_BASES) {
@@ -687,6 +821,7 @@
       const slides = [];
       if (activeBase && firstUrl) {
         slides.push(firstUrl);
+        // Probe _2.jpg through _6.jpg in parallel on the matching Tanishq CDN!
         const extraProbes = [2, 3, 4, 5, 6].map(idx =>
           probeImageExists(`${activeBase}${encodeURIComponent(code)}_${idx}.jpg`)
         );
@@ -695,6 +830,7 @@
           if (u) slides.push(u);
         }
       } else {
+        // Check single unnumbered Tanishq image, then Jewbridge fallback
         const uSingle = await probeImageExists(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(code)}.jpg`);
         if (uSingle) {
           slides.push(uSingle);
@@ -739,6 +875,7 @@
     const slides = await discoverVariantSlides(v);
     if (!slides || slides.length <= 1) return;
 
+    // Scrub through slides smoothly based on horizontal cursor position across the image box
     const rect = box.getBoundingClientRect();
     const relX = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const slideIdx = Math.floor(relX * slides.length);
@@ -791,7 +928,7 @@
       if (!isDragging) return;
       isDragging = false;
       stage.classList.remove("dragging");
-      if (!hasMoved && !e.target.closest(".fs-exit-btn")) {
+      if (!hasMoved && !e.target.closest(".fs-exit-btn, .img-popup-btn")) {
         const rect = stage.getBoundingClientRect();
         const clickOffsetX = (rect.left + rect.width / 2) - e.clientX;
         const clickOffsetY = (rect.top + rect.height / 2) - e.clientY;
@@ -909,9 +1046,11 @@
     const c = String(v || "").trim().toUpperCase();
     if (!c) return [];
     const list = [];
+    // 1st preference: Tanishq.co.in catalog image using full variant code (e.g. 512515EKNAAAP3)
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`);
     list.push(`${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`);
+    // 2nd preference (fallback): Existing Jewbridge catalog link using 7-char design code
     if (c.length >= 9) {
       list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
     }
@@ -1035,6 +1174,7 @@
       k: formatKaratRaw(raw.k || raw.kt || raw.karat || ""),
       pb: String(raw.pb || "").trim(),
       catpb: String(raw.catpb || raw.CATPB || raw.cat_pb || raw.CAT_PB || raw.pb || "").replace(/\.0$/, "").trim(),
+      ag: String(raw.ag || raw.AG || raw["A.G"] || raw["A.G."] || raw.age_group || raw.AGE_GROUP || raw.ageGroup || raw.AGE || "").replace(/\.0$/, "").trim(),
       ms: String(raw.ms || "").trim(),
       pf: extractPortfolioValue(raw, String(raw.v || raw.variant || "").trim().toUpperCase()),
       f: String(raw.f || raw.findings || raw.finding || raw.FINDINGS || raw.FINDING || raw.finding_type || raw.FINDING_TYPE || "").replace(/\.0$/, "").trim(),
@@ -1105,6 +1245,7 @@
     const ktCol = h.findIndex(x => ["KT", "KARAT", "KARATAGE", "PURITY", "K"].includes(x));
     const pbCol = h.findIndex(x => x === "PB");
     const catpbCol = h.findIndex(x => x.includes("CATPB") || x.includes("CAT_PB") || x === "CAT PB" || x === "PB");
+    const agCol = h.findIndex(x => x === "AG" || x === "A.G" || x === "A.G." || x === "AGE" || x.includes("AGE_GROUP") || x.includes("AGE GROUP"));
     const msCol = h.findIndex(x => x === "MS STATUS");
     const pfCol = h.findIndex(x => x.includes("PORTFOLIO") || ["PF", "COLLECTION", "SUB CATEGORY", "SUBCATEGORY"].includes(x));
     const fndCol = h.findIndex(x => x.includes("FINDING") || ["FND", "LOCK TYPE", "SCREW TYPE", "CLASP"].includes(x));
@@ -1137,6 +1278,7 @@
           k: formatKaratRaw(ktCol >= 0 ? r[ktCol] : ""),
           pb: pbCol >= 0 ? String(r[pbCol] || "").trim() : "",
           catpb: catpbCol >= 0 ? String(r[catpbCol] || "").replace(/\.0$/, "").trim() : (pbCol >= 0 ? String(r[pbCol] || "").trim() : ""),
+          ag: agCol >= 0 ? String(r[agCol] || "").replace(/\.0$/, "").trim() : "",
           ms: msCol >= 0 ? String(r[msCol] || "").trim() : "",
           pf: extractPortfolioValue({ pf: pfCol >= 0 ? r[pfCol] : "" }, variant),
           f: fndCol >= 0 ? String(r[fndCol] || "").replace(/\.0$/, "").trim() : "",
@@ -1156,6 +1298,7 @@
         }
         if (!entry.pf && pfCol >= 0 && r[pfCol]) entry.pf = String(r[pfCol]).trim();
         if (!entry.f && fndCol >= 0 && r[fndCol]) entry.f = String(r[fndCol]).trim();
+        if (!entry.ag && agCol >= 0 && r[agCol]) entry.ag = String(r[agCol]).replace(/\.0$/, "").trim();
         if (storeCode) entry.s[storeCode] = (entry.s[storeCode] || 0) + rowQty;
         entry.d.push(piece);
       }
@@ -1170,7 +1313,12 @@
       const data = await resp.json();
       const arr = Array.isArray(data) ? data : (data.items || []);
       if (!arr.length) return false;
-      items = arr.map(normalizeItem);
+      const parsedJsonItems = arr.map(normalizeItem);
+      const hasAnyAg = parsedJsonItems.some(x => x.ag && x.ag.trim());
+      if (!hasAnyAg) {
+        return false;
+      }
+      items = parsedJsonItems;
       selectedVariants.clear();
       await saveItemsToDB("Synced");
       return true;
@@ -1217,7 +1365,7 @@
           );
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
-            const repoSig = `${ef.name}|${ef.sha || ef.size}|v3_pf_fnd`;
+            const repoSig = `${ef.name}|${ef.sha || ef.size}|v4_ag_col`;
             const hasPfFnd = items.some(it => it.pf || it.f);
             if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) {
               return true;
@@ -1292,7 +1440,7 @@
 
       if (!latestFile) return;
 
-      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v3_pf_fnd`;
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v4_ag_col`;
       const hasPfFnd = items.some(it => it.pf || it.f);
       if (!forceReload && sig === lastSyncedSig && items.length > 0 && hasPfFnd) return;
 
@@ -1328,7 +1476,8 @@
     rebuildFilterOptions();
     resetAndRender();
 
-    const synced = await autoFetchFromGitHub(false);
+    const cachedHasAg = items.some(x => x.ag && x.ag.trim());
+    const synced = await autoFetchFromGitHub(!cachedHasAg);
     if (synced) {
       rebuildFilterOptions();
       resetAndRender();
@@ -1346,7 +1495,7 @@
     }
   }
 
-  const SESSION_DURATION_MS = 20 * 60 * 1000;
+  const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
   let sessionLogoutTimer = null;
 
   function applyUnlockedView() {
@@ -1448,7 +1597,51 @@
     document.getElementById("pdfOptionsModal").classList.remove("open");
   }
 
-  function executeCustomPdfPrint() {
+  async function resolvePrintImageSrc(variantCode) {
+    const cands = getImageCandidates(variantCode);
+    for (const candUrl of cands) {
+      // Try fetching as blob/dataURL so print preview embeds it reliably
+      try {
+        const resp = await fetch(candUrl, { mode: "cors", cache: "force-cache" });
+        if (resp.ok) {
+          const buf = await resp.arrayBuffer();
+          if (buf && buf.byteLength > 100) {
+            const objUrl = URL.createObjectURL(new Blob([buf]));
+            try {
+              const img = await new Promise((res, rej) => {
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = rej;
+                im.src = objUrl;
+              });
+              const canvas = document.createElement("canvas");
+              canvas.width = 240;
+              canvas.height = 240;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, 240, 240);
+              const scale = Math.min(240 / img.naturalWidth, 240 / img.naturalHeight);
+              const w = Math.round(img.naturalWidth * scale);
+              const h = Math.round(img.naturalHeight * scale);
+              ctx.drawImage(img, Math.round((240 - w) / 2), Math.round((240 - h) / 2), w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+              URL.revokeObjectURL(objUrl);
+              if (dataUrl && dataUrl.startsWith("data:image/")) return dataUrl;
+            } catch (e) {
+              URL.revokeObjectURL(objUrl);
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Fallback: probe via standard Image element
+      const okUrl = await probeImageExists(candUrl);
+      if (okUrl) return okUrl;
+    }
+    return cands[0] || "";
+  }
+
+  async function executeCustomPdfPrint() {
     if (selectedVariants.size === 0) return;
     const showImg = document.getElementById("pdfOptImage").checked;
     const showVar = document.getElementById("pdfOptVariant").checked;
@@ -1464,8 +1657,14 @@
     const selectedItems = items.filter(it => selectedVariants.has(it.v));
     const totalQty = getSelectedTotalQty();
 
+    showToast(`Preparing PDF preview with images for ${selectedItems.length} item(s)...`);
+
+    const resolvedSrcs = showImg
+      ? await Promise.all(selectedItems.map(it => resolvePrintImageSrc(it.v)))
+      : selectedItems.map(() => "");
+
     const cardsHtml = selectedItems.map((it, idx) => {
-      const url = getImageUrl(it.v);
+      const url = resolvedSrcs[idx] || getImageUrl(it.v);
       const itemQty = selSizes.size > 0 ? getItemMatchingQty(it, selSizes) : (Number(it.q) || 1);
       const allDetails = Array.isArray(it.d) ? it.d : [];
       const matchingRows = allDetails.filter(r => {
@@ -1530,6 +1729,16 @@
 
     closePdfOptionsModal();
     document.body.classList.add("print-selected-mode");
+
+    const printImgs = Array.from(sheet.querySelectorAll("img"));
+    await Promise.race([
+      Promise.all(printImgs.map(im => im.complete ? Promise.resolve() : new Promise(res => {
+        im.addEventListener("load", res, { once: true });
+        im.addEventListener("error", res, { once: true });
+      }))),
+      new Promise(res => setTimeout(res, 2500))
+    ]);
+
     setTimeout(() => {
       window.print();
       setTimeout(() => document.body.classList.remove("print-selected-mode"), 600);
@@ -1562,6 +1771,7 @@
     selectedFilters.portfolio.clear();
     selectedFilters.findings.clear();
     selectedFilters.catpb.clear();
+    selectedFilters.ag.clear();
     rebuildFilterOptions();
     resetAndRender();
   }
@@ -1583,6 +1793,7 @@
     const pfSet = new Set();
     const fndSet = new Set();
     const catpbSet = new Set();
+    const agSet = new Set();
     for (let i = 0; i < items.length; i++) {
       const kd = formatKaratDisplay(items[i].k);
       if (kd && kd !== "N/A") karatSet.add(kd);
@@ -1590,6 +1801,7 @@
       if (items[i].pf) pfSet.add(items[i].pf);
       if (items[i].f) fndSet.add(items[i].f);
       if (items[i].catpb) catpbSet.add(items[i].catpb);
+      if (items[i].ag) agSet.add(items[i].ag);
     }
     if (karatSet.size === 0) KARAT_OPTIONS.forEach(k => karatSet.add(k));
 
@@ -1601,8 +1813,9 @@
     menuOptions.portfolio = [...pfSet].sort();
     menuOptions.findings = [...fndSet].sort();
     menuOptions.catpb = [...catpbSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    menuOptions.ag = [...agSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings", "catpb"]) {
+    for (const key of ["product", "category", "store", "karat", "size", "portfolio", "findings", "catpb", "ag"]) {
       for (const val of selectedFilters[key]) {
         if (!menuOptions[key].includes(val)) selectedFilters[key].delete(val);
       }
@@ -1624,6 +1837,7 @@
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
     const selCatpb = selectedFilters.catpb;
+    const selAg = selectedFilters.ag;
     const minWtVal = parseFloat(document.getElementById("minWtInput")?.value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput")?.value);
     const activeRanges = WEIGHT_RANGES.filter(r => selWeights.has(r.id));
@@ -1636,6 +1850,7 @@
       if (type !== "portfolio" && selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (type !== "findings" && selFindings.size > 0 && !selFindings.has(it.f)) continue;
       if (type !== "catpb" && selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+      if (type !== "ag" && selAg.size > 0 && !selAg.has(it.ag)) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (type !== "store" && selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -1658,6 +1873,7 @@
           (it.pf && it.pf.toUpperCase().includes(q)) ||
           (it.f && it.f.toUpperCase().includes(q)) ||
           (it.catpb && it.catpb.toUpperCase().includes(q)) ||
+          (it.ag && it.ag.toUpperCase().includes(q)) ||
           itemStoreKeys.some(st => st.includes(q)) ||
           (w !== null && String(w).includes(q));
         const matchLot = !matchBasic && Array.isArray(it.d) && it.d.some(row => String(row[1] || "").includes(q));
@@ -1677,6 +1893,8 @@
         qtyMap.set(it.f, (qtyMap.get(it.f) || 0) + pcs);
       } else if (type === "catpb" && it.catpb) {
         qtyMap.set(it.catpb, (qtyMap.get(it.catpb) || 0) + pcs);
+      } else if (type === "ag" && it.ag) {
+        qtyMap.set(it.ag, (qtyMap.get(it.ag) || 0) + pcs);
       } else if (type === "store" && it.s) {
         for (const [stCode, stQty] of Object.entries(it.s)) {
           if (stCode) qtyMap.set(stCode, (qtyMap.get(stCode) || 0) + (Number(stQty) || 1));
@@ -1694,7 +1912,7 @@
   }
 
   function refreshAllMenuCounts() {
-    for (const t of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
+    for (const t of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb", "ag"]) {
       const searchEl = document.querySelector(`#menu-${t} .ms-search`);
       renderMenuItems(t, searchEl ? searchEl.value : "");
     }
@@ -1738,7 +1956,8 @@
 
     const opts = menuOptions[type].filter(o => !q || o.toUpperCase().includes(q));
     if (!opts.length) {
-      listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">No matches</div>`;
+      const emptyMsg = (type === "ag" && menuOptions.ag.length === 0) ? "No AG column/values in current data" : "No matches";
+      listEl.innerHTML = `<div style="font-size:0.8rem;color:#9ca3af;padding:6px;">${emptyMsg}</div>`;
       return;
     }
     listEl.innerHTML = opts.map(val => {
@@ -1779,9 +1998,10 @@
       size: ["All Sizes", "Sizes"],
       portfolio: ["All Portfolios", "Portfolios"],
       findings: ["All Findings", "Findings"],
-      catpb: ["All CATPB", "CATPB"]
+      catpb: ["All CATPB", "CATPB"],
+      ag: ["All AG", "AG"]
     };
-    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb"]) {
+    for (const type of ["product", "category", "store", "weight", "karat", "size", "portfolio", "findings", "catpb", "ag"]) {
       const btn = document.querySelector(`#ms-${type} .ms-btn`);
       const lbl = btn.querySelector(".lbl");
       const sel = selectedFilters[type];
@@ -1830,6 +2050,7 @@
   }
 
   function toggleSelectPage() {
+    const start = 0;
     const slice = filteredCache.slice(0, Math.min(filteredCache.length, visibleCount));
     const allSelected = slice.length > 0 && slice.every(idx => selectedVariants.has(items[idx].v));
     slice.forEach(idx => {
@@ -1935,6 +2156,153 @@
     renderModalLotRows(currentModalItem, document.getElementById("lotSearchInput").value);
   }
 
+  function buildKeySellingPoints(it) {
+    const karatDisp = formatKaratDisplay(it.k);
+    const wtDisp = formatWeight(it);
+    const catUpper = String(it.c || "").toUpperCase();
+    const prodStr = it.p || "Jewellery piece";
+    const pfStr = it.pf ? `Portfolio ${it.pf}` : "curated line";
+    const fndStr = it.f ? `Finding ${it.f}` : "secure fitting";
+    const sizes = getItemSizes(it);
+    const szText = sizes.length ? `Sizes: ${sizes.join(", ")}` : "Easy wear fit";
+    const stCount = it.s ? Object.keys(it.s).length : 0;
+
+    const p1 = catUpper.includes("STUD") || catUpper.includes("DIAMOND")
+      ? `<b>Craftsmanship:</b> Precision stone setting and smooth ${karatDisp} finishing (${wtDisp}) for sparkle and all-day comfort.`
+      : `<b>Craftsmanship:</b> Detailed ${karatDisp} finishing at ${wtDisp} with balanced weight and ${fndStr} for everyday durability.`;
+
+    const p2 = `<b>Design &amp; Styling:</b> ${prodStr} in ${pfStr}${it.catpb ? ` (${it.catpb})` : ""}, offering clean contours suited to modern and traditional outfits.`;
+
+    const p3 = `<b>Weight &amp; Comfort:</b> Light-to-balanced feel at ${wtDisp} (${szText}), ideal for extended daily wear without heaviness.`;
+
+    const p4 = `<b>Gifting &amp; Occasions:</b> Strong choice for birthdays, anniversaries, festive wear, or self-purchase with ${karatDisp} purity confidence.`;
+
+    const p5 = `<b>Availability &amp; Stock:</b> Ready across ${stCount} store${stCount === 1 ? "" : "s"} (${it.q} pc${it.q === 1 ? "" : "s"} total) for quick counter fulfillment or transfer.`;
+
+    return [p1, p2, p3, p4, p5];
+  }
+
+  function buildTamilSellingPoints(it) {
+    const karatDisp = formatKaratDisplay(it.k);
+    const wtDisp = formatWeight(it);
+    const catUpper = String(it.c || "").toUpperCase();
+    const prodStr = it.p || "நகை";
+    const pfStr = it.pf ? `போர்ட்ஃபோலியோ ${it.pf}` : "சிறப்புத் தொகுப்பு";
+    const fndStr = it.f ? `ஃபைண்டிங் ${it.f}` : "பாதுகாப்பான அமைப்பு";
+    const sizes = getItemSizes(it);
+    const szText = sizes.length ? `சைஸ்: ${sizes.join(", ")}` : "வசதியான அளவு";
+    const stCount = it.s ? Object.keys(it.s).length : 0;
+
+    const t1 = catUpper.includes("STUD") || catUpper.includes("DIAMOND")
+      ? `<b>கைவினைத்திறன்:</b> ${karatDisp} (${wtDisp}) தரத்தில் துல்லியமான கல் பதிப்பு மற்றும் மென்மையான வேலைப்பாடு, நாள் முழுவதும் அணிய ஏற்றது.`
+      : `<b>கைவினைத்திறன்:</b> ${karatDisp} தரத்தில் ${wtDisp} எடையுடன் சீரான வடிவமைப்பு மற்றும் உறுதியான ${fndStr} கொண்ட நேர்த்தியான நகை.`;
+
+    const t2 = `<b>வடிவமைப்பு சிறப்பு:</b> ${prodStr} (${pfStr}${it.catpb ? ` • ${it.catpb}` : ""}) — மாடர்ன் மற்றும் பாரம்பரிய உடைகளுக்கு எளிதில் பொருந்தும் வடிவம்.`;
+
+    const t3 = `<b>எடை &amp; அணியும் வசதி:</b> ${wtDisp} எடையில் (${szText}) களைப்பின்றி நீண்ட நேரம் அணியக்கூடிய வசதியான அமைப்பு.`;
+
+    const t4 = `<b>பரிசளிப்பு &amp; விசேஷங்கள்:</b> பிறந்தநாள், திருமண நாள், பண்டிகை மற்றும் சுய பயன்பாட்டிற்கு ${karatDisp} தர உறுதியுடன் சிறந்த தேர்வு.`;
+
+    const t5 = `<b>கையிருப்பு விவரம்:</b> ${stCount} கிளைகளில் (${it.q} எண்ணிக்கை) கிடைப்பதால் வாடிக்கையாளருக்கு உடனடித் தேர்வு செய்ய வசதியானது.`;
+
+    return [t1, t2, t3, t4, t5];
+  }
+
+  function renderKeySellingPoints(it) {
+    const listEl = document.getElementById("modalKspList");
+    const taListEl = document.getElementById("modalKspTamilList");
+    const kfEnEl = document.getElementById("kfPopupEnList");
+    const kfTaEl = document.getElementById("kfPopupTaList");
+    if (!it) return;
+
+    const pts = buildKeySellingPoints(it);
+    const taPts = buildTamilSellingPoints(it);
+    const enHtml = pts.map(p => `<li class="selectable">${p}</li>`).join("");
+    const taHtml = taPts.map(p => `<li class="selectable">${p}</li>`).join("");
+
+    if (listEl) listEl.innerHTML = enHtml;
+    if (taListEl) taListEl.innerHTML = taHtml;
+    if (kfEnEl) kfEnEl.innerHTML = enHtml;
+    if (kfTaEl) kfTaEl.innerHTML = taHtml;
+  }
+
+  function checkProductDesignInPopup() {
+    if (!currentModalItem) return;
+    const it = currentModalItem;
+    const bar = document.getElementById("kfDesignPreviewBar");
+    const info = document.getElementById("kfDesignInfoText");
+    const thumbs = document.getElementById("kfDesignThumbs");
+    if (!bar || !info || !thumbs) return;
+    bar.style.display = "block";
+    const designCode = it.v.length >= 9 ? it.v.substring(2, 9) : it.v;
+    info.textContent = `Design Check: ${it.v} (Design Code: ${designCode} • Category: ${it.c || "N/A"} • Karat: ${formatKaratDisplay(it.k)})`;
+    thumbs.innerHTML = `<span style="font-size:0.76rem;color:#64748b;">Checking design views...</span>`;
+    discoverVariantSlides(it.v).then(slides => {
+      if (!slides || !slides.length) {
+        thumbs.innerHTML = `<span style="font-size:0.76rem;color:#9ca3af;">No extra angle images found.</span>`;
+        return;
+      }
+      thumbs.innerHTML = slides.map((sUrl, sIdx) =>
+        `<img src="${sUrl}" class="modal-thumb ${sIdx === 0 ? "active" : ""}" title="View ${sIdx + 1}" onclick="selectModalSlide('${esc(it.v)}', ${sIdx}, this); document.querySelectorAll('#kfDesignThumbs .modal-thumb').forEach((el, i) => el.classList.toggle('active', i === ${sIdx}));" />`
+      ).join("");
+    });
+  }
+
+  function openKeyFeaturesPopup(e) {
+    if (e) {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+    }
+    if (!currentModalItem) return;
+    // Keep image zoom at 1x (do not zoom when pressing Key Features)
+    if (zoomLevel !== 1) resetZoom();
+    renderKeySellingPoints(currentModalItem);
+    document.getElementById("kfPopupTitle").textContent = `Key Features • ${currentModalItem.v}`;
+    document.getElementById("kfPopupSub").textContent =
+      `${currentModalItem.p || "Item"} • ${formatKaratDisplay(currentModalItem.k)} • ${formatWeight(currentModalItem)}`;
+    const hdr = document.getElementById("kfPopupHeader");
+    if (hdr) {
+      hdr.classList.remove("blinking");
+      void hdr.offsetWidth;
+      hdr.classList.add("blinking");
+    }
+    const bar = document.getElementById("kfDesignPreviewBar");
+    if (bar) bar.style.display = "none";
+    document.getElementById("keyFeaturesPopup").classList.add("open");
+  }
+
+  function closeKeyFeaturesPopup() {
+    document.getElementById("keyFeaturesPopup").classList.remove("open");
+  }
+
+  function getPlainPitchText(it) {
+    const pts = buildKeySellingPoints(it).map(x => x.replace(/<[^>]+>/g, ""));
+    const taPts = buildTamilSellingPoints(it).map(x => x.replace(/<[^>]+>/g, ""));
+    return `${it.v} (${it.p || "Item"} • ${formatKaratDisplay(it.k)} • ${formatWeight(it)})\n- ` +
+      pts.join("\n- ") + "\n\nதமிழ்:\n- " + taPts.join("\n- ");
+  }
+
+  function copySellingPitch() {
+    if (!currentModalItem) return;
+    const txt = getPlainPitchText(currentModalItem);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast("Selling points copied!")).catch(() => showToast("Copy ready."));
+    } else {
+      showToast("Copy ready.");
+    }
+  }
+
+  function askGeminiAboutCurrentItem() {
+    if (!currentModalItem) return;
+    const it = currentModalItem;
+    const prompt = encodeURIComponent(
+      `Give concise customer selling points, craftsmanship highlights, and design pitch for ${it.v} ` +
+      `(Product: ${it.p || "N/A"}, Category: ${it.c || "N/A"}, Karat: ${formatKaratDisplay(it.k)}, ` +
+      `Weight: ${formatWeight(it)}, Portfolio: ${it.pf || "N/A"}, Findings: ${it.f || "N/A"}).`
+    );
+    window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
+  }
+
   function openModalAt(filteredPos, initialZoom = 1) {
     if (!filteredCache.length || filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
@@ -2036,6 +2404,7 @@
       if (oldSzDiv) oldSzDiv.remove();
     }
 
+    renderKeySellingPoints(it);
     renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
   }
@@ -2051,6 +2420,7 @@
   }
 
   function closeModal() {
+    closeKeyFeaturesPopup();
     document.getElementById("zoomStage").classList.remove("fullscreen");
     resetZoom();
     document.getElementById("imgModal").classList.remove("open");
@@ -2091,7 +2461,6 @@
       }
     }
   }
-
   function _renderGridInner() {
     const q = document.getElementById("searchInput").value.trim().toUpperCase();
     const selProds = selectedFilters.product;
@@ -2103,6 +2472,7 @@
     const selPortfolios = selectedFilters.portfolio;
     const selFindings = selectedFilters.findings;
     const selCatpb = selectedFilters.catpb;
+    const selAg = selectedFilters.ag;
     const minWtVal = parseFloat(document.getElementById("minWtInput").value);
     const maxWtVal = parseFloat(document.getElementById("maxWtInput").value);
 
@@ -2127,6 +2497,7 @@
       if (selPortfolios.size > 0 && !selPortfolios.has(it.pf)) continue;
       if (selFindings.size > 0 && !selFindings.has(it.f)) continue;
       if (selCatpb.size > 0 && !selCatpb.has(it.catpb)) continue;
+      if (selAg.size > 0 && !selAg.has(it.ag)) continue;
 
       const itemStoreKeys = it.s ? Object.keys(it.s) : [];
       if (selStores.size > 0 && !itemStoreKeys.some(st => selStores.has(st))) continue;
@@ -2161,6 +2532,7 @@
       visibleCount = Math.min(totalUnique, PAGE_SIZE);
     }
     const shownCount = Math.min(totalUnique, visibleCount);
+    const start = 0;
     const slice = filteredCache.slice(0, shownCount);
 
     document.getElementById("pageInfo").textContent = totalUnique
@@ -2187,7 +2559,7 @@
 
     grid.innerHTML = slice.map((origIdx, idx) => {
       const it = items[origIdx];
-      const filteredPos = idx;
+      const filteredPos = start + idx;
       const url = getImageUrl(it.v);
       const wtLabel = formatWeight(it);
       const isSel = selectedVariants.has(it.v);
@@ -2205,6 +2577,7 @@
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
             <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
+
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
             ${url
@@ -2221,6 +2594,7 @@
               ${it.pf ? `<span class="tag" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;">${esc(it.pf)}</span>` : ""}
               ${it.f ? `<span class="tag" style="background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;">${esc(it.f)}</span>` : ""}
               ${it.catpb ? `<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;">${esc(it.catpb)}</span>` : ""}
+              ${it.ag ? `<span class="tag" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;">AG: ${esc(it.ag)}</span>` : ""}
             </div>
             <div class="store-box">${storeSummary}</div>
           </div>
@@ -2228,6 +2602,7 @@
       `;
     }).join("");
 
+    // Pre-fetch slide list for visible page cards so multi-slide dots show right away
     const boxes = grid.querySelectorAll(".img-box");
     boxes.forEach(box => {
       const im = box.querySelector("img[data-v]");
@@ -2244,7 +2619,7 @@
   function downloadRepoJson() {
     if (!items.length) return alert("No items loaded.");
     const compact = items.map(it => ({
-      v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ms: it.ms, q: it.q, d: it.d
+      v: it.v, p: it.p, c: it.c, k: it.k, pf: it.pf, f: it.f, pb: it.pb, ag: it.ag, ms: it.ms, q: it.q, d: it.d
     }));
     const blob = new Blob([JSON.stringify({ items: compact })], { type: "application/json" });
     const a = document.createElement("a");
@@ -2284,8 +2659,8 @@
       const dv = new DataView(lf.buffer);
       dv.setUint32(0, 0x04034b50, true);
       dv.setUint16(4, 20, true);
-      dv.setUint16(6, 0x0800, true);
-      dv.setUint16(8, 0, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true); // store (no compression)
       dv.setUint16(10, 0, true);
       dv.setUint16(12, 0, true);
       dv.setUint32(14, crc, true);
@@ -2370,6 +2745,7 @@
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
         if (buf && buf.byteLength > 100) {
+          // Re-encode via canvas to guarantee clean standard baseline JPEG bytes (even if server returns PNG/WebP)
           const blob = new Blob([buf]);
           const objUrl = URL.createObjectURL(blob);
           try {
@@ -2401,6 +2777,7 @@
       }
     } catch (e) {}
 
+    // Fallback: draw via Image element with crossOrigin="anonymous"
     try {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -2448,6 +2825,7 @@
       const selSizes = selectedFilters.size;
       const selStores = selectedFilters.store;
 
+      // Fetch product images in batches of 8 for fast parallel download
       const imageBytesList = new Array(targetItems.length).fill(null);
       const BATCH = 8;
       for (let start = 0; start < targetItems.length; start += BATCH) {
@@ -2470,9 +2848,11 @@
         "FINDINGS", "CATPB", "WEIGHT RANGE", "KT", "SIZE",
         "TOTAL PCS", "STORE : LOT NO (WT)", "DESIGN"
       ];
-      const designColIdx = headers.length - 1;
+      const designColIdx = headers.length - 1; // Col M (index 12)
 
-      let sheetRowsXml = `<row r="1" ht="26" customHeight="1">`;
+      let sheetRowsXml = "";
+      // Header row (Row 1)
+      sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
       headers.forEach((hText, cIdx) => {
         const ref = `${colLetter(cIdx)}1`;
         sheetRowsXml += `<c r="${ref}" t="inlineStr" s="1"><is><t>${xmlEsc(hText)}</t></is></c>`;
@@ -2536,6 +2916,7 @@
             `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`
           );
           const zeroRow = rowNum - 1;
+          // 92pt row height ~= 1,168,400 EMUs; col M width 18 ~= 1,180,000 EMUs
           drawingAnchors.push(
             `<xdr:oneCellAnchor>` +
             `<xdr:from><xdr:col>${designColIdx}</xdr:col><xdr:colOff>40000</xdr:colOff><xdr:row>${zeroRow}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from>` +
@@ -2560,7 +2941,7 @@
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-drawing+xml"/>' : ''}
+  ${hasDrawings ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
 </Types>`;
 
       const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -2685,4 +3066,3 @@
 </script>
 </body>
 </html>
-```[cite: 37]
