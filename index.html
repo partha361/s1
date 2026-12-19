@@ -298,6 +298,27 @@
     }
     .sim-card:hover { border-color: #832729; background: #fffafa; }
     .sim-card img { width: 100%; height: 110px; object-fit: contain; margin-bottom: 6px; }
+    .customize-drawer {
+      display: none; margin-top: 10px; padding: 12px; background: #fffbeb;
+      border: 1px solid #fcd34d; border-radius: 10px;
+    }
+    .customize-drawer.open { display: block; }
+    .custom-models-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 10px; margin-top: 10px;
+    }
+    .custom-model-card {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 8px; text-align: center; cursor: pointer;
+    }
+    .custom-model-card:hover { border-color: #832729; background: #fffafa; }
+    .custom-model-card img { width: 100%; height: 104px; object-fit: contain; margin-bottom: 6px; }
+    .sim-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between; margin-top: 10px; padding: 8px 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      font-size: 0.8rem;
+    }
 
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
@@ -3111,32 +3132,127 @@
     return scored.slice(0, limit);
   }
 
+  let activeSimilarBaseItem = null;
+
   function openSimilarProducts(variantCode) {
     const baseItem = items.find(x => x.v === variantCode) || currentModalItem;
     if (!baseItem) return;
+    activeSimilarBaseItem = baseItem;
 
-    const matches = findSimilarItems(baseItem, 20);
+    const drawer = document.getElementById("customizeDrawer");
+    if (drawer) drawer.classList.remove("open");
+
+    rerenderSimilarModal();
+    document.getElementById("similarModal").classList.add("open");
+  }
+
+  function rerenderSimilarModal() {
+    const baseItem = activeSimilarBaseItem || currentModalItem;
+    if (!baseItem) return;
+
+    const catFilter = document.getElementById("simCategoryFilter")?.value || "ALL";
+    const modeFilter = document.getElementById("simModeFilter")?.value || "AUTO";
+
+    let matches = findSimilarItems(baseItem, 40);
+    if (catFilter === "SAME" && baseItem.c) {
+      const sameCat = matches.filter(m => String(m.it.c || "").toUpperCase() === String(baseItem.c).toUpperCase());
+      if (sameCat.length) matches = sameCat;
+    }
+    if (modeFilter === "PRODUCT" && baseItem.p) {
+      const sameProd = matches.filter(m => String(m.it.p || "").toUpperCase() === String(baseItem.p).toUpperCase());
+      if (sameProd.length) matches = sameProd;
+    }
+    matches = matches.slice(0, 20);
+
     document.getElementById("simTitle").textContent = `Similar Products to ${baseItem.v}`;
     document.getElementById("simSub").textContent =
-      `${baseItem.p || "Item"} • ${baseItem.c || "N/A"} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} found)`;
+      `${baseItem.p || "Item"} • ${baseItem.c || "N/A"} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} matches)`;
+    const activeCodeEl = document.getElementById("simActiveCode");
+    if (activeCodeEl) activeCodeEl.textContent = `Base: ${baseItem.v}`;
 
     const grid = document.getElementById("simGrid");
     if (!matches.length) {
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No similar products found in current catalogue.</div>`;
     } else {
-      grid.innerHTML = matches.map(({ it, idx }) => {
+      grid.innerHTML = matches.map(({ it, idx, score }) => {
         const u = getImageUrl(it.v);
         return `
           <div class="sim-card" onclick="closeSimilarModal(); openModalFromItemIndex(${idx});">
             ${u ? `<img src="${u}" data-v="${esc(it.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(it.v)}" />` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:0.76rem;">No Photo</div>`}
             <div style="font-weight:800;font-size:0.84rem;color:#111827;">${esc(it.v)}</div>
             <div style="font-size:0.74rem;color:#832729;font-weight:700;margin-top:2px;">${esc(formatWeight(it))} &bull; ${esc(formatKaratDisplay(it.k))}</div>
-            <div style="font-size:0.72rem;color:#4b5563;margin-top:2px;">${esc(it.q)} pc${it.q === 1 ? "" : "s"}</div>
+            <div style="font-size:0.7rem;color:#1e40af;margin-top:2px;">Match: ${score} pts &bull; ${esc(it.q)} pc${it.q === 1 ? "" : "s"}</div>
           </div>
         `;
       }).join("");
     }
-    document.getElementById("similarModal").classList.add("open");
+  }
+
+  function toggleCustomizeDrawer() {
+    const drawer = document.getElementById("customizeDrawer");
+    if (!drawer) return;
+    drawer.classList.toggle("open");
+    if (drawer.classList.contains("open")) {
+      renderFiveUniqueModels();
+    }
+  }
+
+  function renderFiveUniqueModels() {
+    const baseItem = activeSimilarBaseItem || currentModalItem;
+    const grid = document.getElementById("customFiveModelsGrid");
+    if (!baseItem || !grid) return;
+
+    const styleName = document.getElementById("customStyleSelect")?.value || "Minimalist Daily";
+    const pool = findSimilarItems(baseItem, 80);
+    const seenVariants = new Set([baseItem.v]);
+    const picked = [];
+
+    for (const entry of pool) {
+      if (!entry.it || seenVariants.has(entry.it.v)) continue;
+      seenVariants.add(entry.it.v);
+      picked.push(entry);
+      if (picked.length === 5) break;
+    }
+
+    if (picked.length < 5) {
+      for (let i = 0; i < items.length && picked.length < 5; i++) {
+        const it = items[i];
+        if (!it || seenVariants.has(it.v)) continue;
+        seenVariants.add(it.v);
+        picked.push({ idx: i, it, score: 10 });
+      }
+    }
+
+    grid.innerHTML = picked.map(({ it, idx }, i) => {
+      const u = getImageUrl(it.v);
+      return `
+        <div class="custom-model-card" onclick="closeSimilarModal(); openModalFromItemIndex(${idx});">
+          ${u ? `<img src="${u}" data-v="${esc(it.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(it.v)}" />` : `<div style="height:104px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:0.74rem;">No Photo</div>`}
+          <div style="font-size:0.7rem;font-weight:800;color:#92400e;">Model #${i + 1} &bull; ${esc(styleName)}</div>
+          <div style="font-weight:800;font-size:0.82rem;color:#111827;margin-top:2px;">${esc(it.v)}</div>
+          <div style="font-size:0.72rem;color:#4b5563;">${esc(formatWeight(it))} &bull; ${esc(formatKaratDisplay(it.k))}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function checkCustomizeWithGemini() {
+    const baseItem = activeSimilarBaseItem || currentModalItem;
+    if (!baseItem) return;
+    const styleName = document.getElementById("customStyleSelect")?.value || "Minimalist Daily";
+    const prompt = encodeURIComponent(
+      `Compare and customize jewelry design ${baseItem.v} (${baseItem.p || "Item"}, Category: ${baseItem.c || "N/A"}, ` +
+      `Karat: ${formatKaratDisplay(baseItem.k)}, Weight: ${formatWeight(baseItem)}) for style "${styleName}". ` +
+      `Suggest 5 unique design variations with weight, finish, and customer pitch.`
+    );
+    window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
+  }
+
+  function searchCurrentImageOnWeb() {
+    const baseItem = activeSimilarBaseItem || currentModalItem;
+    if (!baseItem) return;
+    const imgUrl = encodeURIComponent(getImageUrl(baseItem.v));
+    window.open(`https://lens.google.com/uploadbyurl?url=${imgUrl}`, "_blank", "noopener");
   }
 
   function closeSimilarModal() {
@@ -3203,7 +3319,43 @@
       </div>
       <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:4px 9px;font-size:0.75rem;" onclick="copyJewAiUsername()">Copy Username</button>
     </div>
-    <div id="jewAiEmbedWrap" style="display:none;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff;">
+    <div class="sim-toolbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 11px;font-size:0.78rem;" onclick="toggleCustomizeDrawer()">&#9881; Customize (5 Models + Gemini)</button>
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="searchCurrentImageOnWeb()">Web Visual Check &#8599;</button>
+        <select id="simCategoryFilter" onchange="rerenderSimilarModal()" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;">
+          <option value="ALL">All Categories</option>
+          <option value="SAME">Same Category Only</option>
+        </select>
+        <select id="simModeFilter" onchange="rerenderSimilarModal()" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;">
+          <option value="AUTO">Auto Match</option>
+          <option value="PRODUCT">Same Product</option>
+          <option value="DESIGN">Design &amp; Weight</option>
+        </select>
+      </div>
+      <div id="simActiveCode" style="font-weight:800;color:#832729;"></div>
+    </div>
+    <div id="customizeDrawer" class="customize-drawer">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:800;color:#92400e;font-size:0.9rem;">Customize with Gemini &bull; 5 Unique Models</div>
+          <div style="font-size:0.76rem;color:#4b5563;">Pick a style direction, open Gemini with the design prompt, and browse 5 unique catalog models.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select id="customStyleSelect" onchange="renderFiveUniqueModels()" style="padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.78rem;">
+            <option value="Minimalist Daily">Minimalist Daily</option>
+            <option value="Temple Heritage">Temple Heritage</option>
+            <option value="Lightweight Bridal">Lightweight Bridal</option>
+            <option value="Contemporary Stud">Contemporary Stud</option>
+            <option value="Festive Statement">Festive Statement</option>
+          </select>
+          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.76rem;" onclick="checkCustomizeWithGemini()">Check with Gemini &#8599;</button>
+          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.76rem;" onclick="openJewAiPortal()">JewAI Portal &#8599;</button>
+        </div>
+      </div>
+      <div id="customFiveModelsGrid" class="custom-models-grid"></div>
+    </div>
+    <div id="jewAiEmbedWrap"  style="display:none;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff;">
       <iframe id="jewAiFrame" src="about:blank" style="width:100%;height:420px;border:0;" referrerpolicy="no-referrer"></iframe>
     </div>
     <div class="sim-grid" id="simGrid"></div>
