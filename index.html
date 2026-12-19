@@ -283,6 +283,21 @@
     .wt-cell { font-weight: 800; color: #92400e; }
 
     .modal-nav { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .btn-similar {
+      background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;
+      border-radius: 6px; padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-similar:hover { background: #dbeafe; }
+    .sim-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px; margin-top: 10px;
+    }
+    .sim-card {
+      border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px;
+      background: #fff; text-align: center; cursor: pointer;
+    }
+    .sim-card:hover { border-color: #832729; background: #fffafa; }
+    .sim-card img { width: 100%; height: 110px; object-fit: contain; margin-bottom: 6px; }
 
     .lock-overlay { position: fixed; inset: 0; background: #832729; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
     .lock-card { background: #fff; padding: 26px 22px; border-radius: 14px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
@@ -2349,7 +2364,7 @@
     }
     const tUrl = getTanishqProductPageUrl(it.v);
     document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
-      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "");
+      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "") + ` &nbsp;<button type="button" class="btn-similar" onclick="openSimilarProducts('${esc(it.v)}')">&#128269; Similar Products</button>`;
 
     const stCount = it.s ? Object.keys(it.s).length : 0;
     const cells = [
@@ -3062,7 +3077,99 @@
     }
   }
 
+  function findSimilarItems(baseItem, limit = 20) {
+    if (!baseItem) return [];
+    const baseWt = typeof baseItem.w === "number" && !isNaN(baseItem.w) ? baseItem.w : null;
+    const baseCat = String(baseItem.c || "").toUpperCase();
+    const baseProd = String(baseItem.p || "").toUpperCase();
+    const baseK = formatKaratDisplay(baseItem.k);
+
+    const scored = [];
+    for (let i = 0; i < items.length; i++) {
+      const cand = items[i];
+      if (!cand || cand.v === baseItem.v) continue;
+
+      let score = 0;
+      if (baseProd && String(cand.p || "").toUpperCase() === baseProd) score += 40;
+      if (baseCat && String(cand.c || "").toUpperCase() === baseCat) score += 25;
+      if (baseK !== "N/A" && formatKaratDisplay(cand.k) === baseK) score += 15;
+      if (baseItem.pf && cand.pf === baseItem.pf) score += 10;
+      if (baseItem.f && cand.f === baseItem.f) score += 5;
+
+      if (baseWt !== null && typeof cand.w === "number" && !isNaN(cand.w)) {
+        const diff = Math.abs(cand.w - baseWt);
+        const pct = diff / Math.max(0.5, baseWt);
+        if (pct <= 0.15) score += 25;
+        else if (pct <= 0.30) score += 15;
+        else if (pct <= 0.50) score += 5;
+      }
+
+      if (score >= 40) scored.push({ idx: i, it: cand, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit);
+  }
+
+  function openSimilarProducts(variantCode) {
+    const baseItem = items.find(x => x.v === variantCode) || currentModalItem;
+    if (!baseItem) return;
+
+    const matches = findSimilarItems(baseItem, 20);
+    document.getElementById("simTitle").textContent = `Similar Products to ${baseItem.v}`;
+    document.getElementById("simSub").textContent =
+      `${baseItem.p || "Item"} • ${baseItem.c || "N/A"} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} found)`;
+
+    const grid = document.getElementById("simGrid");
+    if (!matches.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No similar products found in current catalogue.</div>`;
+    } else {
+      grid.innerHTML = matches.map(({ it, idx }) => {
+        const u = getImageUrl(it.v);
+        return `
+          <div class="sim-card" onclick="closeSimilarModal(); openModalFromItemIndex(${idx});">
+            ${u ? `<img src="${u}" data-v="${esc(it.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(it.v)}" />` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:0.76rem;">No Photo</div>`}
+            <div style="font-weight:800;font-size:0.84rem;color:#111827;">${esc(it.v)}</div>
+            <div style="font-size:0.74rem;color:#832729;font-weight:700;margin-top:2px;">${esc(formatWeight(it))} &bull; ${esc(formatKaratDisplay(it.k))}</div>
+            <div style="font-size:0.72rem;color:#4b5563;margin-top:2px;">${esc(it.q)} pc${it.q === 1 ? "" : "s"}</div>
+          </div>
+        `;
+      }).join("");
+    }
+    document.getElementById("similarModal").classList.add("open");
+  }
+
+  function closeSimilarModal() {
+    document.getElementById("similarModal").classList.remove("open");
+  }
+
+  function openModalFromItemIndex(origIdx) {
+    let pos = filteredCache.indexOf(origIdx);
+    if (pos === -1) {
+      filteredCache.push(origIdx);
+      pos = filteredCache.length - 1;
+    }
+    openModalAt(pos, 1);
+  }
+
   initData();
 </script>
+
+<div class="modal" id="similarModal" onmousedown="if(event.target===this) closeSimilarModal()">
+  <div class="modal-box" style="max-width:960px;" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5e7eb;padding-bottom:8px;">
+      <div>
+        <h3 style="margin:0;color:#832729;" id="simTitle">Similar Products</h3>
+        <div id="simSub" style="font-size:0.8rem;color:#6b7280;margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="window.open('https://ea.titanrts.com/tjd/r/com/ea/home','_blank','noopener')">Open Titan RTS &#8599;</button>
+        <button type="button" class="btn btn-danger" onclick="closeSimilarModal()">&times;</button>
+      </div>
+    </div>
+    <div class="sim-grid" id="simGrid"></div>
+  </div>
+</div>
+
 </body>
 </html>
