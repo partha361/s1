@@ -3152,6 +3152,33 @@
     openModalAt(pos, 1);
   }
 
+  function openJewAiPortal() {
+    window.open("https://jewai.titanjew.in/", "_blank", "noopener");
+  }
+
+  function toggleJewAiEmbed() {
+    const wrap = document.getElementById("jewAiEmbedWrap");
+    const frame = document.getElementById("jewAiFrame");
+    if (!wrap || !frame) return;
+    const isOpen = wrap.style.display === "block";
+    if (isOpen) {
+      wrap.style.display = "none";
+    } else {
+      if (!frame.src || frame.src === "about:blank") {
+        frame.src = "https://jewai.titanjew.in/";
+      }
+      wrap.style.display = "block";
+    }
+  }
+
+  function copyJewAiUsername() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText("mai").then(() => showToast("Username 'mai' copied!")).catch(() => showToast("Username: mai"));
+    } else {
+      showToast("Username: mai");
+    }
+  }
+
   initData();
 </script>
 
@@ -3163,9 +3190,21 @@
         <div id="simSub" style="font-size:0.8rem;color:#6b7280;margin-top:2px;"></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="window.open('https://ea.titanrts.com/tjd/r/com/ea/home','_blank','noopener')">Open Titan RTS &#8599;</button>
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;" onclick="toggleJewAiEmbed()">Toggle JewAI View</button>
+        <button type="button" class="btn btn-primary" onclick="openJewAiPortal()">Open JewAI &#8599;</button>
         <button type="button" class="btn btn-danger" onclick="closeSimilarModal()">&times;</button>
       </div>
+    </div>
+    <div id="jewAiAuthBar" style="margin-top:10px;padding:8px 12px;background:#fdf2f2;border:1px solid #f1d4d5;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.8rem;">
+      <div>
+        <b style="color:#832729;">JewAI Portal:</b> https://jewai.titanjew.in/ &nbsp;|&nbsp;
+        <b>Username:</b> <span class="selectable" style="font-family:monospace;font-weight:800;">mai</span>
+        <span style="color:#6b7280;">(enter your password manually on the login prompt)</span>
+      </div>
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:4px 9px;font-size:0.75rem;" onclick="copyJewAiUsername()">Copy Username</button>
+    </div>
+    <div id="jewAiEmbedWrap" style="display:none;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff;">
+      <iframe id="jewAiFrame" src="about:blank" style="width:100%;height:420px;border:0;" referrerpolicy="no-referrer"></iframe>
     </div>
     <div class="sim-grid" id="simGrid"></div>
   </div>
