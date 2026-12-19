@@ -3248,11 +3248,41 @@
     window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
   }
 
-  function searchCurrentImageOnWeb() {
+  async function searchCurrentImageOnWeb() {
     const baseItem = activeSimilarBaseItem || currentModalItem;
     if (!baseItem) return;
-    const imgUrl = encodeURIComponent(getImageUrl(baseItem.v));
-    window.open(`https://lens.google.com/uploadbyurl?url=${imgUrl}`, "_blank", "noopener");
+    const modalImg = document.getElementById("modalImg");
+    const activeSrc = (modalImg && modalImg.currentSrc && !modalImg.currentSrc.startsWith("data:") && !modalImg.currentSrc.startsWith("blob:"))
+      ? modalImg.currentSrc
+      : getImageUrl(baseItem.v);
+
+    // Copy the resolved image URL to clipboard as a quick backup
+    if (activeSrc && navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(activeSrc); } catch (e) {}
+    }
+
+    // Try downloading the image as a file so the user can upload directly if Lens blocks hotlinked URLs
+    try {
+      const resp = await fetch(activeSrc, { mode: "cors", cache: "force-cache" });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        if (blob && blob.size > 100) {
+          const dlUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = dlUrl;
+          a.download = `${baseItem.v}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 4000);
+          showToast(`Saved ${baseItem.v}.jpg & opened Google Lens. Upload if URL check fails.`);
+          window.open("https://lens.google.com/", "_blank", "noopener");
+          return;
+        }
+      }
+    } catch (e) {}
+
+    window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(activeSrc)}`, "_blank", "noopener");
   }
 
   function closeSimilarModal() {
@@ -3279,11 +3309,20 @@
     const isOpen = wrap.style.display === "block";
     if (isOpen) {
       wrap.style.display = "none";
-    } else {
-      if (!frame.src || frame.src === "about:blank") {
-        frame.src = "https://jewai.titanjew.in/";
-      }
-      wrap.style.display = "block";
+      return;
+    }
+    wrap.style.display = "block";
+    if (!wrap.querySelector(".jewai-frame-note")) {
+      wrap.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="jewai-frame-note" style="padding:8px 12px;background:#fef3c7;color:#92400e;font-size:0.78rem;font-weight:700;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #fcd34d;">
+          <span>If JewAI blocks embedding (blank/refused icon), use <b>Open JewAI &#8599;</b> in a new tab.</span>
+          <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:0.75rem;" onclick="openJewAiPortal()">Open JewAI &#8599;</button>
+        </div>`
+      );
+    }
+    if (!frame.src || frame.src === "about:blank") {
+      frame.src = "https://jewai.titanjew.in/";
     }
   }
 
