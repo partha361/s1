@@ -3203,7 +3203,7 @@
     if (!baseItem || !grid) return;
 
     const styleName = document.getElementById("customStyleSelect")?.value || "Minimalist Daily";
-    const pool = findSimilarItems(baseItem, 80);
+    const pool = findSimilarItems(baseItem, 140);
     const seenVariants = new Set([baseItem.v]);
     const picked = [];
 
@@ -3211,11 +3211,11 @@
       if (!entry.it || seenVariants.has(entry.it.v)) continue;
       seenVariants.add(entry.it.v);
       picked.push(entry);
-      if (picked.length === 5) break;
+      if (picked.length === 10) break;
     }
 
-    if (picked.length < 5) {
-      for (let i = 0; i < items.length && picked.length < 5; i++) {
+    if (picked.length < 10) {
+      for (let i = 0; i < items.length && picked.length < 10; i++) {
         const it = items[i];
         if (!it || seenVariants.has(it.v)) continue;
         seenVariants.add(it.v);
@@ -3243,9 +3243,50 @@
     const prompt = encodeURIComponent(
       `Compare and customize jewelry design ${baseItem.v} (${baseItem.p || "Item"}, Category: ${baseItem.c || "N/A"}, ` +
       `Karat: ${formatKaratDisplay(baseItem.k)}, Weight: ${formatWeight(baseItem)}) for style "${styleName}". ` +
-      `Suggest 5 unique design variations with weight, finish, and customer pitch.`
+      `Suggest 10 unique design variations with weight, finish, and customer pitch.`
     );
     window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
+  }
+
+  async function checkExternalWebTenModels() {
+    const baseItem = activeSimilarBaseItem || currentModalItem;
+    if (!baseItem) return;
+    const styleName = document.getElementById("customStyleSelect")?.value || "Minimalist Daily";
+    const modalImg = document.getElementById("modalImg");
+    const activeSrc = (modalImg && modalImg.currentSrc && !modalImg.currentSrc.startsWith("data:") && !modalImg.currentSrc.startsWith("blob:"))
+      ? modalImg.currentSrc
+      : getImageUrl(baseItem.v);
+
+    const promptText =
+      `Find and compare 10 different jewelry models similar to ${baseItem.v} (${baseItem.p || "Item"}, ` +
+      `${baseItem.c || "N/A"}, ${formatKaratDisplay(baseItem.k)}, ${formatWeight(baseItem)}) in "${styleName}" style. ` +
+      `Image URL: ${activeSrc}`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(promptText); } catch (e) {}
+    }
+
+    // Download the design image as a quick upload helper for visual search websites
+    try {
+      const resp = await fetch(activeSrc, { mode: "cors", cache: "force-cache" });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        if (blob && blob.size > 100) {
+          const dlUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = dlUrl;
+          a.download = `${baseItem.v}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 4000);
+        }
+      }
+    } catch (e) {}
+
+    renderFiveUniqueModels();
+    showToast(`Downloaded ${baseItem.v}.jpg, copied 10-model prompt, & opened Google Lens.`);
+    window.open("https://lens.google.com/", "_blank", "noopener");
   }
 
   async function searchCurrentImageOnWeb() {
@@ -3359,7 +3400,7 @@
     </div>
     <div class="sim-toolbar">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 11px;font-size:0.78rem;" onclick="toggleCustomizeDrawer()">&#9881; Customize (5 Models + Gemini)</button>
+        <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 11px;font-size:0.78rem;" onclick="toggleCustomizeDrawer()">&#9881; Customize (10 Models + Gemini)</button>
         <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="searchCurrentImageOnWeb()">Web Visual Check &#8599;</button>
         <select id="simCategoryFilter" onchange="rerenderSimilarModal()" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;">
           <option value="ALL">All Categories</option>
@@ -3376,8 +3417,8 @@
     <div id="customizeDrawer" class="customize-drawer">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
         <div>
-          <div style="font-weight:800;color:#92400e;font-size:0.9rem;">Customize with Gemini &bull; 5 Unique Models</div>
-          <div style="font-size:0.76rem;color:#4b5563;">Pick a style direction, open Gemini with the design prompt, and browse 5 unique catalog models.</div>
+          <div style="font-weight:800;color:#92400e;font-size:0.9rem;">Customize with Gemini &bull; 10 Unique Models</div>
+          <div style="font-size:0.76rem;color:#4b5563;">Pick a style direction, open Gemini with the design prompt, and browse 10 unique catalog models.</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <select id="customStyleSelect" onchange="renderFiveUniqueModels()" style="padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.78rem;">
@@ -3388,6 +3429,7 @@
             <option value="Festive Statement">Festive Statement</option>
           </select>
           <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.76rem;" onclick="checkCustomizeWithGemini()">Check with Gemini &#8599;</button>
+          <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 10px;font-size:0.76rem;" onclick="checkExternalWebTenModels()">Check Web (10 Models) &#8599;</button>
           <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.76rem;" onclick="openJewAiPortal()">JewAI Portal &#8599;</button>
         </div>
       </div>
