@@ -313,6 +313,28 @@
     }
     .custom-model-card:hover { border-color: #832729; background: #fffafa; }
     .custom-model-card img { width: 100%; height: 104px; object-fit: contain; margin-bottom: 6px; }
+    .gemini-viewer-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      margin-top: 10px; padding: 8px 10px; background: #fff;
+      border: 1px solid #e5e7eb; border-radius: 8px;
+    }
+    .gemini-viewer-bar input {
+      flex: 1; min-width: 220px; padding: 8px 10px;
+      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.84rem;
+    }
+    .gemini-results-box {
+      margin-top: 10px; padding: 12px; background: #fff;
+      border: 1px solid #e5e7eb; border-radius: 10px;
+      font-size: 0.84rem; line-height: 1.5; color: #1f2937;
+    }
+    .gemini-preview-strip {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;
+    }
+    .gemini-preview-strip img {
+      width: 68px; height: 68px; object-fit: contain;
+      border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; padding: 3px;
+    }
     .sim-toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
       justify-content: space-between; margin-top: 10px; padding: 8px 10px;
@@ -3226,7 +3248,7 @@
     grid.innerHTML = picked.map(({ it, idx }, i) => {
       const u = getImageUrl(it.v);
       return `
-        <div class="custom-model-card" onclick="closeSimilarModal(); openModalFromItemIndex(${idx});">
+        <div class="custom-model-card" onclick="selectCustomModelForGemini(${idx});">
           ${u ? `<img src="${u}" data-v="${esc(it.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(it.v)}" />` : `<div style="height:104px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:0.74rem;">No Photo</div>`}
           <div style="font-size:0.7rem;font-weight:800;color:#92400e;">Model #${i + 1} &bull; ${esc(styleName)}</div>
           <div style="font-weight:800;font-size:0.82rem;color:#111827;margin-top:2px;">${esc(it.v)}</div>
@@ -3374,6 +3396,56 @@
     }
   }
 
+  function selectCustomModelForGemini(origIdx) {
+    const it = items[origIdx];
+    if (!it) return;
+    activeSimilarBaseItem = it;
+    const activeCodeEl = document.getElementById("simActiveCode");
+    if (activeCodeEl) activeCodeEl.textContent = `Base: ${it.v}`;
+
+    const styleName = document.getElementById("customStyleSelect")?.value || "Minimalist Daily";
+    const inp = document.getElementById("geminiViewerSearchInput");
+    if (inp) {
+      inp.value = `Customize ${it.v} (${it.p || "Item"}, ${formatKaratDisplay(it.k)}, ${formatWeight(it)}) in ${styleName} style`;
+    }
+    runInViewerGeminiSearch();
+  }
+
+  function runInViewerGeminiSearch() {
+    const baseItem = activeSimilarBaseItem || currentModalItem;
+    const box = document.getElementById("geminiViewerResults");
+    if (!box) return;
+
+    const queryText = (document.getElementById("geminiViewerSearchInput")?.value || "").trim();
+    const styleName = document.getElementById("customStyleSelect")?.value || "Minimalist Daily";
+    const imgUrl = baseItem ? getImageUrl(baseItem.v) : "";
+
+    const matches = baseItem ? findSimilarItems(baseItem, 10) : [];
+    const altList = matches.slice(0, 5).map(m =>
+      `<li><b>${esc(m.it.v)}</b> (${esc(formatWeight(m.it))} &bull; ${esc(formatKaratDisplay(m.it.k))})</li>`
+    ).join("");
+
+    box.innerHTML = `
+      <div class="gemini-preview-strip">
+        ${imgUrl ? `<img src="${imgUrl}" data-v="${esc(baseItem.v)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(baseItem.v)}" />` : ""}
+        <div>
+          <div style="font-weight:800;color:#832729;">Gemini Search Preview &bull; ${esc(baseItem ? baseItem.v : "Catalog")}</div>
+          <div style="font-size:0.78rem;color:#4b5563;">Query: "${esc(queryText || styleName)}"</div>
+        </div>
+      </div>
+      <div><b>Customization Direction (${esc(styleName)}):</b> Balance ${esc(baseItem ? formatWeight(baseItem) : "weight")} with clean ${esc(baseItem ? formatKaratDisplay(baseItem.k) : "karat")} edges and customer-ready comfort.</div>
+      ${altList ? `<ul style="margin:6px 0 0;padding-left:18px;">${altList}</ul>` : ""}
+    `;
+  }
+
+  function copyGeminiCustomizePrompt() {
+    const txt = (document.getElementById("geminiViewerSearchInput")?.value || "").trim();
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast("Gemini prompt copied!")).catch(() => showToast("Prompt ready."));
+    }
+  }
+
   initData();
 </script>
 
@@ -3417,8 +3489,8 @@
     <div id="customizeDrawer" class="customize-drawer">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
         <div>
-          <div style="font-weight:800;color:#92400e;font-size:0.9rem;">Customize with Gemini &bull; 10 Unique Models</div>
-          <div style="font-size:0.76rem;color:#4b5563;">Pick a style direction, open Gemini with the design prompt, and browse 10 unique catalog models.</div>
+          <div style="font-weight:800;color:#92400e;font-size:0.9rem;">Customize (In-Viewer) &bull; 10 Unique Models</div>
+          <div style="font-size:0.76rem;color:#4b5563;">Click any model image below to run the Gemini search bar right here without leaving this viewer.</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <select id="customStyleSelect" onchange="renderFiveUniqueModels()" style="padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.78rem;">
@@ -3428,10 +3500,16 @@
             <option value="Contemporary Stud">Contemporary Stud</option>
             <option value="Festive Statement">Festive Statement</option>
           </select>
-          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.76rem;" onclick="checkCustomizeWithGemini()">Check with Gemini &#8599;</button>
-          <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 10px;font-size:0.76rem;" onclick="checkExternalWebTenModels()">Check Web (10 Models) &#8599;</button>
-          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.76rem;" onclick="openJewAiPortal()">JewAI Portal &#8599;</button>
+          <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.76rem;" onclick="copyGeminiCustomizePrompt()">Copy Prompt</button>
+          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.76rem;" onclick="checkCustomizeWithGemini()">Open Gemini Tab &#8599;</button>
         </div>
+      </div>
+      <div class="gemini-viewer-bar">
+        <input type="text" id="geminiViewerSearchInput" placeholder="Gemini Search: ask customization, weight, karat, stone setting..." onkeydown="if(event.key==='Enter'){event.preventDefault();runInViewerGeminiSearch();}" />
+        <button type="button" class="btn btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="runInViewerGeminiSearch()">Search Gemini</button>
+      </div>
+      <div id="geminiViewerResults" class="gemini-results-box">
+        Select or click any of the 10 models below to populate the Gemini search bar and preview customization ideas here.
       </div>
       <div id="customFiveModelsGrid" class="custom-models-grid"></div>
     </div>
