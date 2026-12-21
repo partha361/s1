@@ -1062,11 +1062,10 @@
 
   document.addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u" || k === "p")) {
+    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "p")) {
       e.preventDefault();
-      showToast(k === "p" ? "Direct Ctrl+P print is restricted. Select products and click PDF." : "Saving or viewing source is restricted.");
+      showToast(k === "p" ? "Direct Ctrl+P print is restricted. Select products and click PDF." : "Saving this page is restricted.");
     }
-    if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k))) { e.preventDefault(); showToast("Developer tools are restricted."); }
     if (document.getElementById("imgModal").classList.contains("open") && document.activeElement?.id !== "lotSearchInput") {
       if (e.key === "ArrowRight") stepModal(1);
       if (e.key === "ArrowLeft") stepModal(-1);
@@ -1079,7 +1078,6 @@
       }
     }
   });
-  document.addEventListener("contextmenu", e => { e.preventDefault(); showToast("Right-click is restricted."); });
 
   document.addEventListener("click", e => {
     if (!e.target.closest(".ms-wrap")) {
