@@ -152,6 +152,12 @@
       <select id="makingFilter" onchange="resetAndRender()">
         <option value="ALL">All Making</option>
       </select>
+      <select id="catpbFilter" onchange="resetAndRender()">
+        <option value="ALL">All CATPB</option>
+      </select>
+      <select id="karatFilter" onchange="resetAndRender()">
+        <option value="ALL">All Karats</option>
+      </select>
       <select id="matchFilter" onchange="resetAndRender()">
         <option value="ALL">All Items</option>
         <option value="IN_S1">Matched in S1 / BTQ</option>
@@ -172,6 +178,7 @@
 
     <div class="status-bar">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <div class="stat-pill" id="overallSugQtyEl" style="background:#fef3c7;border-color:#fcd34d;color:#92400e;">Report Qty: 0</div>
         <div class="stat-pill blue" id="totalUniqueEl">Unique Designs: 0</div>
         <div class="stat-pill green" id="matchedS1El">S1 / BTQ Matched: 0</div>
         <div class="stat-pill" id="stockStatusEl">Loading stock_data.json...</div>
@@ -349,6 +356,7 @@
 
   async function loadSuggestions() {
     const candidates = [
+      "./suggestion_data_v3.json?t=" + Date.now(),
       "./suggestion_data_v2.json?t=" + Date.now(),
       "./suggestion_data.json?t=" + Date.now()
     ];
@@ -358,7 +366,7 @@
         const r = await fetch(url, { cache: "no-store" });
         if (r.ok) {
           const j = await r.json();
-          if (j && j.themes) { themesObj = j.themes; break; }
+          if (j && j.themes) { themesObj = j.themes; window.__sugMetaTotalRows = j.totalRows || 0; break; }
         }
       } catch (e) {}
     }
@@ -367,7 +375,10 @@
     const catSet = new Set();
     const themeSet = new Set();
     const makingSet = new Set();
+    const catpbSet = new Set();
+    const karatSet = new Set();
     const seenKeys = new Set();
+    let totalReportRows = 0;
 
     Object.entries(themesObj).forEach(([key, rows]) => {
       const [cat, theme] = key.split("||");
@@ -378,11 +389,18 @@
         const design = String(row[1] || (sku.length >= 9 ? sku.substring(2, 9) : sku)).trim().toUpperCase();
         if (!design) return;
         const making = String(row[4] || "").trim();
+        const karat = String(row[6] || "").trim().toUpperCase();
+        const catpb = String(row[7] || "").trim().toUpperCase();
+        const rCnt = Number(row[8]) || 1;
+        totalReportRows += rCnt;
         if (making) makingSet.add(making);
+        if (karat) karatSet.add(karat);
+        if (catpb) catpbSet.add(catpb);
         const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[sku, row[2]]];
         if (seenKeys.has(design)) {
           const prev = allDesigns.find(d => d.design === design);
           if (prev) {
+            prev.reportQty += rCnt;
             const existingSkus = new Set(prev.variants.map(v => v[0]));
             variants.forEach(v => { if (v && v[0] && !existingSkus.has(v[0])) { prev.variants.push(v); existingSkus.add(v[0]); } });
             if ((Number(row[3]) || 0) > prev.sales) {
@@ -400,6 +418,9 @@
           wt: row[2],
           sales: Number(row[3]) || 0,
           making,
+          karat,
+          catpb,
+          reportQty: rCnt,
           cat: cat || "",
           theme: theme || "",
           variants: [...variants]
@@ -407,9 +428,17 @@
       });
     });
 
+    const overallEl = document.getElementById("overallSugQtyEl");
+    if (overallEl) {
+      const excelRows = Number(window.__sugMetaTotalRows) || totalReportRows;
+      overallEl.textContent = `Report Qty: ${excelRows.toLocaleString()} rows`;
+    }
+
     populateSelect("catFilter", [...catSet].sort(), "All Categories");
     populateSelect("themeFilter", [...themeSet].sort(), "All Themes");
     populateSelect("makingFilter", [...makingSet].sort(), "All Making");
+    populateSelect("catpbFilter", [...catpbSet].sort(), "All CATPB");
+    populateSelect("karatFilter", [...karatSet].sort(), "All Karats");
   }
 
   function populateSelect(id, opts, label) {
@@ -432,6 +461,8 @@
     document.getElementById("catFilter").value = "ALL";
     document.getElementById("themeFilter").value = "ALL";
     document.getElementById("makingFilter").value = "ALL";
+    document.getElementById("catpbFilter").value = "ALL";
+    document.getElementById("karatFilter").value = "ALL";
     document.getElementById("matchFilter").value = "ALL";
     document.getElementById("wtPreset").value = "ALL";
     document.getElementById("minWtInput").value = "";
@@ -454,6 +485,8 @@
     const cat = document.getElementById("catFilter").value;
     const theme = document.getElementById("themeFilter").value;
     const making = document.getElementById("makingFilter").value;
+    const catpb = document.getElementById("catpbFilter").value;
+    const karat = document.getElementById("karatFilter").value;
     const matchF = document.getElementById("matchFilter").value;
     const wtPreset = document.getElementById("wtPreset").value;
     const minWt = parseFloat(document.getElementById("minWtInput").value);
@@ -467,6 +500,8 @@
       if (cat !== "ALL" && it.cat !== cat) continue;
       if (theme !== "ALL" && it.theme !== theme) continue;
       if (making !== "ALL" && it.making !== making) continue;
+      if (catpb !== "ALL" && it.catpb !== catpb) continue;
+      if (karat !== "ALL" && it.karat !== karat) continue;
       if (!matchWeightPreset(it.wt, wtPreset)) continue;
       if (!isNaN(minWt) && (it.wt === null || Number(it.wt) < minWt)) continue;
       if (!isNaN(maxWt) && (it.wt === null || Number(it.wt) > maxWt)) continue;
@@ -613,7 +648,7 @@
       lotBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#6b7280;padding:16px;">Not currently in S1 / BTQ stock</td></tr>`;
     }
 
-    document.getElementById("detailModal").classList.add("open");
+    document.getElementById("detailModal").classList.add("open"); if (it.making) openMakingPopup(it);
   }
 
   function closeDetailModal() {
@@ -625,7 +660,47 @@
     window.open("./index.html", "_blank", "noopener");
   }
 
-  refreshAllData();
+
+  function openMakingPopup(it) {
+    if (!it || !it.making) return;
+    const body = document.getElementById("makingPopupBody");
+    body.innerHTML = `
+      <div><b>Design:</b> ${esc(it.design)} (${esc(it.sku)})</div>
+      <div><b>Category / Theme:</b> ${esc(it.cat || "-")} / ${esc(it.theme || "-")}</div>
+      <div style="margin-top:8px;padding:10px;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;color:#92400e;font-weight:800;">
+        Making % / Complexity: ${esc(it.making)}
+      </div>
+    `;
+    document.getElementById("makingPopupModal").classList.add("open");
+  }
+  function closeMakingPopup() {
+    document.getElementById("makingPopupModal").classList.remove("open");
+  }
+  (async function initAutoQueryFromUrl() {
+    await refreshAllData();
+    const params = new URLSearchParams(window.location.search);
+    const qParam = (params.get("q") || "").trim();
+    if (qParam) {
+      document.getElementById("searchInput").value = qParam;
+      resetAndRender();
+      const firstMatch = filtered[0]?.it;
+      if (firstMatch && firstMatch.making) {
+        openMakingPopup(firstMatch);
+      }
+    }
+  })();
+
 </script>
+
+<div class="modal" id="makingPopupModal" onmousedown="if(event.target===this) closeMakingPopup()">
+  <div class="modal-box" style="max-width:460px;" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:8px;margin-bottom:10px;">
+      <h3 style="margin:0;color:#832729;font-size:1.05rem;">Making % Available</h3>
+      <button type="button" class="btn btn-primary" style="padding:5px 10px;" onclick="closeMakingPopup()">&times;</button>
+    </div>
+    <div id="makingPopupBody" style="font-size:0.9rem;line-height:1.55;color:#1f2937;"></div>
+  </div>
+</div>
+
 </body>
 </html>
