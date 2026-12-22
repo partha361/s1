@@ -466,6 +466,7 @@
     <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
+    <a class="btn btn-gold" href="./suggestion.html" target="_blank" rel="noopener" style="text-decoration:none;">&#10024; Suggestion Design &#8599;</a>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
   </div>
@@ -1401,6 +1402,10 @@
   }
 
   async function autoFetchFromGitHub(forceRefresh = false) {
+    // 1. Always try stock_data.json FIRST (fast & reliable on Mobile and Desktop)
+    if (await tryLoadJsonFromGitHub()) {
+      return true;
+    }
     const savedRepoSig = localStorage.getItem("pef_repo_excel_sig") || "";
     try {
       const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
