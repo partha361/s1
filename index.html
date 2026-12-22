@@ -2955,8 +2955,47 @@
           }
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      const jsQR = await loadJsQR();
+      if (jsQR && video.videoWidth && video.videoHeight) {
+        const c = scanQrFrameLoop._c || (scanQrFrameLoop._c = document.createElement("canvas"));
+        c.width = 640;
+        c.height = Math.max(1, Math.round(640 * (video.videoHeight / video.videoWidth)));
+        const ctx = c.getContext("2d");
+        ctx.drawImage(video, 0, 0, c.width, c.height);
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const qrRes = jsQR(imgData.data, c.width, c.height, { inversionAttempts: "dontInvert" });
+        if (qrRes && qrRes.data) {
+          const parsed = extractCodeFromQrPayload(qrRes.data);
+          if (parsed && parsed !== lastScannedCode) {
+            lastScannedCode = parsed;
+            const inp = document.getElementById("dcCodeInput");
+            if (inp) inp.value = parsed;
+            if (statusEl) statusEl.textContent = `QR captured: ${parsed}`;
+            showToast(`QR captured: ${parsed}`);
+            runDesignChecker();
+            stopQrCameraScanner();
+            return;
+          }
+        }
+      }
+    }
     qrScanRaf = requestAnimationFrame(scanQrFrameLoop);
+  }
+
+
+  let jsQrLoadPromise = null;
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    if (jsQrLoadPromise) return jsQrLoadPromise;
+    jsQrLoadPromise = new Promise(resolve => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
+      s.onload = () => resolve(window.jsQR || null);
+      s.onerror = () => resolve(null);
+      document.head.appendChild(s);
+    });
+    return jsQrLoadPromise;
   }
 
   async function scanCapturedQrPhoto(inp) {
@@ -2976,6 +3015,31 @@
             const codeInp = document.getElementById("dcCodeInput");
             if (codeInp) codeInp.value = parsed;
             if (statusEl) statusEl.textContent = `Captured from photo: ${parsed}`;
+            runDesignChecker();
+            stopQrCameraScanner();
+            inp.value = "";
+            return;
+          }
+        }
+      }
+      const jsQR = await loadJsQR();
+      if (jsQR) {
+        const c = document.createElement("canvas");
+        const maxSide = 1000;
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        c.width = Math.max(1, Math.round(bitmap.width * scale));
+        c.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = c.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const qrRes = jsQR(imgData.data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+        if (qrRes && qrRes.data) {
+          const parsed = extractCodeFromQrPayload(qrRes.data);
+          if (parsed) {
+            const codeInp = document.getElementById("dcCodeInput");
+            if (codeInp) codeInp.value = parsed;
+            if (statusEl) statusEl.textContent = `QR decoded: ${parsed}`;
+            showToast(`QR captured: ${parsed}`);
             runDesignChecker();
             stopQrCameraScanner();
             inp.value = "";
