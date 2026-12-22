@@ -466,6 +466,8 @@
     <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
+    <button class="btn btn-light" onclick="document.getElementById('manualExcelInput').click()">Upload Excel</button>
+    <input type="file" id="manualExcelInput" accept=".xlsb,.xlsx,.xlsm,.xls,.csv" style="display:none;" onchange="handleManualExcelUpload(event)" />
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
   </div>
@@ -1372,7 +1374,7 @@
       if (!arr.length) return false;
       const parsedJsonItems = arr.map(normalizeItem);
       const hasAnyAg = parsedJsonItems.some(x => x.ag && x.ag.trim());
-      if (!hasAnyAg) {
+      if (!hasAnyAg && !parsedJsonItems.length) {
         return false;
       }
       items = parsedJsonItems;
@@ -1436,6 +1438,7 @@
     } catch (e) {}
 
     try {
+      if (await tryFetchAndLoadExcelUrl("./Stock%20051226_2.xlsb?t=" + Date.now(), "Stock 051226_2.xlsb")) return true;
       if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb")) return true;
     } catch (e) {}
 
@@ -3442,6 +3445,32 @@
     if (!txt) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(() => showToast("Gemini prompt copied!")).catch(() => showToast("Prompt ready."));
+    }
+  }
+
+  async function handleManualExcelUpload(e) {
+    const file = e && e.target && e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      showToast(`Reading ${file.name}...`);
+      const buf = await file.arrayBuffer();
+      const imported = await parseExcelBuffer(buf);
+      if (!imported.length) {
+        alert("No variants found in the selected Excel file.");
+        return;
+      }
+      items = imported;
+      selectedVariants.clear();
+      await saveItemsToDB(file.name);
+      rebuildFilterOptions();
+      resetAndRender();
+      updateSelectionUI();
+      const totalPcs = items.reduce((a, it) => a + (Number(it.q) || 0), 0);
+      showToast(`Loaded ${file.name}: ${items.length.toLocaleString()} variants, ${totalPcs.toLocaleString()} pcs`);
+    } catch (err) {
+      alert("Failed to read Excel file: " + err.message);
+    } finally {
+      e.target.value = "";
     }
   }
 
