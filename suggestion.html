@@ -158,6 +158,12 @@
       <select id="karatFilter" onchange="resetAndRender()">
         <option value="ALL">All Karats</option>
       </select>
+      <select id="portfolioFilter" onchange="resetAndRender()">
+        <option value="ALL">All Portfolios</option>
+      </select>
+      <select id="sizeFilter" onchange="resetAndRender()">
+        <option value="ALL">All Sizes</option>
+      </select>
       <select id="matchFilter" onchange="resetAndRender()">
         <option value="ALL">All Items</option>
         <option value="IN_S1">Matched in S1 / BTQ</option>
@@ -356,6 +362,7 @@
 
   async function loadSuggestions() {
     const candidates = [
+      "./suggestion_data_v4.json?t=" + Date.now(),
       "./suggestion_data_v3.json?t=" + Date.now(),
       "./suggestion_data_v2.json?t=" + Date.now(),
       "./suggestion_data.json?t=" + Date.now()
@@ -377,6 +384,8 @@
     const makingSet = new Set();
     const catpbSet = new Set();
     const karatSet = new Set();
+    const portfolioSet = new Set();
+    const sizeSet = new Set();
     const seenKeys = new Set();
     let totalReportRows = 0;
 
@@ -392,11 +401,26 @@
         const karat = String(row[6] || "").trim().toUpperCase();
         const catpb = String(row[7] || "").trim().toUpperCase();
         const rCnt = Number(row[8]) || 1;
+        const pfMatch = sku.match(/(\d{2})$/);
+        const portfolio = String(row[9] || (pfMatch ? pfMatch[1] : "")).trim().toUpperCase();
+        const rawSizes = String(row[10] || "").trim();
+        const dSizes = new Set(rawSizes ? rawSizes.split(",").map(s => s.trim()).filter(Boolean) : []);
+        const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[sku, row[2]]];
+        // Also collect size letters from variant SKUs (10th char) & S1 stock sizes if available
+        if (dSizes.size === 0) {
+          variants.forEach(([vs]) => {
+            const c = String(vs || "").trim().toUpperCase();
+            if (c.length >= 10) dSizes.add(c.charAt(9));
+          });
+        }
+        const s1d = s1ByDesign.get(design);
+        if (s1d && s1d.sizes) s1d.sizes.forEach(sz => { if (sz) dSizes.add(sz); });
         totalReportRows += rCnt;
         if (making) makingSet.add(making);
         if (karat) karatSet.add(karat);
         if (catpb) catpbSet.add(catpb);
-        const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[sku, row[2]]];
+        if (portfolio) portfolioSet.add(portfolio);
+        dSizes.forEach(sz => sizeSet.add(sz));
         if (seenKeys.has(design)) {
           const prev = allDesigns.find(d => d.design === design);
           if (prev) {
@@ -420,6 +444,8 @@
           making,
           karat,
           catpb,
+          portfolio,
+          sizes: [...dSizes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
           reportQty: rCnt,
           cat: cat || "",
           theme: theme || "",
@@ -439,6 +465,8 @@
     populateSelect("makingFilter", [...makingSet].sort(), "All Making");
     populateSelect("catpbFilter", [...catpbSet].sort(), "All CATPB");
     populateSelect("karatFilter", [...karatSet].sort(), "All Karats");
+    populateSelect("portfolioFilter", [...portfolioSet].sort(), "All Portfolios");
+    populateSelect("sizeFilter", [...sizeSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), "All Sizes");
   }
 
   function populateSelect(id, opts, label) {
@@ -463,6 +491,8 @@
     document.getElementById("makingFilter").value = "ALL";
     document.getElementById("catpbFilter").value = "ALL";
     document.getElementById("karatFilter").value = "ALL";
+    document.getElementById("portfolioFilter").value = "ALL";
+    document.getElementById("sizeFilter").value = "ALL";
     document.getElementById("matchFilter").value = "ALL";
     document.getElementById("wtPreset").value = "ALL";
     document.getElementById("minWtInput").value = "";
@@ -487,6 +517,8 @@
     const making = document.getElementById("makingFilter").value;
     const catpb = document.getElementById("catpbFilter").value;
     const karat = document.getElementById("karatFilter").value;
+    const portfolio = document.getElementById("portfolioFilter").value;
+    const sizeVal = document.getElementById("sizeFilter").value;
     const matchF = document.getElementById("matchFilter").value;
     const wtPreset = document.getElementById("wtPreset").value;
     const minWt = parseFloat(document.getElementById("minWtInput").value);
@@ -502,6 +534,8 @@
       if (making !== "ALL" && it.making !== making) continue;
       if (catpb !== "ALL" && it.catpb !== catpb) continue;
       if (karat !== "ALL" && it.karat !== karat) continue;
+      if (portfolio !== "ALL" && it.portfolio !== portfolio) continue;
+      if (sizeVal !== "ALL" && (!Array.isArray(it.sizes) || !it.sizes.includes(sizeVal))) continue;
       if (!matchWeightPreset(it.wt, wtPreset)) continue;
       if (!isNaN(minWt) && (it.wt === null || Number(it.wt) < minWt)) continue;
       if (!isNaN(maxWt) && (it.wt === null || Number(it.wt) > maxWt)) continue;
@@ -554,6 +588,8 @@
               ${it.theme ? `<span class="tag">${esc(it.theme)}</span>` : ""}
               ${it.wt !== null && it.wt !== undefined ? `<span class="tag tag-wt">${esc(it.wt)}g</span>` : ""}
               ${it.making ? `<span class="tag tag-mk">${esc(it.making)}</span>` : ""}
+              ${it.portfolio ? `<span class="tag" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;">PF: ${esc(it.portfolio)}</span>` : ""}
+              ${Array.isArray(it.sizes) && it.sizes.length ? `<span class="tag" style="background:#eff6ff;color:#1e40af;">Sz: ${esc(it.sizes.slice(0, 4).join(","))}</span>` : ""}
             </div>
             <div style="font-size:0.74rem;color:#6b7280;font-weight:700;">National Sales: ${it.sales.toLocaleString()}</div>
             ${btqHtml}
@@ -564,7 +600,8 @@
   }
 
   async function refreshAllData() {
-    await Promise.all([loadStockForMatching(), loadSuggestions()]);
+    await loadStockForMatching();
+    await loadSuggestions();
     render();
   }
 
