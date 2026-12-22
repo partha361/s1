@@ -3146,6 +3146,55 @@
     `;
   }
 
+
+  function getDesignPrefixKey(it) {
+    const v = String(it?.v || "").trim().toUpperCase();
+    // Base design key: e.g., first 9 chars (51xxxxAAA) or first 7 + last 2 if finger ring
+    if (v.length >= 9) return v.substring(0, 9);
+    return v;
+  }
+
+  function isFingerRingItem(it) {
+    const p = String(it?.p || "").toUpperCase();
+    const c = String(it?.c || "").toUpperCase();
+    const v = String(it?.v || "").trim().toUpperCase();
+    const ch7 = v.length >= 7 ? v.charAt(6) : "";
+    return p.includes("RING") || c.includes("RING") || ch7 === "R" || ch7 === "F";
+  }
+
+  function collectRelatedSizeVariants(it) {
+    if (!it) return [];
+    const baseKey = getDesignPrefixKey(it);
+    const base7 = it.v && it.v.length >= 9 ? it.v.substring(2, 9) : it.v;
+    const isRing = isFingerRingItem(it);
+    const matches = [];
+    const seen = new Set();
+
+    for (let i = 0; i < items.length; i++) {
+      const cand = items[i];
+      if (!cand || !cand.v) continue;
+      const cKey = getDesignPrefixKey(cand);
+      const c7 = cand.v.length >= 9 ? cand.v.substring(2, 9) : cand.v;
+      const sameDesign = (baseKey && cKey === baseKey) || (isRing && base7 && c7 === base7);
+      if (!sameDesign) continue;
+      const szList = getItemSizes(cand);
+      const szLabel = szList.length ? szList.join(", ") : (cand.v.length >= 10 ? cand.v.charAt(9) : "-");
+      const key = `${cand.v}|${szLabel}|${cand.w ?? ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      matches.push({
+        idx: i,
+        v: cand.v,
+        sizes: szList.length ? szList : [szLabel],
+        w: cand.w,
+        q: cand.q,
+        stores: cand.s ? Object.keys(cand.s).sort() : []
+      });
+    }
+    matches.sort((a, b) => String(a.sizes[0] || "").localeCompare(String(b.sizes[0] || ""), undefined, { numeric: true }));
+    return matches;
+  }
+
   function openModalAt(filteredPos, initialZoom = 1) {
     if (!filteredCache.length || filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
@@ -3239,11 +3288,24 @@
     }
 
     const allSizes = getItemSizes(it);
-    if (allSizes.length > 0) {
+    const relatedSizeVariants = collectRelatedSizeVariants(it);
+    const mergedSizesSet = new Set(allSizes);
+    relatedSizeVariants.forEach(rv => (rv.sizes || []).forEach(s => { if (s && s !== "-") mergedSizesSet.add(s); }));
+    const mergedSizes = [...mergedSizesSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+    if (mergedSizes.length > 0 || relatedSizeVariants.length > 1) {
       wtBox.style.display = "block";
       const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
       if (oldSzDiv) oldSzDiv.remove();
-      wtBox.insertAdjacentHTML("beforeend", `<div class="modal-sizes-sec" style="margin-top:8px;padding-top:8px;border-top:1px dashed #fcd34d;"><div class="wt-pills-title" style="color:#1e3a8a;margin-bottom:5px;">Sizes Available (${allSizes.length})</div><div class="wt-pills">${allSizes.map(s => `<span class="wt-pill selectable" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">${esc(s)}</span>`).join("")}</div></div>`);
+      const pillsHtml = relatedSizeVariants.length > 1
+        ? relatedSizeVariants.map(rv => {
+            const szTxt = rv.sizes.join(", ");
+            const isCur = rv.v === it.v;
+            const wtTxt = rv.w != null ? ` • ${Number(rv.w).toFixed(3)}g` : "";
+            return `<button type="button" onclick="closeModal(); openModalFromItemIndex(${rv.idx});" class="wt-pill selectable" style="cursor:pointer;background:${isCur ? "#1e3a8a" : "#eff6ff"};border-color:#93c5fd;color:${isCur ? "#fff" : "#1e3a8a"};">${esc(szTxt)}${esc(wtTxt)} (${esc(rv.v)})</button>`;
+          }).join("")
+        : mergedSizes.map(s => `<span class="wt-pill selectable" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">${esc(s)}</span>`).join("");
+      wtBox.insertAdjacentHTML("beforeend", `<div class="modal-sizes-sec" style="margin-top:8px;padding-top:8px;border-top:1px dashed #fcd34d;"><div class="wt-pills-title" style="color:#1e3a8a;margin-bottom:5px;">Sizes Available (${relatedSizeVariants.length > 1 ? relatedSizeVariants.length + " size variants" : mergedSizes.length})</div><div class="wt-pills">${pillsHtml}</div></div>`);
     } else {
       const oldSzDiv = wtBox.querySelector(".modal-sizes-sec");
       if (oldSzDiv) oldSzDiv.remove();
