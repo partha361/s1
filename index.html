@@ -2421,7 +2421,7 @@
     }
     const tUrl = getTanishqProductPageUrl(it.v);
     document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
-      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "") + ` &nbsp;<button type="button" class="btn-similar" onclick="openSimilarProducts('${esc(it.v)}')">&#128269; Similar Products</button>`;
+      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "") + ` &nbsp;<button type="button" class="btn-similar" onclick="openSimilarProducts('${esc(it.v)}'); window.open('./suggestion.html?q=' + encodeURIComponent('${esc(it.v)}'), '_blank', 'noopener');">&#128269; Similar Products</button>`;
 
     const stCount = it.s ? Object.keys(it.s).length : 0;
     const cells = [
