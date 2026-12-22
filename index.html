@@ -466,8 +466,6 @@
     <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
-    <button class="btn btn-light" onclick="document.getElementById('manualExcelInput').click()">Upload Excel</button>
-    <input type="file" id="manualExcelInput" accept=".xlsb,.xlsx,.xlsm,.xls,.csv" style="display:none;" onchange="handleManualExcelUpload(event)" />
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
   </div>
@@ -1403,14 +1401,6 @@
   }
 
   async function autoFetchFromGitHub(forceRefresh = false) {
-    if (await tryLoadJsonFromGitHub()) {
-      return true;
-    }
-
-    if (IS_MOBILE) {
-      return false;
-    }
-
     const savedRepoSig = localStorage.getItem("pef_repo_excel_sig") || "";
     try {
       const apiResp = await fetch("https://api.github.com/repos/partha361/s1/contents/?t=" + Date.now(), { cache: "no-store" });
@@ -1424,7 +1414,7 @@
           );
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
-            const repoSig = `${ef.name}|${ef.sha || ef.size}|v5_qty_exact`;
+            const repoSig = `${ef.name}|${ef.sha || ef.size}|v6_excel_auto`;
             const hasPfFnd = items.some(it => it.pf || it.f);
             if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) {
               return true;
@@ -1438,9 +1428,13 @@
     } catch (e) {}
 
     try {
-      if (await tryFetchAndLoadExcelUrl("./Stock%20051226_2.xlsb?t=" + Date.now(), "Stock 051226_2.xlsb")) return true;
-      if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb")) return true;
+      if (await tryFetchAndLoadExcelUrl("./Stock%20051226_2.xlsb?t=" + Date.now(), "Stock 051226_2.xlsb", "Stock 051226_2.xlsb|v6_excel_auto")) return true;
+      if (await tryFetchAndLoadExcelUrl("./Stock%20051226.xlsb?t=" + Date.now(), "Stock 051226.xlsb", "Stock 051226.xlsb|v6_excel_auto")) return true;
     } catch (e) {}
+
+    if (await tryLoadJsonFromGitHub()) {
+      return true;
+    }
 
     return false;
   }
@@ -1500,7 +1494,7 @@
 
       if (!latestFile) return;
 
-      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v5_qty_exact`;
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v6_excel_auto`;
       const hasPfFnd = items.some(it => it.pf || it.f);
       if (!forceReload && sig === lastSyncedSig && items.length > 0 && hasPfFnd) return;
 
@@ -1552,6 +1546,19 @@
         await syncLinkedFolder(false);
         startFolderWatcher();
       }
+    }
+
+    if (!window.__pefAutoFetchInterval) {
+      window.__pefAutoFetchInterval = setInterval(async () => {
+        try {
+          const updated = await autoFetchFromGitHub(false);
+          if (updated) {
+            rebuildFilterOptions();
+            resetAndRender();
+            updateSelectionUI();
+          }
+        } catch (e) {}
+      }, 60000);
     }
   }
 
@@ -3445,32 +3452,6 @@
     if (!txt) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(() => showToast("Gemini prompt copied!")).catch(() => showToast("Prompt ready."));
-    }
-  }
-
-  async function handleManualExcelUpload(e) {
-    const file = e && e.target && e.target.files && e.target.files[0];
-    if (!file) return;
-    try {
-      showToast(`Reading ${file.name}...`);
-      const buf = await file.arrayBuffer();
-      const imported = await parseExcelBuffer(buf);
-      if (!imported.length) {
-        alert("No variants found in the selected Excel file.");
-        return;
-      }
-      items = imported;
-      selectedVariants.clear();
-      await saveItemsToDB(file.name);
-      rebuildFilterOptions();
-      resetAndRender();
-      updateSelectionUI();
-      const totalPcs = items.reduce((a, it) => a + (Number(it.q) || 0), 0);
-      showToast(`Loaded ${file.name}: ${items.length.toLocaleString()} variants, ${totalPcs.toLocaleString()} pcs`);
-    } catch (err) {
-      alert("Failed to read Excel file: " + err.message);
-    } finally {
-      e.target.value = "";
     }
   }
 
