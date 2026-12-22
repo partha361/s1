@@ -3164,17 +3164,117 @@
   }
 
   let activeSimilarBaseItem = null;
+  let similarSourceMode = "S1"; // "S1" | "SUGGESTION"
+  let suggestionCatalog = null;
+  let suggestionLoadPromise = null;
+
+  function extractThemeCodeFromItem(it) {
+    const ag = String(it?.ag || "").trim();
+    if (ag.includes("|")) {
+      const parts = ag.split("|").map(s => s.trim().toUpperCase());
+      const cat = parts[2] || String(it?.c || "").trim().toUpperCase();
+      const theme = parts[1] || "";
+      return { cat, theme, key: `${cat}||${theme}` };
+    }
+    const cat = String(it?.c || "").trim().toUpperCase();
+    const v = String(it?.v || "").trim().toUpperCase();
+    const theme = v.length >= 9 ? v.substring(6, 9) : "";
+    return { cat, theme, key: `${cat}||${theme}` };
+  }
+
+  async function ensureSuggestionCatalogLoaded() {
+    if (suggestionCatalog) return suggestionCatalog;
+    if (suggestionLoadPromise) return suggestionLoadPromise;
+    suggestionLoadPromise = (async () => {
+      const candidates = [
+        "./suggestion_data.json?t=" + Date.now(),
+        "./suggesstion_data.json?t=" + Date.now()
+      ];
+      for (const url of candidates) {
+        try {
+          const r = await fetch(url, { cache: "no-store" });
+          if (r.ok) {
+            const j = await r.json();
+            if (j && j.themes) {
+              suggestionCatalog = j.themes;
+              return suggestionCatalog;
+            }
+          }
+        } catch (e) {}
+      }
+      suggestionCatalog = {};
+      return suggestionCatalog;
+    })();
+    return suggestionLoadPromise;
+  }
+
+  function updateSimilarModeButtons() {
+    const s1Btn = document.getElementById("simTabS1");
+    const sugBtn = document.getElementById("simTabSuggestion");
+    if (!s1Btn || !sugBtn) return;
+    if (similarSourceMode === "SUGGESTION") {
+      sugBtn.className = "btn btn-primary";
+      s1Btn.className = "btn btn-light";
+    } else {
+      s1Btn.className = "btn btn-primary";
+      sugBtn.className = "btn btn-light";
+    }
+  }
+
+  function setSimilarSourceMode(mode) {
+    similarSourceMode = mode === "SUGGESTION" ? "SUGGESTION" : "S1";
+    updateSimilarModeButtons();
+    rerenderSimilarModal();
+  }
 
   function openSimilarProducts(variantCode) {
     const baseItem = items.find(x => x.v === variantCode) || currentModalItem;
     if (!baseItem) return;
     activeSimilarBaseItem = baseItem;
+    updateSimilarModeButtons();
 
     const drawer = document.getElementById("customizeDrawer");
     if (drawer) drawer.classList.remove("open");
 
     rerenderSimilarModal();
     document.getElementById("similarModal").classList.add("open");
+    if (similarSourceMode === "SUGGESTION") {
+      ensureSuggestionCatalogLoaded().then(() => rerenderSimilarModal());
+    }
+  }
+
+  function findSuggestionMatches(baseItem, catFilter) {
+    const info = extractThemeCodeFromItem(baseItem);
+    const themesObj = suggestionCatalog || {};
+    const keys = Object.keys(themesObj);
+    if (!keys.length) return { matches: [], themeLabel: info.theme || "Not Loaded" };
+
+    // 1. Exact Category||Theme match
+    let matchedKey = keys.find(k => k === info.key);
+    // 2. Fallback: match category (e.g., BANGLE) + theme substring
+    if (!matchedKey && info.cat && info.theme) {
+      matchedKey = keys.find(k => k.startsWith(info.cat + "||") && k.includes(info.theme));
+    }
+    // 3. Fallback: same category (especially for BANGLE / similar checks)
+    if (!matchedKey && info.cat) {
+      matchedKey = keys.find(k => k.startsWith(info.cat + "||"));
+    }
+    // 4. Fallback: theme code match
+    if (!matchedKey && info.theme && catFilter !== "SAME") {
+      matchedKey = keys.find(k => k.endsWith("||" + info.theme));
+    }
+
+    const rows = matchedKey ? (themesObj[matchedKey] || []) : [];
+    const matches = rows.map((row, i) => ({
+      sku: row[0],
+      design: row[1],
+      wt: row[2],
+      sales: row[3],
+      complexity: row[4],
+      themeKey: matchedKey || info.key,
+      score: Math.max(50, 100 - i * 2)
+    }));
+    return { matches: matches.slice(0, 20), themeLabel: matchedKey || info.key || "Auto" };
   }
 
   function rerenderSimilarModal() {
@@ -3183,6 +3283,53 @@
 
     const catFilter = document.getElementById("simCategoryFilter")?.value || "ALL";
     const modeFilter = document.getElementById("simModeFilter")?.value || "AUTO";
+    const info = extractThemeCodeFromItem(baseItem);
+    const badgeEl = document.getElementById("simThemeBadge");
+    const grid = document.getElementById("simGrid");
+
+    const activeCodeEl = document.getElementById("simActiveCode");
+    if (activeCodeEl) activeCodeEl.textContent = `Base: ${baseItem.v} • ${similarSourceMode}`;
+
+    if (similarSourceMode === "SUGGESTION") {
+      if (!suggestionCatalog) {
+        if (badgeEl) badgeEl.textContent = `Theme: ${info.key || "Loading..."}`;
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">Loading suggestion_data.json from GitHub...</div>`;
+        ensureSuggestionCatalogLoaded().then(() => rerenderSimilarModal());
+        return;
+      }
+
+      const { matches, themeLabel } = findSuggestionMatches(baseItem, catFilter);
+      if (badgeEl) badgeEl.textContent = `Suggestion Theme: ${themeLabel}`;
+
+      document.getElementById("simTitle").textContent = `Suggestion Matches for ${baseItem.v}`;
+      document.getElementById("simSub").textContent =
+        `Theme Code: ${themeLabel} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} items)`;
+
+      if (!matches.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No matching theme items found in suggestion_data.json.</div>`;
+        return;
+      }
+
+      grid.innerHTML = matches.map(m => {
+        const u = getImageUrl(m.sku);
+        const existingIdx = items.findIndex(x => x.v === m.sku);
+        const onClickAct = existingIdx >= 0
+          ? `closeSimilarModal(); openModalFromItemIndex(${existingIdx});`
+          : `showToast('Suggestion SKU: ${esc(m.sku)}');`;
+        return `
+          <div class="sim-card" onclick="${onClickAct}">
+            ${u ? `<img src="${u}" data-v="${esc(m.sku)}" data-try="0" onerror="handleImgFallback(this)" alt="${esc(m.sku)}" />` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:0.76rem;">No Photo</div>`}
+            <div style="font-weight:800;font-size:0.84rem;color:#111827;">${esc(m.sku)}</div>
+            <div style="font-size:0.74rem;color:#832729;font-weight:700;margin-top:2px;">${m.wt != null ? esc(m.wt) + "g" : "N/A"} &bull; ${esc(m.design || "-")}</div>
+            <div style="font-size:0.7rem;color:#1e40af;margin-top:2px;">Sales: ${esc(m.sales)} &bull; ${esc(m.complexity || "Theme")}</div>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    // S1 Stock mode (with theme-aware BANGLE / category matching)
+    if (badgeEl) badgeEl.textContent = `S1 Theme: ${info.key || baseItem.c || "Auto"}`;
 
     let matches = findSimilarItems(baseItem, 40);
     if (catFilter === "SAME" && baseItem.c) {
@@ -3195,15 +3342,12 @@
     }
     matches = matches.slice(0, 20);
 
-    document.getElementById("simTitle").textContent = `Similar Products to ${baseItem.v}`;
+    document.getElementById("simTitle").textContent = `S1 Similar Products to ${baseItem.v}`;
     document.getElementById("simSub").textContent =
       `${baseItem.p || "Item"} • ${baseItem.c || "N/A"} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} matches)`;
-    const activeCodeEl = document.getElementById("simActiveCode");
-    if (activeCodeEl) activeCodeEl.textContent = `Base: ${baseItem.v}`;
 
-    const grid = document.getElementById("simGrid");
     if (!matches.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No similar products found in current catalogue.</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No similar products found in S1 catalogue.</div>`;
     } else {
       grid.innerHTML = matches.map(({ it, idx, score }) => {
         const u = getImageUrl(it.v);
@@ -3481,6 +3625,11 @@
     </div>
     <div class="sim-toolbar">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div style="display:inline-flex;border:1px solid #832729;border-radius:7px;overflow:hidden;">
+          <button type="button" id="simTabS1" class="btn btn-primary" style="border-radius:0;padding:5px 11px;font-size:0.78rem;" onclick="setSimilarSourceMode('S1')">S1 Stock</button>
+          <button type="button" id="simTabSuggestion" class="btn btn-light" style="border-radius:0;padding:5px 11px;font-size:0.78rem;" onclick="setSimilarSourceMode('SUGGESTION')">Suggestion</button>
+        </div>
+        <span id="simThemeBadge" style="font-size:0.74rem;font-weight:800;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:4px 8px;border-radius:6px;">Theme: Auto</span>
         <button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:5px 11px;font-size:0.78rem;" onclick="toggleCustomizeDrawer()">&#9881; Customize (10 Models + Gemini)</button>
         <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="searchCurrentImageOnWeb()">Web Visual Check &#8599;</button>
         <select id="simCategoryFilter" onchange="rerenderSimilarModal()" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;">
