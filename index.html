@@ -3790,6 +3790,7 @@
 
   let activeSimilarBaseItem = null;
   let similarSourceMode = "S1"; // "S1" | "SUGGESTION"
+  let similarVisibleLimit = 24;
   let suggestionCatalog = null;
   let suggestionLoadPromise = null;
 
@@ -3884,6 +3885,7 @@
     if (!baseItem) return;
     activeSimilarBaseItem = baseItem;
     similarSourceMode = "SUGGESTION";
+    similarVisibleLimit = 24;
     updateSimilarModeButtons();
 
     const drawer = document.getElementById("customizeDrawer");
@@ -3906,53 +3908,87 @@
   }
 
   function findSuggestionMatches(baseItem, catFilter, wtFilter = "ALL", variantQuery = "") {
-    const info = extractThemeCodeFromItem(baseItem);
+    const vBase = String(baseItem?.v || "").trim().toUpperCase();
+    const seventhLetter = vBase.length >= 7 ? vBase.charAt(6) : "";
+    const themePrefix = vBase.length >= 7 ? vBase.substring(2, 7) : vBase; // e.g. W5C2E
+    const themeCode7 = vBase.length >= 9 ? vBase.substring(2, 9) : vBase;  // e.g. W5C2ENA
     const themesObj = suggestionCatalog || {};
     const keys = Object.keys(themesObj);
-    if (!keys.length) return { matches: [], themeLabel: info.theme || "Not Loaded" };
-
-    let matchedKey = keys.find(k => k === info.key);
-    if (!matchedKey && info.cat && info.theme) {
-      matchedKey = keys.find(k => k.startsWith(info.cat + "||") && k.includes(info.theme));
-    }
-    if (!matchedKey && info.cat) {
-      matchedKey = keys.find(k => k.startsWith(info.cat + "||"));
-    }
-    if (!matchedKey && info.theme && catFilter !== "SAME") {
-      matchedKey = keys.find(k => k.endsWith("||" + info.theme));
+    if (!keys.length) {
+      return { matches: [], themeLabel: themePrefix || "Not Loaded", seventhLetter, themePrefix };
     }
 
-    const rows = matchedKey ? (themesObj[matchedKey] || []) : [];
+    // Score and collect theme keys matching 7th-letter / theme prefix (e.g. W5C2E)
+    const candidateKeys = [];
+    for (const k of keys) {
+      const ku = String(k || "").toUpperCase();
+      let score = 0;
+      if (themeCode7 && ku.includes(themeCode7)) score += 100;
+      if (themePrefix && ku.includes(themePrefix)) score += 60;
+      if (score > 0) candidateKeys.push({ k, score });
+    }
+    candidateKeys.sort((a, b) => b.score - a.score);
+
+    const rowsPool = [];
+    const matchedLabels = [];
+    for (const ck of candidateKeys) {
+      matchedLabels.push(ck.k);
+      const rList = themesObj[ck.k] || [];
+      for (const r of rList) rowsPool.push({ row: r, themeKey: ck.k });
+    }
+
+    // Fallback: if no themeKey matched directly, scan all rows for same 7th-letter SKU/design
+    if (!rowsPool.length && seventhLetter) {
+      for (const k of keys) {
+        const rList = themesObj[k] || [];
+        for (const r of rList) rowsPool.push({ row: r, themeKey: k });
+      }
+    }
+
     const seenDesigns = new Set();
     const q = String(variantQuery || "").trim().toUpperCase();
     const matches = [];
 
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const designCode = String(row[1] || (row[0] && row[0].length >= 9 ? row[0].substring(2, 9) : row[0])).trim().toUpperCase();
+    for (let i = 0; i < rowsPool.length; i++) {
+      const { row, themeKey } = rowsPool[i];
+      const rawSku = String(row[0] || "").trim().toUpperCase();
+      const designCode = String(row[1] || (rawSku.length >= 9 ? rawSku.substring(2, 9) : rawSku)).trim().toUpperCase();
+      const rowLetter = rawSku.length >= 7 ? rawSku.charAt(6) : (designCode.length >= 5 ? designCode.charAt(4) : "");
+
+      // Strictly enforce 7th-letter match so 'E' only shows 'E'-related items
+      if (seventhLetter && rowLetter && rowLetter !== seventhLetter) continue;
       if (seenDesigns.has(designCode)) continue;
 
       const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[row[0], row[2]]];
-      // Pick best matching variant for weight/variant query
-      let chosen = variants.find(([vSku, vWt]) =>
-        matchWeightRange(vWt, wtFilter) && (!q || String(vSku).toUpperCase().includes(q) || designCode.includes(q))
-      );
+      const chosen = variants.find(([vSku, vWt]) => {
+        const uSku = String(vSku || "").trim().toUpperCase();
+        const uLet = uSku.length >= 7 ? uSku.charAt(6) : rowLetter;
+        if (seventhLetter && uLet && uLet !== seventhLetter) return false;
+        if (!matchWeightRange(vWt, wtFilter)) return false;
+        if (q && !uSku.includes(q) && !designCode.includes(q)) return false;
+        return true;
+      });
       if (!chosen) continue;
+
+      const chosenSku = String(chosen[0] || "").trim().toUpperCase();
+      const prefixMatch = themePrefix && (chosenSku.includes(themePrefix) || designCode.includes(themePrefix));
+      const score = (prefixMatch ? 90 : 50) + (candidateKeys.length ? 20 : 0);
 
       seenDesigns.add(designCode);
       matches.push({
-        sku: chosen[0],
+        sku: chosenSku,
         design: designCode,
         wt: chosen[1],
         sales: row[3],
         complexity: row[4],
-        themeKey: matchedKey || info.key,
-        score: Math.max(50, 100 - matches.length * 2)
+        themeKey,
+        score
       });
-      if (matches.length >= 24) break;
     }
 
-    return { matches, themeLabel: matchedKey || info.key || "Auto" };
+    matches.sort((a, b) => b.score - a.score);
+    const label = matchedLabels.length ? matchedLabels.slice(0, 2).join(", ") : (themePrefix || "Auto");
+    return { matches, themeLabel: label, seventhLetter, themePrefix };
   }
 
   function rerenderSimilarModal() {
@@ -3978,21 +4014,23 @@
         return;
       }
 
-      const { matches, themeLabel } = findSuggestionMatches(baseItem, catFilter, wtFilter, variantQuery);
-      const vCheck = getSeventhLetterProduct(baseItem);
-      const vVerifyText = vCheck.product ? `7th Letter '${vCheck.letter}' = ${vCheck.product}` : `7th Letter '${vCheck.letter || "-"}'`;
-      if (badgeEl) badgeEl.textContent = `Theme: ${info.themeCode || themeLabel} • ${vVerifyText}`;
+      const { matches, themeLabel, seventhLetter, themePrefix } = findSuggestionMatches(baseItem, catFilter, wtFilter, variantQuery);
+      const vVerifyText = `7th Letter '${seventhLetter || "-"}' (Exact)`;
+      if (badgeEl) badgeEl.textContent = `Theme: ${themePrefix || themeLabel} • ${vVerifyText}`;
 
       document.getElementById("simTitle").textContent = `Suggestion Matches for ${baseItem.v}`;
       document.getElementById("simSub").textContent =
-        `Theme Code: ${info.themeCode || themeLabel} • ${vVerifyText} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} items)`;
+        `Theme: ${themePrefix || themeLabel} • ${vVerifyText} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} items)`;
 
       if (!matches.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No matching theme items found in suggestion_data.json.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No matching theme items found for 7th letter '${esc(seventhLetter)}' / theme '${esc(themePrefix)}'.</div>`;
         return;
       }
 
-      grid.innerHTML = matches.map(m => {
+      const shownMatches = matches.slice(0, similarVisibleLimit);
+      const remaining = matches.length - shownMatches.length;
+
+      grid.innerHTML = shownMatches.map(m => {
         const u = getImageUrl(m.sku);
         const existingIdx = items.findIndex(x => x.v === m.sku);
         const onClickAct = existingIdx >= 0
@@ -4006,7 +4044,11 @@
             <div style="font-size:0.7rem;color:#1e40af;margin-top:2px;">Sales: ${esc(m.sales)} &bull; ${esc(m.complexity || "Theme")}</div>
           </div>
         `;
-      }).join("");
+      }).join("") + (remaining > 0
+        ? `<div style="grid-column:1/-1;text-align:center;margin-top:12px;">
+             <button type="button" class="btn btn-primary" style="padding:9px 20px;" onclick="loadMoreSimilarMatches()">Load More (${remaining} more)</button>
+           </div>`
+        : "");
       return;
     }
 
@@ -4190,6 +4232,11 @@
     } catch (e) {}
 
     window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(activeSrc)}`, "_blank", "noopener");
+  }
+
+  function loadMoreSimilarMatches() {
+    similarVisibleLimit += 24;
+    rerenderSimilarModal();
   }
 
   function closeSimilarModal() {
