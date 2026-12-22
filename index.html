@@ -411,6 +411,17 @@
       .p-row { margin-bottom: 3px; line-height: 1.35; word-break: break-word; }
       .p-lots { margin-top: 4px; padding-top: 4px; border-top: 1px dashed #cbd5e1; font-size: 7.8pt; color: #1e293b; }
     }
+
+    .devtools-guard-overlay {
+      display: none; position: fixed; inset: 0; background: #111827; z-index: 20000;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .devtools-guard-overlay.open { display: flex; }
+    .devtools-guard-card {
+      background: #fff; border: 2px solid #832729; border-radius: 14px;
+      max-width: 360px; width: 100%; padding: 24px 20px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
   </style>
 </head>
 <body>
@@ -4201,6 +4212,67 @@
     }
   }
 
+
+  const DEVTOOLS_PASSWORD = "parthasarathy";
+  let devToolsUnlocked = false;
+  let devToolsCheckTimer = null;
+
+  function showDevToolsGuard() {
+    if (devToolsUnlocked) return;
+    const ov = document.getElementById("devtoolsGuardOverlay");
+    if (!ov) return;
+    ov.classList.add("open");
+    const inp = document.getElementById("dtPassInput");
+    if (inp && document.activeElement !== inp) inp.focus();
+  }
+
+  function unlockDevToolsGuard() {
+    const inp = document.getElementById("dtPassInput");
+    const err = document.getElementById("dtPassError");
+    const val = String(inp ? inp.value : "").trim().toLowerCase();
+    if (val === DEVTOOLS_PASSWORD) {
+      devToolsUnlocked = true;
+      if (err) err.textContent = "";
+      if (inp) inp.value = "";
+      const ov = document.getElementById("devtoolsGuardOverlay");
+      if (ov) ov.classList.remove("open");
+      showToast("Developer mode unlocked.");
+    } else {
+      if (err) err.textContent = "Incorrect developer password.";
+      if (inp) inp.select();
+    }
+  }
+
+  function isDevToolsOpen() {
+    const wGap = (window.outerWidth - window.innerWidth) > 160;
+    const hGap = (window.outerHeight - window.innerHeight) > 160;
+    return wGap || hGap;
+  }
+
+  document.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    const isDtShortcut = (e.key === "F12") ||
+      ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "i" || k === "j" || k === "c")) ||
+      ((e.ctrlKey || e.metaKey) && k === "u");
+    if (isDtShortcut && !devToolsUnlocked) {
+      e.preventDefault();
+      showDevToolsGuard();
+    }
+  }, true);
+
+  document.addEventListener("contextmenu", e => {
+    if (!devToolsUnlocked) {
+      e.preventDefault();
+      showDevToolsGuard();
+    }
+  }, true);
+
+  devToolsCheckTimer = setInterval(() => {
+    if (!devToolsUnlocked && isDevToolsOpen()) {
+      showDevToolsGuard();
+    }
+  }, 1000);
+
   ensureSuggestionCatalogLoaded().then(() => indexSuggestionMaking());
   loadGoldRateInputs();
   initData().then(() => autoSyncRepoRatesAndPrices());
@@ -4308,6 +4380,17 @@
       <button type="button" class="btn btn-primary" onclick="runDesignChecker()">Check</button>
     </div>
     <div id="dcResultBox" style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px;"></div>
+  </div>
+</div>
+
+
+<div id="devtoolsGuardOverlay" class="devtools-guard-overlay" role="dialog" aria-modal="true">
+  <div class="devtools-guard-card">
+    <h3 style="margin:0 0 6px;color:#832729;font-size:1.15rem;">Developer Mode Protected</h3>
+    <p style="margin:0 0 12px;color:#4b5563;font-size:0.86rem;">Enter developer password to continue.</p>
+    <input type="password" id="dtPassInput" placeholder="Developer Password" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockDevToolsGuard();}" style="text-align:center;margin-bottom:8px;" />
+    <div id="dtPassError" style="color:#dc2626;font-size:0.8rem;min-height:18px;margin-bottom:8px;"></div>
+    <button type="button" class="btn btn-primary" style="width:100%;padding:10px;" onclick="unlockDevToolsGuard()">Unlock</button>
   </div>
 </div>
 
