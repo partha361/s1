@@ -1196,7 +1196,7 @@
     let minW = raw.minW !== undefined && raw.minW !== null ? Number(raw.minW) : null;
     let maxW = raw.maxW !== undefined && raw.maxW !== null ? Number(raw.maxW) : null;
     let firstW = raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : null;
-    let totalQ = raw.q !== undefined && raw.q !== null ? Number(raw.q) : 0;
+    let totalQ = (raw.q !== undefined && raw.q !== null && raw.q !== '' && !isNaN(Number(raw.q))) ? Number(raw.q) : 0;
 
     if (details.length) {
       const hasS = raw.s && Object.keys(raw.s).length > 0;
@@ -1205,7 +1205,7 @@
         const row = details[i];
         const st = String(row[0] || "").trim().toUpperCase();
         const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
-        const qty = row[3] !== undefined && row[3] !== null ? Math.max(1, Number(row[3])) : 1;
+        const qty = (row[3] !== undefined && row[3] !== null && row[3] !== "" && !isNaN(Number(row[3]))) ? Number(row[3]) : 1;
         calcQ += qty;
         if (!hasS && st) {
           storesObj[st] = (storesObj[st] || 0) + qty;
@@ -1315,7 +1315,8 @@
       const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
       const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
       const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
-      const rowQty = qtyCol >= 0 && !isNaN(parseFloat(r[qtyCol])) ? Math.max(1, parseInt(r[qtyCol], 10)) : 1;
+      const rawQtyVal = qtyCol >= 0 ? parseFloat(r[qtyCol]) : NaN;
+      const rowQty = !isNaN(rawQtyVal) ? Math.max(0, Math.round(rawQtyVal)) : 1;
       const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
       const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
 
@@ -1421,7 +1422,7 @@
           );
           excelFiles.sort((a, b) => (b.size || 0) - (a.size || 0));
           for (const ef of excelFiles) {
-            const repoSig = `${ef.name}|${ef.sha || ef.size}|v4_ag_col`;
+            const repoSig = `${ef.name}|${ef.sha || ef.size}|v5_qty_exact`;
             const hasPfFnd = items.some(it => it.pf || it.f);
             if (!forceRefresh && items.length > 0 && hasPfFnd && savedRepoSig === repoSig) {
               return true;
@@ -1496,7 +1497,7 @@
 
       if (!latestFile) return;
 
-      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v4_ag_col`;
+      const sig = `${latestFile.name}|${latestFile.size}|${latestFile.lastModified}|v5_qty_exact`;
       const hasPfFnd = items.some(it => it.pf || it.f);
       if (!forceReload && sig === lastSyncedSig && items.length > 0 && hasPfFnd) return;
 
@@ -2544,7 +2545,7 @@
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
 
-      let itemQtyForFilter = it.q || 1;
+      let itemQtyForFilter = (typeof it.q === 'number' && !isNaN(it.q)) ? it.q : 1;
       if (selSizes.size > 0) {
         if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
         itemQtyForFilter = getItemMatchingQty(it, selSizes);
