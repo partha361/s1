@@ -512,6 +512,9 @@
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
       <div style="font-weight:900;color:#832729;font-size:0.98rem;">&#128176; Today's Gold Rate &amp; POSS Find Price Integration (https://tfrrosjmaisr001/poss/find-price)</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-green" style="padding:5px 10px;font-size:0.78rem;" onclick="document.getElementById('possBulkFileInput').click()">Import POSS Prices (JSON/CSV)</button>
+        <input type="file" id="possBulkFileInput" accept=".json,.csv" style="display:none;" onchange="importPossBulkPrices(this)" />
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 10px;font-size:0.78rem;" onclick="exportPossCacheJson()">Export Price Cache</button>
         <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.78rem;" onclick="openPossFindPriceTab()">Open POSS Find Price &#8599;</button>
         <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.78rem;" onclick="document.getElementById('goldRatePanel').style.display='none'">Hide</button>
       </div>
@@ -2493,7 +2496,7 @@
   }
 
   function getSavedGoldRates() {
-    let r22 = parseFloat(localStorage.getItem("pef_rate_22kt") || "0") || 0;
+    let r22 = parseFloat(localStorage.getItem("pef_rate_22kt") || "11580") || 11580;
     let r18 = parseFloat(localStorage.getItem("pef_rate_18kt") || "0") || 0;
     let r14 = parseFloat(localStorage.getItem("pef_rate_14kt") || "0") || 0;
     let gst = parseFloat(localStorage.getItem("pef_rate_gst") || "3");
@@ -2502,6 +2505,84 @@
     if (r22 > 0 && !r18) r18 = Math.round((r22 * 18 / 22) * 100) / 100;
     if (r22 > 0 && !r14) r14 = Math.round((r22 * 14 / 22) * 100) / 100;
     return { r22, r18, r14, gst, stoneRate };
+  }
+
+  async function autoSyncRepoRatesAndPrices() {
+    try {
+      const r = await fetch("./gold_rate.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) {
+        const g = await r.json();
+        if (g && g.r22) {
+          localStorage.setItem("pef_rate_22kt", String(g.r22));
+          if (g.r18) localStorage.setItem("pef_rate_18kt", String(g.r18));
+          if (g.r14) localStorage.setItem("pef_rate_14kt", String(g.r14));
+          if (g.gst != null) localStorage.setItem("pef_rate_gst", String(g.gst));
+          if (g.stoneRate != null) localStorage.setItem("pef_rate_stone", String(g.stoneRate));
+          loadGoldRateInputs();
+        }
+      }
+    } catch (e) {}
+    try {
+      const p = await fetch("./s1_poss_prices.json?t=" + Date.now(), { cache: "no-store" });
+      if (p.ok) {
+        const data = await p.json();
+        const entries = Array.isArray(data) ? data : Object.values(data || {});
+        entries.forEach(e => { if (e && e.sku) savePossPriceEntry(e); });
+      }
+    } catch (e) {}
+    if (items.length) renderGrid();
+    if (currentModalItem) renderModalExactPricing(currentModalItem);
+  }
+
+  function exportPossCacheJson() {
+    const blob = new Blob([JSON.stringify(possPriceCache, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "s1_poss_prices.json";
+    a.click();
+    showToast(`Exported ${Object.keys(possPriceCache).length} cached POSS price entries.`);
+  }
+
+  function importPossBulkPrices(inp) {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const txt = String(reader.result || "").trim();
+        let count = 0;
+        if (txt.startsWith("{") || txt.startsWith("[")) {
+          const parsed = JSON.parse(txt);
+          const entries = Array.isArray(parsed) ? parsed : Object.values(parsed);
+          entries.forEach(e => {
+            if (e && e.sku) { savePossPriceEntry(e); count++; }
+          });
+        } else {
+          // CSV format: sku,lotNo,goldValue,makingAmount,stoneAmount,taxAmount,finalValue
+          const lines = txt.split(/\r?\n/).filter(Boolean);
+          lines.slice(1).forEach(line => {
+            const cols = line.split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+            if (!cols[0]) return;
+            savePossPriceEntry({
+              sku: cols[0].toUpperCase(),
+              lotNo: (cols[1] || "").toUpperCase(),
+              goldValue: parseFloat(cols[2]) || 0,
+              makingAmount: parseFloat(cols[3]) || 0,
+              stoneAmount: parseFloat(cols[4]) || 0,
+              taxAmount: parseFloat(cols[5]) || 0,
+              finalValue: parseFloat(cols[6]) || 0
+            });
+            count++;
+          });
+        }
+        showToast(`Imported ${count} POSS price record(s)!`);
+        if (currentModalItem) renderModalExactPricing(currentModalItem);
+      } catch (err) {
+        alert("Failed to import POSS prices: " + err.message);
+      }
+      inp.value = "";
+    };
+    reader.readAsText(f);
   }
 
   function loadGoldRateInputs() {
@@ -2985,6 +3066,31 @@
       }
     }
   }
+
+  function estimateCardFinalPrice(it) {
+    if (!it) return 0;
+    const firstRow = Array.isArray(it.d) && it.d.length ? it.d[0] : null;
+    const lotNo = firstRow && firstRow[1] ? firstRow[1] : "";
+    const cached = getPossCachedPrice(it.v, lotNo);
+    if (cached && cached.finalValue) return Number(cached.finalValue) || 0;
+    const { r22, r18, r14, gst, stoneRate } = getSavedGoldRates();
+    const ktDisp = formatKaratDisplay(it.k);
+    const metalRate = ktDisp.includes("18") ? (r18 || r22 * 18 / 22) : ktDisp.includes("14") ? (r14 || r22 * 14 / 22) : r22;
+    const wt = (firstRow && firstRow[2] != null && firstRow[2] !== "" && !isNaN(Number(firstRow[2])))
+      ? Number(firstRow[2])
+      : (typeof it.w === "number" && !isNaN(it.w) ? it.w : 0);
+    if (!metalRate || !wt) return 0;
+    const sku = String(it.v || "").trim().toUpperCase();
+    const design = sku.length >= 9 ? sku.substring(2, 9) : sku;
+    const mkStr = sugMakingBySku.get(sku) || sugMakingByDesign.get(design) || "";
+    const mkPct = parseMakingPct(mkStr);
+    const goldVal = wt * metalRate;
+    const mcVal = goldVal * (mkPct / 100);
+    const stoneGms = extractStoneGramsFromItem(it);
+    const stoneVal = stoneGms > 0 ? (stoneRate > 0 ? stoneGms * stoneRate : stoneGms * metalRate * 10) : 0;
+    return (goldVal + mcVal + stoneVal) * (1 + gst / 100);
+  }
+
   function _renderGridInner() {
     const q = document.getElementById("searchInput").value.trim().toUpperCase();
     const selProds = selectedFilters.product;
@@ -3120,6 +3226,7 @@
               ${it.catpb ? `<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;">${esc(it.catpb)}</span>` : ""}
               ${it.ag ? `<span class="tag" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;">AG: ${esc(it.ag)}</span>` : ""}
             </div>
+            ${(() => { const fp = estimateCardFinalPrice(it); const isExact = !!getPossCachedPrice(it.v, (it.d && it.d[0] && it.d[0][1]) || ""); return fp ? `<div style="margin-top:4px;font-size:0.78rem;font-weight:900;color:#166534;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:4px 7px;">${isExact ? "POSS Exact" : "Est. Final"}: &#8377;${Math.round(fp).toLocaleString("en-IN")}</div>` : ""; })()}
             <div class="store-box">${storeSummary}</div>
           </div>
         </div>
@@ -4096,7 +4203,7 @@
 
   ensureSuggestionCatalogLoaded().then(() => indexSuggestionMaking());
   loadGoldRateInputs();
-  initData();
+  initData().then(() => autoSyncRepoRatesAndPrices());
 </script>
 
 <div class="modal" id="similarModal" onmousedown="if(event.target===this) closeSimilarModal()">
