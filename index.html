@@ -480,6 +480,7 @@
     <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
+    <button type="button" class="btn btn-gold" onclick="openGoldRateBar()">&#128176; Gold Rate &amp; POSS Price</button>
     <a class="btn btn-gold" href="./suggestion.html" target="_blank" rel="noopener" style="text-decoration:none;">&#10024; Suggestion Design &#8599;</a>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
@@ -503,6 +504,41 @@
   <div class="quote-banner">
     <div class="quote-title">Right product, right customer, right approach</div>
     <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
+  </div>
+
+  <!-- Live Gold Rate & POSS Find Price Bridge Panel -->
+  <div id="goldRatePanel" class="panel no-print" style="display:none;border:2px solid #f59e0b;background:#fffbeb;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <div style="font-weight:900;color:#832729;font-size:0.98rem;">&#128176; Today's Gold Rate &amp; POSS Find Price Integration (https://tfrrosjmaisr001/poss/find-price)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.78rem;" onclick="openPossFindPriceTab()">Open POSS Find Price &#8599;</button>
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:5px 9px;font-size:0.78rem;" onclick="document.getElementById('goldRatePanel').style.display='none'">Hide</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:3px;">22KT Rate / gm (&#8377;)</div>
+        <input type="number" step="0.01" id="rate22Input" placeholder="e.g. 7250" oninput="saveGoldRates()" />
+      </div>
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:3px;">18KT Rate / gm (&#8377;)</div>
+        <input type="number" step="0.01" id="rate18Input" placeholder="Auto or enter" oninput="saveGoldRates()" />
+      </div>
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:3px;">14KT Rate / gm (&#8377;)</div>
+        <input type="number" step="0.01" id="rate14Input" placeholder="Auto or enter" oninput="saveGoldRates()" />
+      </div>
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:3px;">GST (%)</div>
+        <input type="number" step="0.1" id="gstInput" value="3" oninput="saveGoldRates()" />
+      </div>
+      <div>
+        <button type="button" class="btn btn-green" style="width:100%;padding:9px 10px;" onclick="copyPossConsoleHook()">Copy POSS Auto-Sync Script</button>
+      </div>
+    </div>
+    <div id="goldRateStatus" style="margin-top:8px;font-size:0.76rem;color:#78350f;line-height:1.45;">
+      <b>Note:</b> Because <code>https://tfrrosjmaisr001/poss/find-price</code> runs on your internal store intranet with a self-signed certificate, GitHub Pages cannot fetch it directly in the background. Enter today's 22KT/18KT/14KT rate above (saved automatically) or click <b>Find Price</b> on any product image to copy Variant + Lot + Weight and open POSS Find Price directly!
+    </div>
   </div>
 
   <!-- Multi-Select Filters & Catalogue -->
@@ -721,6 +757,7 @@
       <div class="modal-right">
         <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
         <div class="detail-grid" id="modalDetails"></div>
+        <div id="modalExactPriceBox" style="margin-top:10px;padding:11px 13px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;text-align:left;"></div>
                 <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
           <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
           <div class="wt-pills" id="modalWeightsPills"></div>
@@ -2433,6 +2470,177 @@
     }
   }
 
+
+  const POSS_FIND_PRICE_URL = "https://tfrrosjmaisr001/poss/find-price";
+
+  function getSavedGoldRates() {
+    let r22 = parseFloat(localStorage.getItem("pef_rate_22kt") || "0") || 0;
+    let r18 = parseFloat(localStorage.getItem("pef_rate_18kt") || "0") || 0;
+    let r14 = parseFloat(localStorage.getItem("pef_rate_14kt") || "0") || 0;
+    let gst = parseFloat(localStorage.getItem("pef_rate_gst") || "3");
+    if (isNaN(gst)) gst = 3;
+    if (r22 > 0 && !r18) r18 = Math.round((r22 * 18 / 22) * 100) / 100;
+    if (r22 > 0 && !r14) r14 = Math.round((r22 * 14 / 22) * 100) / 100;
+    return { r22, r18, r14, gst };
+  }
+
+  function loadGoldRateInputs() {
+    const { r22, r18, r14, gst } = getSavedGoldRates();
+    const e22 = document.getElementById("rate22Input");
+    const e18 = document.getElementById("rate18Input");
+    const e14 = document.getElementById("rate14Input");
+    const eg = document.getElementById("gstInput");
+    if (e22 && r22) e22.value = r22;
+    if (e18 && r18) e18.value = r18;
+    if (e14 && r14) e14.value = r14;
+    if (eg) eg.value = gst;
+  }
+
+  function saveGoldRates() {
+    const r22 = parseFloat(document.getElementById("rate22Input")?.value || "0") || 0;
+    let r18 = parseFloat(document.getElementById("rate18Input")?.value || "0") || 0;
+    let r14 = parseFloat(document.getElementById("rate14Input")?.value || "0") || 0;
+    const gst = parseFloat(document.getElementById("gstInput")?.value || "3");
+    if (r22 > 0 && !r18) {
+      r18 = Math.round((r22 * 18 / 22) * 100) / 100;
+      const e18 = document.getElementById("rate18Input");
+      if (e18) e18.placeholder = `Auto: ${r18}`;
+    }
+    if (r22 > 0 && !r14) {
+      r14 = Math.round((r22 * 14 / 22) * 100) / 100;
+      const e14 = document.getElementById("rate14Input");
+      if (e14) e14.placeholder = `Auto: ${r14}`;
+    }
+    localStorage.setItem("pef_rate_22kt", String(r22));
+    localStorage.setItem("pef_rate_18kt", String(r18));
+    localStorage.setItem("pef_rate_14kt", String(r14));
+    localStorage.setItem("pef_rate_gst", String(isNaN(gst) ? 3 : gst));
+    if (currentModalItem) renderModalExactPricing(currentModalItem);
+  }
+
+  function openGoldRateBar() {
+    const p = document.getElementById("goldRatePanel");
+    if (!p) return;
+    loadGoldRateInputs();
+    p.style.display = p.style.display === "none" ? "block" : "none";
+  }
+
+  function parseMakingPct(mkStr) {
+    if (!mkStr) return 0;
+    const nums = String(mkStr).match(/\d+(\.\d+)?/g);
+    if (!nums || !nums.length) return 0;
+    return parseFloat(nums[0]) || 0;
+  }
+
+  function renderModalExactPricing(it) {
+    const box = document.getElementById("modalExactPriceBox");
+    if (!box || !it) return;
+    const { r22, r18, r14, gst } = getSavedGoldRates();
+    const ktDisp = formatKaratDisplay(it.k);
+    let metalRate = r22;
+    if (ktDisp.includes("18")) metalRate = r18 || (r22 ? r22 * 18 / 22 : 0);
+    else if (ktDisp.includes("14")) metalRate = r14 || (r22 ? r22 * 14 / 22 : 0);
+
+    const sku = String(it.v || "").trim().toUpperCase();
+    const design = sku.length >= 9 ? sku.substring(2, 9) : sku;
+    const mkStr = sugMakingBySku.get(sku) || sugMakingByDesign.get(design) || "";
+    const mkPct = parseMakingPct(mkStr);
+
+    const firstRow = Array.isArray(it.d) && it.d.length ? it.d[0] : null;
+    const sampleLot = firstRow && firstRow[1] ? firstRow[1] : "-";
+    const sampleWt = (firstRow && firstRow[2] != null && firstRow[2] !== "" && !isNaN(Number(firstRow[2])))
+      ? Number(firstRow[2])
+      : (typeof it.w === "number" && !isNaN(it.w) ? it.w : 0);
+
+    if (!metalRate || !sampleWt) {
+      box.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-size:0.78rem;font-weight:900;color:#166534;text-transform:uppercase;">Exact Product Pricing &amp; POSS Find Price</div>
+            <div style="font-size:0.8rem;color:#374151;margin-top:2px;">
+              Variant: <b>${esc(it.v)}</b> &bull; Lot: <b>${esc(sampleLot)}</b> &bull; Wt: <b>${sampleWt ? sampleWt.toFixed(3) + "g" : "N/A"}</b>
+              ${mkStr ? ` &bull; Making: <b>${esc(mkStr)}</b>` : ""}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-light" style="border:1px solid #86efac;padding:5px 9px;font-size:0.75rem;" onclick="openGoldRateBar()">Set Today's Gold Rate</button>
+            <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:0.75rem;" onclick="checkWithFindPrice('${esc(it.v)}')">Check in POSS Find Price &#8599;</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const goldVal = sampleWt * metalRate;
+    const mcVal = goldVal * (mkPct / 100);
+    const subTotal = goldVal + mcVal;
+    const taxVal = subTotal * (gst / 100);
+    const finalVal = subTotal + taxVal;
+
+    box.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <div style="font-size:0.78rem;font-weight:900;color:#166534;text-transform:uppercase;">
+          Estimated Exact Pricing (${esc(ktDisp)} @ &#8377;${metalRate.toLocaleString("en-IN")}/g)
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-light" style="border:1px solid #86efac;padding:4px 8px;font-size:0.72rem;" onclick="openGoldRateBar()">Edit Rate</button>
+          <button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:0.72rem;" onclick="checkWithFindPrice('${esc(it.v)}')">Verify in POSS &#8599;</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;font-size:0.8rem;">
+        <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">GOLD VALUE (${sampleWt.toFixed(3)}g)</div>
+          <div style="font-weight:800;color:#111827;">&#8377;${Math.round(goldVal).toLocaleString("en-IN")}</div>
+        </div>
+        <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">MAKING (${mkStr || mkPct + "%"})</div>
+          <div style="font-weight:800;color:#92400e;">&#8377;${Math.round(mcVal).toLocaleString("en-IN")}</div>
+        </div>
+        <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">TAX / GST (${gst}%)</div>
+          <div style="font-weight:800;color:#1e40af;">&#8377;${Math.round(taxVal).toLocaleString("en-IN")}</div>
+        </div>
+        <div style="background:#166534;color:#fff;padding:6px 8px;border-radius:6px;">
+          <div style="font-size:0.68rem;font-weight:700;opacity:0.9;">FINAL VALUE</div>
+          <div style="font-weight:900;font-size:0.95rem;">&#8377;${Math.round(finalVal).toLocaleString("en-IN")}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function openPossFindPriceTab() {
+    window.open(POSS_FIND_PRICE_URL, "_blank", "noopener");
+  }
+
+  function checkWithFindPrice(variantCode) {
+    const it = items.find(x => x.v === variantCode) || currentModalItem;
+    if (!it) return;
+    const firstRow = Array.isArray(it.d) && it.d.length ? it.d[0] : null;
+    const lotNo = firstRow && firstRow[1] ? firstRow[1] : "";
+    const wt = (firstRow && firstRow[2] != null && firstRow[2] !== "" && !isNaN(Number(firstRow[2])))
+      ? Number(firstRow[2]).toFixed(3)
+      : (typeof it.w === "number" && !isNaN(it.w) ? it.w.toFixed(3) : "");
+
+    const summary = `${it.v}${lotNo ? " | Lot: " + lotNo : ""}${wt ? " | Wt: " + wt + "g" : ""}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(it.v).catch(() => {});
+    }
+    showToast(`Copied ${summary} — Opening POSS Find Price...`);
+    window.open(POSS_FIND_PRICE_URL, "_blank", "noopener");
+  }
+
+  function copyPossConsoleHook() {
+    const snippet = `// Paste in DevTools Console on https://tfrrosjmaisr001/poss/find-price (type "allow pasting" first if prompted)
+(function(){
+  const txt = document.body.innerText;
+  console.log("POSS Page Snapshot:", txt.slice(0, 1200));
+  alert("POSS Find Price text logged in Console. Copy the 22KT/18KT gold rate into Easy Product Finder!");
+})();`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(snippet).then(() => showToast("POSS Console helper copied!")).catch(() => showToast("Copy ready."));
+    }
+  }
+
   function openModalAt(filteredPos, initialZoom = 1) {
     if (!filteredCache.length || filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
@@ -2479,6 +2687,7 @@
     }
     const tUrl = getTanishqProductPageUrl(it.v);
     document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
+      ` &nbsp;<button type="button" class="btn btn-gold" style="border:1px solid #f59e0b;padding:4px 9px;font-size:0.75rem;" onclick="checkWithFindPrice('${esc(it.v)}')">&#128176; Find Price (POSS) &#8599;</button>` +
       (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "") + ` &nbsp;<button type="button" class="btn-similar" onclick="openSimilarProducts('${esc(it.v)}')">&#128269; Similar Products</button>`;
 
     const stCount = it.s ? Object.keys(it.s).length : 0;
@@ -2536,6 +2745,7 @@
 
     renderKeySellingPoints(it);
     renderModalLotRows(it, "");
+    renderModalExactPricing(it);
     document.getElementById("imgModal").classList.add("open");
     if (suggestionCatalog) {
       indexSuggestionMaking();
@@ -2544,7 +2754,7 @@
       updateModalMakingBadge(it);
       ensureSuggestionCatalogLoaded().then(() => {
         indexSuggestionMaking();
-        if (currentModalItem && currentModalItem.v === it.v) updateModalMakingBadge(currentModalItem);
+        if (currentModalItem && currentModalItem.v === it.v) { updateModalMakingBadge(currentModalItem); renderModalExactPricing(currentModalItem); }
       });
     }
   }
@@ -3711,6 +3921,7 @@
   }
 
   ensureSuggestionCatalogLoaded().then(() => indexSuggestionMaking());
+  loadGoldRateInputs();
   initData();
 </script>
 
