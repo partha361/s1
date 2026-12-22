@@ -86,6 +86,35 @@
       .img-box { height: 150px; }
       header h1 { font-size: 1.02rem; }
     }
+
+    /* Image Detail Modal */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
+    .modal.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 1060px; width: 100%; padding: 16px; text-align: left; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-split { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 18px; align-items: start; }
+    .modal-img-wrap { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; min-height: 300px; max-height: 440px; }
+    .modal-img-wrap img { max-width: 100%; max-height: 410px; object-fit: contain; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-top: 10px; }
+    .detail-cell { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; }
+    .detail-lbl { font-size: 0.7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; }
+    .detail-val { font-size: 0.9rem; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-all; }
+    .wt-pills-box { margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; }
+    .wt-pills-title { font-size: 0.74rem; font-weight: 800; color: #92400e; text-transform: uppercase; margin-bottom: 6px; }
+    .wt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wt-pill { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 800; }
+    .sz-pill { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 800; }
+    .lot-table-wrap { margin-top: 12px; border: 1px solid #dbeafe; border-radius: 8px; overflow: hidden; }
+    .lot-table-head { background: #eff6ff; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; color: #1e3a8a; border-bottom: 1px solid #dbeafe; display: flex; justify-content: space-between; align-items: center; }
+    .lot-scroll { max-height: 230px; overflow-y: auto; }
+    .lot-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .lot-table th { position: sticky; top: 0; background: #f8fafc; color: #475569; text-align: left; padding: 7px 9px; border-bottom: 1px solid #e2e8f0; font-size: 0.72rem; text-transform: uppercase; }
+    .lot-table td { padding: 6px 9px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
+    .lot-table tr:nth-child(even) td { background: #fafcff; }
+    .img-box { cursor: zoom-in; }
+    @media (max-width: 780px) {
+      .modal-split { grid-template-columns: 1fr; }
+      .modal-img-wrap { min-height: 220px; }
+    }
   </style>
 </head>
 <body>
@@ -157,6 +186,61 @@
   </div>
 </div>
 
+
+<div class="modal" id="detailModal" onmousedown="if(event.target===this) closeDetailModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5e7eb;padding-bottom:8px;margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;color:#832729;font-size:1.1rem;" id="mdTitle">Design Details</h3>
+        <div id="mdSub" style="font-size:0.8rem;color:#6b7280;font-weight:700;margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;padding:6px 10px;font-size:0.78rem;" onclick="openInS1Search()">Check in S1 &#8599;</button>
+        <button type="button" class="btn btn-primary" style="padding:6px 11px;font-size:0.86rem;" onclick="closeDetailModal()">&times; Close</button>
+      </div>
+    </div>
+    <div class="modal-split">
+      <div>
+        <div class="modal-img-wrap">
+          <img id="mdImg" src="" alt="Design" />
+        </div>
+      </div>
+      <div>
+        <div class="detail-grid" id="mdMetaGrid"></div>
+        <div class="wt-pills-box" id="mdSugWtBox">
+          <div class="wt-pills-title" id="mdSugWtTitle">Suggestion Variants &amp; Weights</div>
+          <div class="wt-pills" id="mdSugWtPills"></div>
+        </div>
+        <div class="wt-pills-box" id="mdSizeBox" style="display:none;background:#eff6ff;border-color:#bfdbfe;">
+          <div class="wt-pills-title" style="color:#1e3a8a;" id="mdSizeTitle">Sizes Available in S1 / BTQ</div>
+          <div class="wt-pills" id="mdSizePills"></div>
+        </div>
+        <div class="lot-table-wrap">
+          <div class="lot-table-head">
+            <span id="mdLotHead">S1 / BTQ Stock Details (Store, Lot No, Weight, Qty, Size)</span>
+          </div>
+          <div class="lot-scroll">
+            <table class="lot-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>SKU</th>
+                  <th>BTQ / Store</th>
+                  <th>Lot No</th>
+                  <th>Weight</th>
+                  <th>Qty</th>
+                  <th>Size</th>
+                </tr>
+              </thead>
+              <tbody id="mdLotBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   const TANISHQ_CDN_BASES = [
     "https://www.tanishq.co.in/dw/image/v2/BKCK_PRD/on/demandware.static/-/Sites-Tanishq-product-catalog/default/images/hi-res/",
@@ -224,15 +308,38 @@
         const stores = new Set();
         if (it.s && typeof it.s === "object") Object.keys(it.s).forEach(k => { if (k) stores.add(k.toUpperCase()); });
         if (Array.isArray(it.d)) it.d.forEach(r => { if (r && r[0]) stores.add(String(r[0]).trim().toUpperCase()); });
-        const info = { sku, qty: Number(it.q) || 1, stores: [...stores].sort() };
+        const rows = [];
+        const sizes = new Set();
+        if (Array.isArray(it.d) && it.d.length) {
+          it.d.forEach(r => {
+            const st = String(r[0] || "").trim().toUpperCase();
+            const lot = String(r[1] || "").trim().toUpperCase();
+            const wt = (r[2] !== undefined && r[2] !== null && r[2] !== "" && !isNaN(Number(r[2]))) ? Number(r[2]) : null;
+            const qty = (r[3] !== undefined && r[3] !== null && r[3] !== "" && !isNaN(Number(r[3]))) ? Number(r[3]) : 1;
+            const sz = String(r[4] || "").trim();
+            if (sz) sizes.add(sz);
+            rows.push({ sku, store: st, lot, wt, qty, size: sz });
+          });
+        } else {
+          const wt = (it.w !== undefined && it.w !== null && it.w !== "" && !isNaN(Number(it.w))) ? Number(it.w) : null;
+          const stArr = [...stores].sort();
+          if (stArr.length) {
+            stArr.forEach(st => rows.push({ sku, store: st, lot: "-", wt, qty: (it.s && it.s[st]) ? Number(it.s[st]) : 1, size: "" }));
+          } else {
+            rows.push({ sku, store: "-", lot: "-", wt, qty: Number(it.q) || 1, size: "" });
+          }
+        }
+        const info = { sku, qty: Number(it.q) || 1, stores: [...stores].sort(), sizes: [...sizes], rows };
         s1BySku.set(sku, info);
         if (!s1ByDesign.has(design)) {
-          s1ByDesign.set(design, { qty: 0, stores: new Set(), skus: [] });
+          s1ByDesign.set(design, { qty: 0, stores: new Set(), skus: [], sizes: new Set(), rows: [] });
         }
         const dEntry = s1ByDesign.get(design);
         dEntry.qty += info.qty;
         info.stores.forEach(st => dEntry.stores.add(st));
+        info.sizes.forEach(sz => dEntry.sizes.add(sz));
         dEntry.skus.push(sku);
+        dEntry.rows.push(...rows);
       });
       statusEl.textContent = `S1 Stock Ready (${s1BySku.size.toLocaleString()} SKUs)`;
     } catch (e) {
@@ -269,12 +376,24 @@
       (rows || []).forEach(row => {
         const sku = String(row[0] || "").trim().toUpperCase();
         const design = String(row[1] || (sku.length >= 9 ? sku.substring(2, 9) : sku)).trim().toUpperCase();
-        const uniqueKey = `${cat}||${theme}||${design}`;
-        if (!design || seenKeys.has(uniqueKey)) return;
-        seenKeys.add(uniqueKey);
+        if (!design) return;
         const making = String(row[4] || "").trim();
         if (making) makingSet.add(making);
         const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[sku, row[2]]];
+        if (seenKeys.has(design)) {
+          const prev = allDesigns.find(d => d.design === design);
+          if (prev) {
+            const existingSkus = new Set(prev.variants.map(v => v[0]));
+            variants.forEach(v => { if (v && v[0] && !existingSkus.has(v[0])) { prev.variants.push(v); existingSkus.add(v[0]); } });
+            if ((Number(row[3]) || 0) > prev.sales) {
+              prev.sales = Number(row[3]) || 0;
+              prev.sku = sku;
+              prev.wt = row[2];
+            }
+          }
+          return;
+        }
+        seenKeys.add(design);
         allDesigns.push({
           sku,
           design,
@@ -283,7 +402,7 @@
           making,
           cat: cat || "",
           theme: theme || "",
-          variants
+          variants: [...variants]
         });
       });
     });
@@ -390,7 +509,7 @@
             <span>#${idx + 1} • ${esc(it.design)}</span>
             <span class="match-badge ${sm.matched ? "" : "none"}">${sm.matched ? "IN S1 / BTQ" : "SUGGESTION"}</span>
           </div>
-          <div class="img-box">
+          <div class="img-box" onclick="openDetailModal(${idx})">
             ${u ? `<img src="${u}" data-v="${esc(it.sku)}" data-try="0" onerror="handleImgFallback(this)" loading="lazy" alt="${esc(it.sku)}">` : `<span>No Photo</span>`}
           </div>
           <div class="card-body">
@@ -412,6 +531,98 @@
   async function refreshAllData() {
     await Promise.all([loadStockForMatching(), loadSuggestions()]);
     render();
+  }
+
+
+  let activeModalItem = null;
+  function openDetailModal(filteredIdx) {
+    const entry = filtered[filteredIdx];
+    if (!entry) return;
+    const { it, sm } = entry;
+    activeModalItem = it;
+    const cands = getImageCandidates(it.sku);
+    const mdImg = document.getElementById("mdImg");
+    mdImg.setAttribute("data-v", it.sku);
+    mdImg.setAttribute("data-try", "0");
+    mdImg.onerror = function() { handleImgFallback(this); };
+    mdImg.src = cands[0] || "";
+
+    document.getElementById("mdTitle").textContent = `Design: ${it.design} • ${it.sku}`;
+    document.getElementById("mdSub").textContent =
+      `${it.cat || "N/A"} • ${it.theme || "N/A"} • Making: ${it.making || "N/A"} • National Sales: ${it.sales.toLocaleString()}`;
+
+    const dEntry = s1ByDesign.get(it.design);
+    const s1Rows = dEntry ? dEntry.rows : (s1BySku.get(it.sku)?.rows || []);
+    const s1Sizes = dEntry ? [...dEntry.sizes] : (s1BySku.get(it.sku)?.sizes || []);
+    const s1Qty = dEntry ? dEntry.qty : (s1BySku.get(it.sku)?.qty || 0);
+    const s1Stores = dEntry ? [...dEntry.stores].sort() : (s1BySku.get(it.sku)?.stores || []);
+
+    const metaCells = [
+      ["Design Code", it.design],
+      ["Top SKU", it.sku],
+      ["Category", it.cat || "N/A"],
+      ["Theme", it.theme || "N/A"],
+      ["Making", it.making || "N/A"],
+      ["Top Weight", it.wt != null ? it.wt + "g" : "N/A"],
+      ["S1 / BTQ Status", sm.matched ? `MATCHED (${s1Qty} pcs)` : "Not in S1 Stock"],
+      ["BTQ Stores", s1Stores.length ? s1Stores.join(", ") : "-"]
+    ];
+    document.getElementById("mdMetaGrid").innerHTML = metaCells.map(([l, v]) => `
+      <div class="detail-cell">
+        <div class="detail-lbl">${esc(l)}</div>
+        <div class="detail-val selectable">${esc(v)}</div>
+      </div>
+    `).join("");
+
+    // Suggestion Variants & Weights
+    const vList = Array.isArray(it.variants) ? it.variants : [[it.sku, it.wt]];
+    document.getElementById("mdSugWtTitle").textContent = `All Suggestion Weights & Variants (${vList.length})`;
+    document.getElementById("mdSugWtPills").innerHTML = vList.map(([vs, vw]) =>
+      `<span class="wt-pill selectable">${esc(vs)}${vw != null ? " • " + esc(vw) + "g" : ""}</span>`
+    ).join("");
+
+    // Sizes available in S1 / BTQ
+    const szBox = document.getElementById("mdSizeBox");
+    if (s1Sizes.length) {
+      szBox.style.display = "block";
+      document.getElementById("mdSizeTitle").textContent = `All Sizes Available in S1 / BTQ (${s1Sizes.length})`;
+      document.getElementById("mdSizePills").innerHTML = s1Sizes.sort((a,b) => a.localeCompare(b, undefined, { numeric: true })).map(sz =>
+        `<span class="sz-pill selectable">${esc(sz)}</span>`
+      ).join("");
+    } else {
+      szBox.style.display = "none";
+    }
+
+    // S1 / BTQ rows table
+    const lotBody = document.getElementById("mdLotBody");
+    document.getElementById("mdLotHead").textContent =
+      `S1 / BTQ Stock Details (${s1Rows.length} record${s1Rows.length === 1 ? "" : "s"}, ${s1Qty} pcs)`;
+    if (s1Rows.length) {
+      lotBody.innerHTML = s1Rows.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="selectable"><b>${esc(r.sku)}</b></td>
+          <td class="selectable"><b>${esc(r.store || "-")}</b></td>
+          <td class="selectable" style="font-family:monospace;font-weight:700;">${esc(r.lot || "-")}</td>
+          <td class="selectable" style="color:#92400e;font-weight:800;">${r.wt != null ? r.wt.toFixed(3) + "g" : "-"}</td>
+          <td>${esc(r.qty)}</td>
+          <td class="selectable">${esc(r.size || "-")}</td>
+        </tr>
+      `).join("");
+    } else {
+      lotBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#6b7280;padding:16px;">Not currently in S1 / BTQ stock</td></tr>`;
+    }
+
+    document.getElementById("detailModal").classList.add("open");
+  }
+
+  function closeDetailModal() {
+    document.getElementById("detailModal").classList.remove("open");
+  }
+
+  function openInS1Search() {
+    if (!activeModalItem) return;
+    window.open("./index.html", "_blank", "noopener");
   }
 
   refreshAllData();
