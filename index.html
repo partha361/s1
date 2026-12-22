@@ -3187,6 +3187,7 @@
     if (suggestionLoadPromise) return suggestionLoadPromise;
     suggestionLoadPromise = (async () => {
       const candidates = [
+        "./suggestion_data_v2.json?t=" + Date.now(),
         "./suggestion_data.json?t=" + Date.now(),
         "./suggesstion_data.json?t=" + Date.now()
       ];
@@ -3243,38 +3244,63 @@
     }
   }
 
-  function findSuggestionMatches(baseItem, catFilter) {
+  function matchWeightRange(wtVal, rangeStr) {
+    if (!rangeStr || rangeStr === "ALL") return true;
+    const w = Number(wtVal);
+    if (isNaN(w) || wtVal === null || wtVal === undefined) return false;
+    if (rangeStr === "50+") return w >= 50;
+    const [mn, mx] = rangeStr.split("-").map(Number);
+    return w >= mn && w <= mx;
+  }
+
+  function findSuggestionMatches(baseItem, catFilter, wtFilter = "ALL", variantQuery = "") {
     const info = extractThemeCodeFromItem(baseItem);
     const themesObj = suggestionCatalog || {};
     const keys = Object.keys(themesObj);
     if (!keys.length) return { matches: [], themeLabel: info.theme || "Not Loaded" };
 
-    // 1. Exact Category||Theme match
     let matchedKey = keys.find(k => k === info.key);
-    // 2. Fallback: match category (e.g., BANGLE) + theme substring
     if (!matchedKey && info.cat && info.theme) {
       matchedKey = keys.find(k => k.startsWith(info.cat + "||") && k.includes(info.theme));
     }
-    // 3. Fallback: same category (especially for BANGLE / similar checks)
     if (!matchedKey && info.cat) {
       matchedKey = keys.find(k => k.startsWith(info.cat + "||"));
     }
-    // 4. Fallback: theme code match
     if (!matchedKey && info.theme && catFilter !== "SAME") {
       matchedKey = keys.find(k => k.endsWith("||" + info.theme));
     }
 
     const rows = matchedKey ? (themesObj[matchedKey] || []) : [];
-    const matches = rows.map((row, i) => ({
-      sku: row[0],
-      design: row[1],
-      wt: row[2],
-      sales: row[3],
-      complexity: row[4],
-      themeKey: matchedKey || info.key,
-      score: Math.max(50, 100 - i * 2)
-    }));
-    return { matches: matches.slice(0, 20), themeLabel: matchedKey || info.key || "Auto" };
+    const seenDesigns = new Set();
+    const q = String(variantQuery || "").trim().toUpperCase();
+    const matches = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const designCode = String(row[1] || (row[0] && row[0].length >= 9 ? row[0].substring(2, 9) : row[0])).trim().toUpperCase();
+      if (seenDesigns.has(designCode)) continue;
+
+      const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[row[0], row[2]]];
+      // Pick best matching variant for weight/variant query
+      let chosen = variants.find(([vSku, vWt]) =>
+        matchWeightRange(vWt, wtFilter) && (!q || String(vSku).toUpperCase().includes(q) || designCode.includes(q))
+      );
+      if (!chosen) continue;
+
+      seenDesigns.add(designCode);
+      matches.push({
+        sku: chosen[0],
+        design: designCode,
+        wt: chosen[1],
+        sales: row[3],
+        complexity: row[4],
+        themeKey: matchedKey || info.key,
+        score: Math.max(50, 100 - matches.length * 2)
+      });
+      if (matches.length >= 24) break;
+    }
+
+    return { matches, themeLabel: matchedKey || info.key || "Auto" };
   }
 
   function rerenderSimilarModal() {
@@ -3283,6 +3309,8 @@
 
     const catFilter = document.getElementById("simCategoryFilter")?.value || "ALL";
     const modeFilter = document.getElementById("simModeFilter")?.value || "AUTO";
+    const wtFilter = document.getElementById("simWeightFilter")?.value || "ALL";
+    const variantQuery = (document.getElementById("simVariantSearch")?.value || "").trim().toUpperCase();
     const info = extractThemeCodeFromItem(baseItem);
     const badgeEl = document.getElementById("simThemeBadge");
     const grid = document.getElementById("simGrid");
@@ -3298,7 +3326,7 @@
         return;
       }
 
-      const { matches, themeLabel } = findSuggestionMatches(baseItem, catFilter);
+      const { matches, themeLabel } = findSuggestionMatches(baseItem, catFilter, wtFilter, variantQuery);
       if (badgeEl) badgeEl.textContent = `Suggestion Theme: ${themeLabel}`;
 
       document.getElementById("simTitle").textContent = `Suggestion Matches for ${baseItem.v}`;
@@ -3331,7 +3359,7 @@
     // S1 Stock mode (with theme-aware BANGLE / category matching)
     if (badgeEl) badgeEl.textContent = `S1 Theme: ${info.key || baseItem.c || "Auto"}`;
 
-    let matches = findSimilarItems(baseItem, 40);
+    let matches = findSimilarItems(baseItem, 200);
     if (catFilter === "SAME" && baseItem.c) {
       const sameCat = matches.filter(m => String(m.it.c || "").toUpperCase() === String(baseItem.c).toUpperCase());
       if (sameCat.length) matches = sameCat;
@@ -3340,7 +3368,16 @@
       const sameProd = matches.filter(m => String(m.it.p || "").toUpperCase() === String(baseItem.p).toUpperCase());
       if (sameProd.length) matches = sameProd;
     }
-    matches = matches.slice(0, 20);
+    const seenS1Designs = new Set();
+    matches = matches.filter(m => {
+      const v = String(m.it.v || "").toUpperCase();
+      const dCode = v.length >= 9 ? v.substring(2, 9) : v;
+      if (variantQuery && !v.includes(variantQuery) && !dCode.includes(variantQuery)) return false;
+      if (!matchWeightRange(m.it.w, wtFilter)) return false;
+      if (seenS1Designs.has(dCode)) return false;
+      seenS1Designs.add(dCode);
+      return true;
+    }).slice(0, 24);
 
     document.getElementById("simTitle").textContent = `S1 Similar Products to ${baseItem.v}`;
     document.getElementById("simSub").textContent =
@@ -3641,6 +3678,17 @@
           <option value="PRODUCT">Same Product</option>
           <option value="DESIGN">Design &amp; Weight</option>
         </select>
+        <select id="simWeightFilter" onchange="rerenderSimilarModal()" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;">
+          <option value="ALL">All Weights</option>
+          <option value="0-2">0 - 2g</option>
+          <option value="2-4">2 - 4g</option>
+          <option value="4-6">4 - 6g</option>
+          <option value="6-10">6 - 10g</option>
+          <option value="10-20">10 - 20g</option>
+          <option value="20-50">20 - 50g</option>
+          <option value="50+">50g+</option>
+        </select>
+        <input type="text" id="simVariantSearch" placeholder="Check Variant Code..." oninput="rerenderSimilarModal()" style="width:150px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;" />
       </div>
       <div id="simActiveCode" style="font-weight:800;color:#832729;"></div>
     </div>
