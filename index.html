@@ -480,6 +480,7 @@
     <button class="btn btn-green" id="saveRepoBtn" onclick="downloadRepoJson()" style="display:none;" title="Download stock_data.json to sync all mobiles & laptops fast">Download stock_data.json</button>
     <button class="btn btn-gold" id="printSelBtn" onclick="printCatalogPdf(true)" style="display:none;">PDF (0)</button>
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
+    <button type="button" class="btn btn-gold" onclick="openDesignCheckerModal()">&#128247; Design Checker</button>
     <button type="button" class="btn btn-gold" onclick="openGoldRateBar()">&#128176; Gold Rate &amp; POSS Price</button>
     <a class="btn btn-gold" href="./suggestion.html" target="_blank" rel="noopener" style="text-decoration:none;">&#10024; Suggestion Design &#8599;</a>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
@@ -531,6 +532,10 @@
       <div>
         <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:3px;">GST (%)</div>
         <input type="number" step="0.1" id="gstInput" value="3" oninput="saveGoldRates()" />
+      </div>
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:3px;">Stone Rate / gm (&#8377;)</div>
+        <input type="number" step="1" id="stoneRateInput" placeholder="e.g. 50000" oninput="saveGoldRates()" />
       </div>
       <div>
         <button type="button" class="btn btn-green" style="width:100%;padding:9px 10px;" onclick="copyPossConsoleHook()">Copy POSS Auto-Sync Script</button>
@@ -2473,19 +2478,35 @@
 
   const POSS_FIND_PRICE_URL = "https://tfrrosjmaisr001/poss/find-price";
 
+  let activePricingRowIdx = 0;
+
+  function extractStoneGramsFromItem(it) {
+    const rawText = [it?.ms, it?.f, it?.pb, it?.ag, it?.p].filter(Boolean).join(" ");
+    const m = rawText.match(/Stone\s*Charges?\s*\((\d+(?:\.\d+)?)\s*gms?\)/i);
+    if (m) return parseFloat(m[1]) || 0;
+    const c = String(it?.c || "").toUpperCase();
+    const v = String(it?.v || "").toUpperCase();
+    if (c.includes("STUD") || c.includes("DIAMOND") || v.includes("D2") || v.includes("D3") || v.includes("D5")) {
+      return 0.003;
+    }
+    return 0;
+  }
+
   function getSavedGoldRates() {
     let r22 = parseFloat(localStorage.getItem("pef_rate_22kt") || "0") || 0;
     let r18 = parseFloat(localStorage.getItem("pef_rate_18kt") || "0") || 0;
     let r14 = parseFloat(localStorage.getItem("pef_rate_14kt") || "0") || 0;
     let gst = parseFloat(localStorage.getItem("pef_rate_gst") || "3");
+    let stoneRate = parseFloat(localStorage.getItem("pef_rate_stone") || "0") || 0;
     if (isNaN(gst)) gst = 3;
     if (r22 > 0 && !r18) r18 = Math.round((r22 * 18 / 22) * 100) / 100;
     if (r22 > 0 && !r14) r14 = Math.round((r22 * 14 / 22) * 100) / 100;
-    return { r22, r18, r14, gst };
+    return { r22, r18, r14, gst, stoneRate };
   }
 
   function loadGoldRateInputs() {
-    const { r22, r18, r14, gst } = getSavedGoldRates();
+    const r = getSavedGoldRates();
+    const { r22, r18, r14, gst } = r;
     const e22 = document.getElementById("rate22Input");
     const e18 = document.getElementById("rate18Input");
     const e14 = document.getElementById("rate14Input");
@@ -2494,6 +2515,8 @@
     if (e18 && r18) e18.value = r18;
     if (e14 && r14) e14.value = r14;
     if (eg) eg.value = gst;
+    const es = document.getElementById("stoneRateInput");
+    if (es && r.stoneRate) es.value = r.stoneRate;
   }
 
   function saveGoldRates() {
@@ -2514,7 +2537,9 @@
     localStorage.setItem("pef_rate_22kt", String(r22));
     localStorage.setItem("pef_rate_18kt", String(r18));
     localStorage.setItem("pef_rate_14kt", String(r14));
+    const stoneRate = parseFloat(document.getElementById("stoneRateInput")?.value || "0") || 0;
     localStorage.setItem("pef_rate_gst", String(isNaN(gst) ? 3 : gst));
+    localStorage.setItem("pef_rate_stone", String(stoneRate));
     if (currentModalItem) renderModalExactPricing(currentModalItem);
   }
 
@@ -2532,10 +2557,15 @@
     return parseFloat(nums[0]) || 0;
   }
 
+  function selectPricingWeightRow(idx) {
+    activePricingRowIdx = idx;
+    if (currentModalItem) renderModalExactPricing(currentModalItem);
+  }
+
   function renderModalExactPricing(it) {
     const box = document.getElementById("modalExactPriceBox");
     if (!box || !it) return;
-    const { r22, r18, r14, gst } = getSavedGoldRates();
+    const { r22, r18, r14, gst, stoneRate } = getSavedGoldRates();
     const ktDisp = formatKaratDisplay(it.k);
     let metalRate = r22;
     if (ktDisp.includes("18")) metalRate = r18 || (r22 ? r22 * 18 / 22 : 0);
@@ -2546,17 +2576,33 @@
     const mkStr = sugMakingBySku.get(sku) || sugMakingByDesign.get(design) || "";
     const mkPct = parseMakingPct(mkStr);
 
-    const firstRow = Array.isArray(it.d) && it.d.length ? it.d[0] : null;
-    const sampleLot = firstRow && firstRow[1] ? firstRow[1] : "-";
-    const sampleWt = (firstRow && firstRow[2] != null && firstRow[2] !== "" && !isNaN(Number(firstRow[2])))
-      ? Number(firstRow[2])
+    const detailRows = Array.isArray(it.d) && it.d.length ? it.d : [];
+    const safeIdx = Math.min(Math.max(0, activePricingRowIdx), Math.max(0, detailRows.length - 1));
+    const chosenRow = detailRows[safeIdx] || null;
+    const sampleLot = chosenRow && chosenRow[1] ? chosenRow[1] : "-";
+    const sampleWt = (chosenRow && chosenRow[2] != null && chosenRow[2] !== "" && !isNaN(Number(chosenRow[2])))
+      ? Number(chosenRow[2])
       : (typeof it.w === "number" && !isNaN(it.w) ? it.w : 0);
+
+    const stoneGms = extractStoneGramsFromItem(it);
+    const stoneVal = stoneGms > 0 ? (stoneRate > 0 ? stoneGms * stoneRate : stoneGms * (metalRate || 0) * 10) : 0;
+
+    // Clickable weight pills for each lot/variant weight
+    const wtPillsHtml = detailRows.length > 1
+      ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">` +
+        detailRows.slice(0, 12).map((r, i) => {
+          const wNum = (r[2] != null && r[2] !== "" && !isNaN(Number(r[2]))) ? Number(r[2]).toFixed(3) : "-";
+          const isAct = i === safeIdx;
+          return `<button type="button" onclick="selectPricingWeightRow(${i})" style="padding:3px 8px;border-radius:6px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${isAct ? "#166534" : "#86efac"};background:${isAct ? "#166534" : "#fff"};color:${isAct ? "#fff" : "#166534"};">${esc(wNum)}g${r[1] ? " (" + esc(r[1]) + ")" : ""}</button>`;
+        }).join("") + `</div>`
+      : "";
 
     if (!metalRate || !sampleWt) {
       box.innerHTML = `
+        ${wtPillsHtml}
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div style="font-size:0.78rem;font-weight:900;color:#166534;text-transform:uppercase;">Exact Product Pricing &amp; POSS Find Price</div>
+            <div style="font-size:0.78rem;font-weight:900;color:#166534;text-transform:uppercase;">Exact Product Pricing &amp; Stone Charges (${stoneGms.toFixed(3)} gms)</div>
             <div style="font-size:0.8rem;color:#374151;margin-top:2px;">
               Variant: <b>${esc(it.v)}</b> &bull; Lot: <b>${esc(sampleLot)}</b> &bull; Wt: <b>${sampleWt ? sampleWt.toFixed(3) + "g" : "N/A"}</b>
               ${mkStr ? ` &bull; Making: <b>${esc(mkStr)}</b>` : ""}
@@ -2571,33 +2617,41 @@
       return;
     }
 
-    const goldVal = sampleWt * metalRate;
-    const mcVal = goldVal * (mkPct / 100);
-    const subTotal = goldVal + mcVal;
-    const taxVal = subTotal * (gst / 100);
-    const finalVal = subTotal + taxVal;
+    const possCached = getPossCachedPrice(sku, sampleLot);
+    const goldVal = possCached && possCached.goldValue ? possCached.goldValue : (sampleWt * metalRate);
+    const mcVal = possCached && possCached.makingAmount ? possCached.makingAmount : (goldVal * (mkPct / 100));
+    const calcMakingPct = goldVal > 0 ? ((mcVal / goldVal) * 100) : mkPct;
+    const effectiveStoneVal = possCached && possCached.stoneAmount != null ? possCached.stoneAmount : stoneVal;
+    const subTotal = goldVal + mcVal + effectiveStoneVal;
+    const taxVal = possCached && possCached.taxAmount != null ? possCached.taxAmount : (subTotal * (gst / 100));
+    const finalVal = possCached && possCached.finalValue ? possCached.finalValue : (subTotal + taxVal);
 
     box.innerHTML = `
+      ${wtPillsHtml}
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
         <div style="font-size:0.78rem;font-weight:900;color:#166534;text-transform:uppercase;">
-          Estimated Exact Pricing (${esc(ktDisp)} @ &#8377;${metalRate.toLocaleString("en-IN")}/g)
+          Exact Pricing (${esc(ktDisp)} @ &#8377;${metalRate.toLocaleString("en-IN")}/g &bull; Lot: ${esc(sampleLot)})
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-light" style="border:1px solid #86efac;padding:4px 8px;font-size:0.72rem;" onclick="openGoldRateBar()">Edit Rate</button>
-          <button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:0.72rem;" onclick="checkWithFindPrice('${esc(it.v)}')">Verify in POSS &#8599;</button>
+          <button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:0.72rem;" onclick="checkWithFindPrice('${esc(it.v)}')">Auto-Sync POSS &#8599;</button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;font-size:0.8rem;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;font-size:0.8rem;">
         <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
-          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">GOLD VALUE (${sampleWt.toFixed(3)}g)</div>
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">GOLD (${sampleWt.toFixed(3)}g)</div>
           <div style="font-weight:800;color:#111827;">&#8377;${Math.round(goldVal).toLocaleString("en-IN")}</div>
         </div>
         <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
-          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">MAKING (${mkStr || mkPct + "%"})</div>
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">MAKING (${calcMakingPct.toFixed(2)}%)</div>
           <div style="font-weight:800;color:#92400e;">&#8377;${Math.round(mcVal).toLocaleString("en-IN")}</div>
         </div>
         <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
-          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">TAX / GST (${gst}%)</div>
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">STONE (${stoneGms.toFixed(3)}g)</div>
+          <div style="font-weight:800;color:#5b21b6;">&#8377;${Math.round(stoneVal).toLocaleString("en-IN")}</div>
+        </div>
+        <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">TAX (${gst}%)</div>
           <div style="font-weight:800;color:#1e40af;">&#8377;${Math.round(taxVal).toLocaleString("en-IN")}</div>
         </div>
         <div style="background:#166534;color:#fff;padding:6px 8px;border-radius:6px;">
@@ -2632,13 +2686,132 @@
   function copyPossConsoleHook() {
     const snippet = `// Paste in DevTools Console on https://tfrrosjmaisr001/poss/find-price (type "allow pasting" first if prompted)
 (function(){
-  const txt = document.body.innerText;
-  console.log("POSS Page Snapshot:", txt.slice(0, 1200));
-  alert("POSS Find Price text logged in Console. Copy the 22KT/18KT gold rate into Easy Product Finder!");
+  const rows = [...document.querySelectorAll(".pw-mat-table__item")].map(el => el.innerText.trim());
+  const stoneRow = rows.find(t => /stone charges/i.test(t)) || "";
+  const finalVal = (document.body.innerText.match(/Final Value\s*:?\s*₹?([\d,.]+)/i)||[])[1] || "";
+  const taxVal = (document.body.innerText.match(/Tax\s*:?\s*₹?([\d,.]+)/i)||[])[1] || "";
+  console.log("POSS Find Price:", { stoneRow, taxVal, finalVal, rows });
+  alert("POSS Synced -> " + stoneRow + " | Tax: ₹" + taxVal + " | Final: ₹" + finalVal);
 })();`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(snippet).then(() => showToast("POSS Console helper copied!")).catch(() => showToast("Copy ready."));
     }
+  }
+
+
+  const POSS_CACHE_KEY = "pef_poss_price_cache_v1";
+  let possPriceCache = {};
+  try { possPriceCache = JSON.parse(localStorage.getItem(POSS_CACHE_KEY) || "{}"); } catch (e) { possPriceCache = {}; }
+
+  function getPossCachedPrice(sku, lotNo) {
+    const k1 = `${String(sku || "").toUpperCase()}|${String(lotNo || "").toUpperCase()}`;
+    const k2 = String(sku || "").toUpperCase();
+    return possPriceCache[k1] || possPriceCache[k2] || null;
+  }
+
+  function savePossPriceEntry(entry) {
+    if (!entry || !entry.sku) return;
+    const sku = String(entry.sku).toUpperCase();
+    const lot = String(entry.lotNo || "").toUpperCase();
+    entry.updatedAt = Date.now();
+    possPriceCache[sku] = entry;
+    if (lot) possPriceCache[`${sku}|${lot}`] = entry;
+    try { localStorage.setItem(POSS_CACHE_KEY, JSON.stringify(possPriceCache)); } catch (e) {}
+    if (currentModalItem && currentModalItem.v.toUpperCase() === sku) {
+      renderModalExactPricing(currentModalItem);
+    }
+  }
+
+  // Listen for live POSS price posts from a Tampermonkey/Console bridge or another tab
+  window.addEventListener("message", (ev) => {
+    const d = ev.data;
+    if (d && d.type === "PEF_POSS_PRICE" && d.payload) {
+      savePossPriceEntry(d.payload);
+      showToast(`Live POSS price synced for ${d.payload.sku}`);
+    }
+  });
+
+  // Soft keepalive ping to reduce POSS auto-logout when open in a tab
+  let possKeepaliveTimer = null;
+  function startPossKeepalive() {
+    if (possKeepaliveTimer) return;
+    possKeepaliveTimer = setInterval(() => {
+      fetch(POSS_FIND_PRICE_URL + "?ping=" + Date.now(), { mode: "no-cors", cache: "no-store" }).catch(() => {});
+    }, 4 * 60 * 1000);
+  }
+  startPossKeepalive();
+
+  function openDesignCheckerModal(prefillCode = "") {
+    const m = document.getElementById("designCheckerModal");
+    if (!m) return;
+    m.classList.add("open");
+    const inp = document.getElementById("dcCodeInput");
+    if (inp) {
+      if (prefillCode) inp.value = prefillCode;
+      inp.focus();
+      if (inp.value.trim()) runDesignChecker();
+    }
+  }
+
+  function closeDesignCheckerModal() {
+    document.getElementById("designCheckerModal").classList.remove("open");
+  }
+
+  function runDesignChecker() {
+    const raw = (document.getElementById("dcCodeInput")?.value || "").trim().toUpperCase();
+    const resEl = document.getElementById("dcResultBox");
+    if (!resEl) return;
+    if (!raw) {
+      resEl.innerHTML = `<div style="color:#6b7280;">Enter or scan a Variant Code, Design Code, or Lot Number.</div>`;
+      return;
+    }
+
+    const found = items.find(it =>
+      it.v === raw ||
+      (it.v.length >= 9 && it.v.substring(2, 9) === raw) ||
+      (Array.isArray(it.d) && it.d.some(r => String(r[1] || "").toUpperCase() === raw))
+    );
+
+    const sku = found ? found.v : raw;
+    const design = sku.length >= 9 ? sku.substring(2, 9) : sku;
+    const cands = getImageCandidates(sku);
+    const imgUrl = cands[0] || "";
+    const { r22, r18, r14, gst, stoneRate } = getSavedGoldRates();
+    const ktDisp = found ? formatKaratDisplay(found.k) : "22KT";
+    const metalRate = ktDisp.includes("18") ? (r18 || r22 * 18 / 22) : ktDisp.includes("14") ? (r14 || r22 * 14 / 22) : r22;
+    const wt = found && typeof found.w === "number" ? found.w : 0;
+    const mkStr = sugMakingBySku.get(sku) || sugMakingByDesign.get(design) || "";
+    const mkPct = parseMakingPct(mkStr);
+    const goldVal = wt * metalRate;
+    const mcVal = goldVal * (mkPct / 100);
+    const calcPct = goldVal > 0 ? ((mcVal / goldVal) * 100).toFixed(2) : "0.00";
+    const stoneGms = found ? extractStoneGramsFromItem(found) : 0;
+    const stoneVal = stoneGms > 0 ? (stoneRate > 0 ? stoneGms * stoneRate : stoneGms * (metalRate || 0) * 10) : 0;
+    const finalVal = (goldVal + mcVal + stoneVal) * (1 + gst / 100);
+
+    const idxInItems = found ? items.indexOf(found) : -1;
+    resEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:160px 1fr;gap:14px;align-items:start;">
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:8px;text-align:center;">
+          ${imgUrl ? `<img src="${imgUrl}" data-v="${esc(sku)}" data-try="0" onerror="handleImgFallback(this)" style="width:100%;height:140px;object-fit:contain;" />` : `<div style="padding:40px 8px;color:#9ca3af;font-size:0.78rem;">No Photo</div>`}
+        </div>
+        <div>
+          <div style="font-size:1rem;font-weight:900;color:#832729;">${esc(sku)} <span style="font-size:0.78rem;color:#4b5563;">(Design: ${esc(design)})</span></div>
+          <div style="font-size:0.82rem;color:#374151;margin-top:4px;">
+            ${found ? `<b>${esc(found.p || "Item")}</b> &bull; ${esc(ktDisp)} &bull; Stock: <b>${found.q} pcs</b>` : "Not in current S1 JSON — showing image &amp; POSS lookup"}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin-top:8px;font-size:0.8rem;">
+            <div style="background:#f9fafb;padding:6px 8px;border-radius:6px;border:1px solid #e5e7eb;"><b>Weight:</b> ${wt ? wt.toFixed(3) + "g" : "N/A"}</div>
+            <div style="background:#fef3c7;padding:6px 8px;border-radius:6px;border:1px solid #fcd34d;"><b>Making %:</b> ${calcPct}%</div>
+            <div style="background:#f0fdf4;padding:6px 8px;border-radius:6px;border:1px solid #86efac;"><b>Est. Final:</b> &#8377;${finalVal ? Math.round(finalVal).toLocaleString("en-IN") : "Set Rate"}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;" onclick="checkWithFindPrice('${esc(sku)}')">Find Price in POSS &#8599;</button>
+            ${idxInItems >= 0 ? `<button type="button" class="btn btn-gold" style="border:1px solid #fcd34d;padding:6px 12px;font-size:0.78rem;" onclick="closeDesignCheckerModal(); openModalFromItemIndex(${idxInItems});">Open Full Card</button>` : ""}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function openModalAt(filteredPos, initialZoom = 1) {
@@ -2647,6 +2820,7 @@
     const it = items[filteredCache[filteredPos]];
     if (!it) return;
     currentModalItem = it;
+    activePricingRowIdx = 0;
     const url = getImageUrl(it.v) || "";
 
     zoomLevel = initialZoom;
@@ -4009,6 +4183,24 @@
       <iframe id="jewAiFrame" src="about:blank" style="width:100%;height:420px;border:0;" referrerpolicy="no-referrer"></iframe>
     </div>
     <div class="sim-grid" id="simGrid"></div>
+  </div>
+</div>
+
+
+<div class="modal" id="designCheckerModal" onmousedown="if(event.target===this) closeDesignCheckerModal()">
+  <div class="modal-box" style="max-width:720px;" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5e7eb;padding-bottom:8px;margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;color:#832729;font-size:1.1rem;">&#128247; Design Checker (Scan / Code / Image)</h3>
+        <div style="font-size:0.78rem;color:#6b7280;margin-top:2px;">Input or barcode-scan a Variant Code, Design Code, or Lot No to view product image, Making %, and POSS price.</div>
+      </div>
+      <button type="button" class="btn btn-primary" style="padding:5px 10px;" onclick="closeDesignCheckerModal()">&times;</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <input type="text" id="dcCodeInput" placeholder="Scan barcode or enter Variant / Design / Lot Code..." style="flex:1;min-width:220px;" oninput="runDesignChecker()" onkeydown="if(event.key==='Enter'){event.preventDefault();runDesignChecker();}" />
+      <button type="button" class="btn btn-primary" onclick="runDesignChecker()">Check</button>
+    </div>
+    <div id="dcResultBox" style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px;"></div>
   </div>
 </div>
 
