@@ -2881,6 +2881,131 @@
   }
   startPossKeepalive();
 
+
+  let qrStream = null;
+  let qrScanRaf = null;
+  let qrDetector = null;
+  let lastScannedCode = "";
+
+  async function toggleQrCameraScanner() {
+    const wrap = document.getElementById("qrCameraWrap");
+    if (!wrap) return;
+    if (wrap.style.display === "block") {
+      stopQrCameraScanner();
+      return;
+    }
+    wrap.style.display = "block";
+    const statusEl = document.getElementById("qrCamStatus");
+    const video = document.getElementById("qrVideoEl");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) statusEl.textContent = "Live camera API unavailable — use Capture / Upload Photo below.";
+      return;
+    }
+
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      if (video) {
+        video.srcObject = qrStream;
+        await video.play().catch(() => {});
+      }
+      if ("BarcodeDetector" in window) {
+        qrDetector = new window.BarcodeDetector({
+          formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "data_matrix"]
+        });
+        if (statusEl) statusEl.textContent = "Scanning QR / Barcode live...";
+        scanQrFrameLoop();
+      } else {
+        if (statusEl) statusEl.textContent = "Camera opened — tap Capture / Upload Photo if auto-scan isn't supported.";
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "Camera blocked/unavailable — tap Capture / Upload Photo below.";
+    }
+  }
+
+  function extractCodeFromQrPayload(rawText) {
+    const txt = String(rawText || "").trim();
+    if (!txt) return "";
+    // If QR contains URL or delimited text, pull variant/SKU-like token
+    const m = txt.match(/[A-Z0-9]{8,20}/i);
+    return (m ? m[0] : txt).toUpperCase();
+  }
+
+  async function scanQrFrameLoop() {
+    const video = document.getElementById("qrVideoEl");
+    const statusEl = document.getElementById("qrCamStatus");
+    if (!qrStream || !qrDetector || !video) return;
+    try {
+      if (video.readyState >= 2) {
+        const codes = await qrDetector.detect(video);
+        if (codes && codes.length) {
+          const parsed = extractCodeFromQrPayload(codes[0].rawValue);
+          if (parsed && parsed !== lastScannedCode) {
+            lastScannedCode = parsed;
+            const inp = document.getElementById("dcCodeInput");
+            if (inp) inp.value = parsed;
+            if (statusEl) statusEl.textContent = `Captured: ${parsed}`;
+            showToast(`QR/Barcode captured: ${parsed}`);
+            runDesignChecker();
+            stopQrCameraScanner();
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+    qrScanRaf = requestAnimationFrame(scanQrFrameLoop);
+  }
+
+  async function scanCapturedQrPhoto(inp) {
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById("qrCamStatus");
+    try {
+      const bitmap = await createImageBitmap(file);
+      if ("BarcodeDetector" in window) {
+        const det = new window.BarcodeDetector({
+          formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "data_matrix"]
+        });
+        const codes = await det.detect(bitmap);
+        if (codes && codes.length) {
+          const parsed = extractCodeFromQrPayload(codes[0].rawValue);
+          if (parsed) {
+            const codeInp = document.getElementById("dcCodeInput");
+            if (codeInp) codeInp.value = parsed;
+            if (statusEl) statusEl.textContent = `Captured from photo: ${parsed}`;
+            runDesignChecker();
+            stopQrCameraScanner();
+            inp.value = "";
+            return;
+          }
+        }
+      }
+      if (statusEl) statusEl.textContent = "Photo captured — enter/confirm the code above and tap Check.";
+    } catch (e) {
+      if (statusEl) statusEl.textContent = "Could not decode photo — enter code manually.";
+    }
+    inp.value = "";
+  }
+
+  function stopQrCameraScanner() {
+    if (qrScanRaf) {
+      cancelAnimationFrame(qrScanRaf);
+      qrScanRaf = null;
+    }
+    if (qrStream) {
+      qrStream.getTracks().forEach(t => t.stop());
+      qrStream = null;
+    }
+    const video = document.getElementById("qrVideoEl");
+    if (video) video.srcObject = null;
+    const wrap = document.getElementById("qrCameraWrap");
+    if (wrap) wrap.style.display = "none";
+    lastScannedCode = "";
+  }
+
   function openDesignCheckerModal(prefillCode = "") {
     const m = document.getElementById("designCheckerModal");
     if (!m) return;
@@ -2894,6 +3019,7 @@
   }
 
   function closeDesignCheckerModal() {
+    stopQrCameraScanner();
     document.getElementById("designCheckerModal").classList.remove("open");
   }
 
@@ -4500,9 +4626,24 @@
       </div>
       <button type="button" class="btn btn-primary" style="padding:5px 10px;" onclick="closeDesignCheckerModal()">&times;</button>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <input type="text" id="dcCodeInput" placeholder="Scan barcode or enter Variant / Design / Lot Code..." style="flex:1;min-width:220px;" oninput="runDesignChecker()" onkeydown="if(event.key==='Enter'){event.preventDefault();runDesignChecker();}" />
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <input type="text" id="dcCodeInput" placeholder="Scan barcode/QR or enter Variant / Design / Lot Code..." style="flex:1;min-width:220px;" oninput="runDesignChecker()" onkeydown="if(event.key==='Enter'){event.preventDefault();runDesignChecker();}" />
+      <button type="button" class="btn btn-gold" style="border:1px solid #f59e0b;" onclick="toggleQrCameraScanner()">&#128247; Camera QR/Barcode</button>
       <button type="button" class="btn btn-primary" onclick="runDesignChecker()">Check</button>
+    </div>
+    <div id="qrCameraWrap" style="display:none;margin-bottom:12px;padding:10px;background:#111827;border-radius:10px;color:#fff;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <span id="qrCamStatus" style="font-size:0.78rem;font-weight:700;color:#fde68a;">Point rear camera at QR / Barcode...</span>
+        <button type="button" class="btn btn-danger" style="padding:4px 10px;font-size:0.75rem;" onclick="stopQrCameraScanner()">Stop Camera</button>
+      </div>
+      <video id="qrVideoEl" playsinline muted autoplay style="width:100%;max-height:260px;border-radius:8px;background:#000;object-fit:cover;"></video>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label class="btn btn-light" style="padding:5px 10px;font-size:0.76rem;cursor:pointer;">
+          Capture / Upload Photo
+          <input type="file" id="qrPhotoCaptureInput" accept="image/*" capture="environment" style="display:none;" onchange="scanCapturedQrPhoto(this)" />
+        </label>
+        <span style="font-size:0.72rem;color:#d1d5db;">Auto-fetches image &amp; pricing as soon as code is read.</span>
+      </div>
     </div>
     <div id="dcResultBox" style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px;"></div>
   </div>
