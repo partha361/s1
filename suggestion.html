@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUGGESTION DESIGN • EASY PRODUCT FINDER</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
+    input, select, .selectable { user-select: text; -webkit-user-select: text; }
+    body { margin: 0; background: #f4f5f9; color: #1f2937; }
+    header { background: #832729; color: #fff; padding: 12px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.16); }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    header h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.5px; }
+    .user-tag { text-align: right; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); padding: 6px 12px; border-radius: 8px; line-height: 1.25; }
+    .user-name { font-weight: 800; font-size: 0.92rem; letter-spacing: 0.6px; color: #fff; }
+    .user-org { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.3px; color: #fde68a; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn { border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.84rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-light { background: #fff; color: #832729; }
+    .btn-primary { background: #832729; color: #fff; }
+    .btn-gold { background: #fef3c7; color: #92400e; }
+
+    .container { max-width: 1380px; margin: 16px auto; padding: 0 14px 40px; }
+    .quote-banner { background: #141414; color: #fff; border-radius: 12px; padding: 11px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
+    .quote-title { color: #ef4444; font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
+    .quote-text { border-left: 3px solid #ef4444; padding-left: 10px; font-size: 0.88rem; color: #f9fafb; font-weight: 600; }
+
+    .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .filter-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: center; }
+    .filter-grid #searchInput { grid-column: span 2; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.86rem; background: #fff;
+    }
+
+    .status-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f3f4f6; }
+    .stat-pill { background: #faf5f5; border: 1px solid #f1d4d5; color: #832729; padding: 5px 12px; border-radius: 8px; font-size: 0.84rem; font-weight: 800; }
+    .stat-pill.blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .stat-pill.green { background: #dcfce7; border-color: #86efac; color: #166534; }
+
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 14px; }
+    .card {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); border-color: #d6a3a4; }
+    .card.in-stock { border: 2px solid #16a34a; }
+    .card-top-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+      padding: 6px 8px; background: #faf5f5; border-bottom: 1px solid #f1e4e4;
+      font-size: 0.72rem; font-weight: 800; color: #832729;
+    }
+    .match-badge {
+      padding: 2px 7px; border-radius: 6px; font-size: 0.7rem; font-weight: 800;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    }
+    .match-badge.none { background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; }
+    .img-box {
+      width: 100%; height: 215px; background: #fff; display: flex; align-items: center; justify-content: center;
+      padding: 8px; border-bottom: 1px solid #f3f4f6;
+    }
+    .img-box img { width: 100%; height: 100%; object-fit: contain; }
+    .card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .sku-title { font-size: 0.94rem; font-weight: 800; color: #111827; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.74rem; }
+    .tag { background: #f3f4f6; color: #374151; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
+    .tag-cat { background: #fdf2f2; color: #832729; border: 1px solid #f5d0d0; }
+    .tag-wt { background: #fef3c7; color: #92400e; font-weight: 700; }
+    .tag-mk { background: #ede9fe; color: #5b21b6; font-weight: 700; }
+    .store-box {
+      margin-top: auto; background: #eff6ff; border: 1px solid #dbeafe;
+      border-radius: 7px; padding: 6px 8px; font-size: 0.75rem; color: #1e40af; line-height: 1.35;
+    }
+    .store-box.s1-match { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .pager { display: flex; justify-content: center; margin-top: 16px; }
+
+    @media (max-width: 1024px) {
+      .filter-grid { grid-template-columns: 1fr 1fr; }
+      .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
+      .img-box { height: 180px; }
+    }
+    @media (max-width: 520px) {
+      .filter-grid { grid-template-columns: 1fr; }
+      .filter-grid #searchInput { grid-column: span 1; }
+      .catalog-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .img-box { height: 150px; }
+      header h1 { font-size: 1.02rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>SUGGESTION DESIGN FINDER</h1>
+    <div class="user-tag">
+      <div class="user-name">SA PARTHASARATHY</div>
+      <div class="user-org">LEARN LEAD WIN</div>
+      <div class="user-org" style="font-size:0.68rem;letter-spacing:1.1px;color:#fff;margin-top:1px;">TANISHQ</div>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-light" href="./index.html">&larr; Back to S1 Catalogue</a>
+    <button type="button" class="btn btn-gold" onclick="refreshAllData()">Refresh Data</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="quote-banner">
+    <div class="quote-title">Right product, right customer, right approach</div>
+    <div class="quote-text">ONE TEAM - ONE GOAL - ONE SUCCESS</div>
+  </div>
+
+  <div class="panel">
+    <div class="filter-grid" style="margin-bottom:12px;">
+      <input type="text" id="searchInput" placeholder="Search Variant, Design Code, Theme..." oninput="resetAndRender()" />
+      <select id="catFilter" onchange="resetAndRender()">
+        <option value="ALL">All Categories</option>
+      </select>
+      <select id="themeFilter" onchange="resetAndRender()">
+        <option value="ALL">All Themes</option>
+      </select>
+      <select id="makingFilter" onchange="resetAndRender()">
+        <option value="ALL">All Making</option>
+      </select>
+      <select id="matchFilter" onchange="resetAndRender()">
+        <option value="ALL">All Items</option>
+        <option value="IN_S1">Matched in S1 / BTQ</option>
+      </select>
+      <select id="wtPreset" onchange="resetAndRender()">
+        <option value="ALL">All Weights</option>
+        <option value="0-2">Under 2g</option>
+        <option value="2-5">2g – 5g</option>
+        <option value="5-10">5g – 10g</option>
+        <option value="10-20">10g – 20g</option>
+        <option value="20-50">20g – 50g</option>
+        <option value="50+">Above 50g</option>
+      </select>
+      <input type="number" step="0.1" id="minWtInput" placeholder="Min Wt" oninput="resetAndRender()" />
+      <input type="number" step="0.1" id="maxWtInput" placeholder="Max Wt" oninput="resetAndRender()" />
+      <button type="button" class="btn btn-light" style="border:1px solid #d1d5db;justify-content:center;" onclick="resetFilters()">Reset</button>
+    </div>
+
+    <div class="status-bar">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <div class="stat-pill blue" id="totalUniqueEl">Unique Designs: 0</div>
+        <div class="stat-pill green" id="matchedS1El">S1 / BTQ Matched: 0</div>
+        <div class="stat-pill" id="stockStatusEl">Loading stock_data.json...</div>
+      </div>
+      <div id="pageInfo" style="font-size:0.82rem;color:#6b7280;font-weight:600;"></div>
+    </div>
+
+    <div class="catalog-grid" id="grid"></div>
+    <div class="pager">
+      <button type="button" class="btn btn-primary" id="loadMoreBtn" style="display:none;padding:9px 20px;" onclick="loadMore()">Load More</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TANISHQ_CDN_BASES = [
+    "https://www.tanishq.co.in/dw/image/v2/BKCK_PRD/on/demandware.static/-/Sites-Tanishq-product-catalog/default/images/hi-res/",
+    "https://staticimg.titan.co.in/Tanishq/Catalog/"
+  ];
+  const IMAGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
+  const PAGE_SIZE = 48;
+
+  let allDesigns = [];
+  let filtered = [];
+  let visibleCount = PAGE_SIZE;
+
+  // Maps for fast S1 / BTQ cross-matching
+  const s1BySku = new Map();
+  const s1ByDesign = new Map();
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+  function getImageCandidates(v) {
+    const c = String(v || "").trim().toUpperCase();
+    if (!c) return [];
+    const list = [
+      `${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}_1.jpg`,
+      `${TANISHQ_CDN_BASES[1]}${encodeURIComponent(c)}_1.jpg`,
+      `${TANISHQ_CDN_BASES[0]}${encodeURIComponent(c)}.jpg`
+    ];
+    if (c.length >= 9) list.push(`${IMAGE_BASE}${encodeURIComponent(c.substring(2, 9))}.jpg`);
+    return list;
+  }
+
+  function handleImgFallback(imgEl) {
+    const v = imgEl.getAttribute("data-v") || "";
+    const cands = getImageCandidates(v);
+    const nextIdx = (parseInt(imgEl.getAttribute("data-try") || "0", 10)) + 1;
+    if (nextIdx < cands.length) {
+      imgEl.setAttribute("data-try", String(nextIdx));
+      imgEl.src = cands[nextIdx];
+    } else if (imgEl.parentElement) {
+      imgEl.parentElement.innerHTML = `<span style="font-size:0.78rem;color:#9ca3af;">No Photo</span>`;
+    }
+  }
+
+  function matchWeightPreset(w, preset) {
+    if (!preset || preset === "ALL") return true;
+    const val = Number(w);
+    if (isNaN(val) || w === null || w === undefined) return false;
+    if (preset === "50+") return val >= 50;
+    const [mn, mx] = preset.split("-").map(Number);
+    return val >= mn && val <= mx;
+  }
+
+  async function loadStockForMatching() {
+    s1BySku.clear();
+    s1ByDesign.clear();
+    const statusEl = document.getElementById("stockStatusEl");
+    try {
+      const resp = await fetch("./stock_data.json?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) throw new Error("stock_data.json not found");
+      const data = await resp.json();
+      const arr = Array.isArray(data) ? data : (data.items || []);
+      arr.forEach(it => {
+        const sku = String(it.v || "").trim().toUpperCase();
+        if (!sku) return;
+        const design = sku.length >= 9 ? sku.substring(2, 9) : sku;
+        const stores = new Set();
+        if (it.s && typeof it.s === "object") Object.keys(it.s).forEach(k => { if (k) stores.add(k.toUpperCase()); });
+        if (Array.isArray(it.d)) it.d.forEach(r => { if (r && r[0]) stores.add(String(r[0]).trim().toUpperCase()); });
+        const info = { sku, qty: Number(it.q) || 1, stores: [...stores].sort() };
+        s1BySku.set(sku, info);
+        if (!s1ByDesign.has(design)) {
+          s1ByDesign.set(design, { qty: 0, stores: new Set(), skus: [] });
+        }
+        const dEntry = s1ByDesign.get(design);
+        dEntry.qty += info.qty;
+        info.stores.forEach(st => dEntry.stores.add(st));
+        dEntry.skus.push(sku);
+      });
+      statusEl.textContent = `S1 Stock Ready (${s1BySku.size.toLocaleString()} SKUs)`;
+    } catch (e) {
+      statusEl.textContent = "stock_data.json not loaded";
+    }
+  }
+
+  async function loadSuggestions() {
+    const candidates = [
+      "./suggestion_data_v2.json?t=" + Date.now(),
+      "./suggestion_data.json?t=" + Date.now()
+    ];
+    let themesObj = {};
+    for (const url of candidates) {
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.themes) { themesObj = j.themes; break; }
+        }
+      } catch (e) {}
+    }
+
+    allDesigns = [];
+    const catSet = new Set();
+    const themeSet = new Set();
+    const makingSet = new Set();
+    const seenKeys = new Set();
+
+    Object.entries(themesObj).forEach(([key, rows]) => {
+      const [cat, theme] = key.split("||");
+      if (cat) catSet.add(cat);
+      if (theme) themeSet.add(theme);
+      (rows || []).forEach(row => {
+        const sku = String(row[0] || "").trim().toUpperCase();
+        const design = String(row[1] || (sku.length >= 9 ? sku.substring(2, 9) : sku)).trim().toUpperCase();
+        const uniqueKey = `${cat}||${theme}||${design}`;
+        if (!design || seenKeys.has(uniqueKey)) return;
+        seenKeys.add(uniqueKey);
+        const making = String(row[4] || "").trim();
+        if (making) makingSet.add(making);
+        const variants = Array.isArray(row[5]) && row[5].length ? row[5] : [[sku, row[2]]];
+        allDesigns.push({
+          sku,
+          design,
+          wt: row[2],
+          sales: Number(row[3]) || 0,
+          making,
+          cat: cat || "",
+          theme: theme || "",
+          variants
+        });
+      });
+    });
+
+    populateSelect("catFilter", [...catSet].sort(), "All Categories");
+    populateSelect("themeFilter", [...themeSet].sort(), "All Themes");
+    populateSelect("makingFilter", [...makingSet].sort(), "All Making");
+  }
+
+  function populateSelect(id, opts, label) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = `<option value="ALL">${label} (${opts.length})</option>` +
+      opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  }
+
+  function getStockMatch(item) {
+    const bySku = s1BySku.get(item.sku);
+    if (bySku) return { matched: true, label: "S1 SKU Match", qty: bySku.qty, stores: bySku.stores };
+    const byDes = s1ByDesign.get(item.design);
+    if (byDes) return { matched: true, label: "S1 Design Match", qty: byDes.qty, stores: [...byDes.stores].sort() };
+    return { matched: false, label: "", qty: 0, stores: [] };
+  }
+
+  function resetFilters() {
+    document.getElementById("searchInput").value = "";
+    document.getElementById("catFilter").value = "ALL";
+    document.getElementById("themeFilter").value = "ALL";
+    document.getElementById("makingFilter").value = "ALL";
+    document.getElementById("matchFilter").value = "ALL";
+    document.getElementById("wtPreset").value = "ALL";
+    document.getElementById("minWtInput").value = "";
+    document.getElementById("maxWtInput").value = "";
+    resetAndRender();
+  }
+
+  function resetAndRender() {
+    visibleCount = PAGE_SIZE;
+    render();
+  }
+
+  function loadMore() {
+    visibleCount += PAGE_SIZE;
+    render();
+  }
+
+  function render() {
+    const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
+    const cat = document.getElementById("catFilter").value;
+    const theme = document.getElementById("themeFilter").value;
+    const making = document.getElementById("makingFilter").value;
+    const matchF = document.getElementById("matchFilter").value;
+    const wtPreset = document.getElementById("wtPreset").value;
+    const minWt = parseFloat(document.getElementById("minWtInput").value);
+    const maxWt = parseFloat(document.getElementById("maxWtInput").value);
+
+    filtered = [];
+    let matchedCount = 0;
+
+    for (let i = 0; i < allDesigns.length; i++) {
+      const it = allDesigns[i];
+      if (cat !== "ALL" && it.cat !== cat) continue;
+      if (theme !== "ALL" && it.theme !== theme) continue;
+      if (making !== "ALL" && it.making !== making) continue;
+      if (!matchWeightPreset(it.wt, wtPreset)) continue;
+      if (!isNaN(minWt) && (it.wt === null || Number(it.wt) < minWt)) continue;
+      if (!isNaN(maxWt) && (it.wt === null || Number(it.wt) > maxWt)) continue;
+      if (q) {
+        const hit = it.sku.includes(q) || it.design.includes(q) || it.cat.includes(q) || it.theme.includes(q) || it.making.toUpperCase().includes(q);
+        if (!hit) continue;
+      }
+      const sm = getStockMatch(it);
+      if (matchF === "IN_S1" && !sm.matched) continue;
+      if (sm.matched) matchedCount++;
+      filtered.push({ it, sm });
+    }
+
+    document.getElementById("totalUniqueEl").textContent = `Unique Designs: ${filtered.length.toLocaleString()}`;
+    document.getElementById("matchedS1El").textContent = `S1 / BTQ Matched: ${matchedCount.toLocaleString()}`;
+
+    const slice = filtered.slice(0, visibleCount);
+    document.getElementById("pageInfo").textContent = filtered.length ? `Showing 1–${slice.length} of ${filtered.length.toLocaleString()}` : "";
+
+    const lm = document.getElementById("loadMoreBtn");
+    const rem = filtered.length - slice.length;
+    lm.style.display = rem > 0 ? "inline-flex" : "none";
+    lm.textContent = `Load More (${rem.toLocaleString()} more)`;
+
+    const grid = document.getElementById("grid");
+    if (!slice.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:36px;">No matching suggestion designs found.</div>`;
+      return;
+    }
+
+    grid.innerHTML = slice.map(({ it, sm }, idx) => {
+      const cands = getImageCandidates(it.sku);
+      const u = cands[0] || "";
+      const btqHtml = sm.matched
+        ? `<div class="store-box s1-match"><b>${esc(sm.label)} (${sm.qty} pc${sm.qty === 1 ? "" : "s"}):</b><br>${esc(sm.stores.slice(0, 8).join(", "))}${sm.stores.length > 8 ? ` +${sm.stores.length - 8} more` : ""}</div>`
+        : `<div class="store-box">Not currently in S1 / BTQ stock</div>`;
+      return `
+        <div class="card ${sm.matched ? "in-stock" : ""}">
+          <div class="card-top-bar">
+            <span>#${idx + 1} • ${esc(it.design)}</span>
+            <span class="match-badge ${sm.matched ? "" : "none"}">${sm.matched ? "IN S1 / BTQ" : "SUGGESTION"}</span>
+          </div>
+          <div class="img-box">
+            ${u ? `<img src="${u}" data-v="${esc(it.sku)}" data-try="0" onerror="handleImgFallback(this)" loading="lazy" alt="${esc(it.sku)}">` : `<span>No Photo</span>`}
+          </div>
+          <div class="card-body">
+            <div class="sku-title selectable">${esc(it.sku)}</div>
+            <div class="meta-row">
+              ${it.cat ? `<span class="tag tag-cat">${esc(it.cat)}</span>` : ""}
+              ${it.theme ? `<span class="tag">${esc(it.theme)}</span>` : ""}
+              ${it.wt !== null && it.wt !== undefined ? `<span class="tag tag-wt">${esc(it.wt)}g</span>` : ""}
+              ${it.making ? `<span class="tag tag-mk">${esc(it.making)}</span>` : ""}
+            </div>
+            <div style="font-size:0.74rem;color:#6b7280;font-weight:700;">National Sales: ${it.sales.toLocaleString()}</div>
+            ${btqHtml}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function refreshAllData() {
+    await Promise.all([loadStockForMatching(), loadSuggestions()]);
+    render();
+  }
+
+  refreshAllData();
+</script>
+</body>
+</html>
