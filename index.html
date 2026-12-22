@@ -168,8 +168,22 @@
       border-radius: 10px 10px 0 0;
     }
 
-    .img-popup-btn {
+    .img-top-badges {
       position: absolute; top: 10px; right: 10px; z-index: 25;
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+      max-width: calc(100% - 20px);
+    }
+    .img-making-badge {
+      display: none; background: #fef3c7; color: #92400e;
+      border: 1.5px solid #f59e0b; border-radius: 8px;
+      padding: 6px 10px; font-size: 0.76rem; font-weight: 900;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      animation: kfBlink 1.35s infinite ease-in-out;
+      white-space: nowrap;
+    }
+    .img-making-badge.show { display: inline-flex; align-items: center; gap: 4px; }
+    .img-popup-btn {
+      position: relative; top: auto; right: auto; z-index: 25;
       background: rgba(131, 39, 41, 0.92); color: #fff;
       border: 1.5px solid #fde68a; border-radius: 8px;
       padding: 6px 11px; font-size: 0.78rem; font-weight: 800;
@@ -687,7 +701,10 @@
     <div class="modal-split">
       <div class="modal-left">
         <div class="zoom-stage" id="zoomStage">
-          <button type="button" class="img-popup-btn blinking" onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" onclick="event.preventDefault(); event.stopPropagation(); openKeyFeaturesPopup(event);">&#10024; Key Features</button>
+          <div class="img-top-badges">
+            <span id="modalMakingBadge" class="img-making-badge" title="Making % from Suggestion Report"></span>
+            <button type="button" class="img-popup-btn blinking" onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" onclick="event.preventDefault(); event.stopPropagation(); openKeyFeaturesPopup(event);">&#10024; Key Features</button>
+          </div>
           <button type="button" class="fs-exit-btn" onclick="toggleFullScreenZoom(event)">Exit Full Screen &times;</button>
           <img id="modalImg" src="" alt="Design" />
         </div>
@@ -2375,6 +2392,47 @@
     window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
   }
 
+
+  const sugMakingBySku = new Map();
+  const sugMakingByDesign = new Map();
+  let sugMakingIndexed = false;
+
+  function indexSuggestionMaking() {
+    if (sugMakingIndexed || !suggestionCatalog) return;
+    sugMakingIndexed = true;
+    Object.values(suggestionCatalog).forEach(rows => {
+      (rows || []).forEach(row => {
+        const sku = String(row[0] || "").trim().toUpperCase();
+        const design = String(row[1] || (sku.length >= 9 ? sku.substring(2, 9) : sku)).trim().toUpperCase();
+        const mk = String(row[4] || "").trim();
+        if (!mk) return;
+        if (sku && !sugMakingBySku.has(sku)) sugMakingBySku.set(sku, mk);
+        if (design && !sugMakingByDesign.has(design)) sugMakingByDesign.set(design, mk);
+        if (Array.isArray(row[5])) {
+          row[5].forEach(([vs]) => {
+            const vsku = String(vs || "").trim().toUpperCase();
+            if (vsku && !sugMakingBySku.has(vsku)) sugMakingBySku.set(vsku, mk);
+          });
+        }
+      });
+    });
+  }
+
+  function updateModalMakingBadge(it) {
+    const badge = document.getElementById("modalMakingBadge");
+    if (!badge || !it) return;
+    const sku = String(it.v || "").trim().toUpperCase();
+    const design = sku.length >= 9 ? sku.substring(2, 9) : sku;
+    const mk = sugMakingBySku.get(sku) || sugMakingByDesign.get(design) || "";
+    if (mk) {
+      badge.textContent = `Making: ${mk}`;
+      badge.classList.add("show");
+    } else {
+      badge.textContent = "";
+      badge.classList.remove("show");
+    }
+  }
+
   function openModalAt(filteredPos, initialZoom = 1) {
     if (!filteredCache.length || filteredPos < 0 || filteredPos >= filteredCache.length) return;
     currentModalPos = filteredPos;
@@ -2421,7 +2479,7 @@
     }
     const tUrl = getTanishqProductPageUrl(it.v);
     document.getElementById("modalCaption").innerHTML = `${esc(it.v)}  <span style="font-size:0.86rem;color:#6b7280;">(#${filteredPos + 1} of ${filteredCache.length.toLocaleString()})</span>` +
-      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "") + ` &nbsp;<button type="button" class="btn-similar" onclick="openSimilarProducts('${esc(it.v)}'); window.open('./suggestion.html?q=' + encodeURIComponent('${esc(it.v)}'), '_blank', 'noopener');">&#128269; Similar Products</button>`;
+      (tUrl ? ` &nbsp;<a href="${tUrl}" target="_blank" rel="noopener" style="font-size:0.8rem;background:#fdf2f2;color:#832729;border:1px solid #f1d4d5;padding:3px 9px;border-radius:6px;text-decoration:none;">Tanishq.co.in &#8599;</a>` : "") + ` &nbsp;<button type="button" class="btn-similar" onclick="openSimilarProducts('${esc(it.v)}')">&#128269; Similar Products</button>`;
 
     const stCount = it.s ? Object.keys(it.s).length : 0;
     const cells = [
@@ -2479,6 +2537,16 @@
     renderKeySellingPoints(it);
     renderModalLotRows(it, "");
     document.getElementById("imgModal").classList.add("open");
+    if (suggestionCatalog) {
+      indexSuggestionMaking();
+      updateModalMakingBadge(it);
+    } else {
+      updateModalMakingBadge(it);
+      ensureSuggestionCatalogLoaded().then(() => {
+        indexSuggestionMaking();
+        if (currentModalItem && currentModalItem.v === it.v) updateModalMakingBadge(currentModalItem);
+      });
+    }
   }
 
   function selectModalSlide(v, idx, thumbEl) {
@@ -3192,6 +3260,7 @@
     if (suggestionLoadPromise) return suggestionLoadPromise;
     suggestionLoadPromise = (async () => {
       const candidates = [
+        "./suggestion_data_v3.json?t=" + Date.now(),
         "./suggestion_data_v2.json?t=" + Date.now(),
         "./suggestion_data.json?t=" + Date.now(),
         "./suggesstion_data.json?t=" + Date.now()
@@ -3641,6 +3710,7 @@
     }
   }
 
+  ensureSuggestionCatalogLoaded().then(() => indexSuggestionMaking());
   initData();
 </script>
 
