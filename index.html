@@ -422,13 +422,6 @@
       max-width: 360px; width: 100%; padding: 24px 20px; text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.45);
     }
-
-    .mc-edit-btn {
-      background: none; border: none; padding: 0 2px; margin-left: 3px;
-      cursor: pointer; font-size: 0.76rem; color: #92400e; vertical-align: middle;
-      border-radius: 4px;
-    }
-    .mc-edit-btn:hover { background: #fde68a; color: #78350f; }
   </style>
 </head>
 <body>
@@ -2499,42 +2492,6 @@
 
   const POSS_FIND_PRICE_URL = "https://tfrrosjmaisr001/poss/find-price";
 
-
-  const MC_OVERRIDE_KEY = "pef_mc_override_v1";
-  let mcOverrides = {};
-  try { mcOverrides = JSON.parse(localStorage.getItem(MC_OVERRIDE_KEY) || "{}"); } catch (e) { mcOverrides = {}; }
-
-  function getEffectiveMakingPct(sku, design, fallbackStr) {
-    const uSku = String(sku || "").trim().toUpperCase();
-    const uDes = String(design || "").trim().toUpperCase();
-    if (mcOverrides[uSku] != null && !isNaN(Number(mcOverrides[uSku]))) {
-      return Number(mcOverrides[uSku]);
-    }
-    if (mcOverrides[uDes] != null && !isNaN(Number(mcOverrides[uDes]))) {
-      return Number(mcOverrides[uDes]);
-    }
-    return parseMakingPct(fallbackStr);
-  }
-
-  function editMakingChargePencil(e, sku, design, currentPct) {
-    if (e) { e.preventDefault(); e.stopPropagation(); }
-    const uSku = String(sku || "").trim().toUpperCase();
-    const uDes = String(design || "").trim().toUpperCase();
-    const input = prompt(`Enter Making Charge % (MC) for ${uSku} (Design ${uDes}):`, Number(currentPct || 0).toFixed(2));
-    if (input === null) return;
-    const val = parseFloat(String(input).replace("%", "").trim());
-    if (isNaN(val) || val < 0 || val > 100) {
-      showToast("Enter a valid MC % between 0 and 100.");
-      return;
-    }
-    mcOverrides[uSku] = val;
-    if (uDes) mcOverrides[uDes] = val;
-    try { localStorage.setItem(MC_OVERRIDE_KEY, JSON.stringify(mcOverrides)); } catch (err) {}
-    showToast(`MC % updated to ${val.toFixed(2)}% for ${uSku}`);
-    if (currentModalItem) renderModalExactPricing(currentModalItem);
-    if (items.length) renderGrid();
-  }
-
   let activePricingRowIdx = 0;
 
   function extractStoneGramsFromItem(it) {
@@ -2754,9 +2711,7 @@
 
     const possCached = getPossCachedPrice(sku, sampleLot);
     const goldVal = possCached && possCached.goldValue ? possCached.goldValue : (sampleWt * metalRate);
-    const hasManualMc = (mcOverrides[sku] != null || mcOverrides[design] != null);
-    const effectiveMkPct = hasManualMc ? getEffectiveMakingPct(sku, design, mkStr) : mkPct;
-    const mcVal = (!hasManualMc && possCached && possCached.makingAmount) ? possCached.makingAmount : (goldVal * (effectiveMkPct / 100));
+    const mcVal = possCached && possCached.makingAmount ? possCached.makingAmount : (goldVal * (mkPct / 100));
     const calcMakingPct = goldVal > 0 ? ((mcVal / goldVal) * 100) : mkPct;
     const effectiveStoneVal = possCached && possCached.stoneAmount != null ? possCached.stoneAmount : stoneVal;
     const subTotal = goldVal + mcVal + effectiveStoneVal;
@@ -2780,10 +2735,7 @@
           <div style="font-weight:800;color:#111827;">&#8377;${Math.round(goldVal).toLocaleString("en-IN")}</div>
         </div>
         <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
-          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:2px;">
-            <span>MAKING (${calcMakingPct.toFixed(2)}%)</span>
-            <button type="button" class="mc-edit-btn" title="Edit MC %" onclick="editMakingChargePencil(event, '${esc(sku)}', '${esc(design)}', ${calcMakingPct.toFixed(2)})">&#9998;</button>
-          </div>
+          <div style="color:#6b7280;font-size:0.68rem;font-weight:700;">MAKING (${calcMakingPct.toFixed(2)}%)</div>
           <div style="font-weight:800;color:#92400e;">&#8377;${Math.round(mcVal).toLocaleString("en-IN")}</div>
         </div>
         <div style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #dcfce7;">
@@ -2923,9 +2875,7 @@
     const mkStr = sugMakingBySku.get(sku) || sugMakingByDesign.get(design) || "";
     const mkPct = parseMakingPct(mkStr);
     const goldVal = wt * metalRate;
-    const hasManualMcEst = (mcOverrides[sku] != null || mcOverrides[design] != null);
-    const estMkPct = hasManualMcEst ? getEffectiveMakingPct(sku, design, mkStr) : mkPct;
-    const mcVal = goldVal * (estMkPct / 100);
+    const mcVal = goldVal * (mkPct / 100);
     const calcPct = goldVal > 0 ? ((mcVal / goldVal) * 100).toFixed(2) : "0.00";
     const stoneGms = found ? extractStoneGramsFromItem(found) : 0;
     const stoneVal = stoneGms > 0 ? (stoneRate > 0 ? stoneGms * stoneRate : stoneGms * (metalRate || 0) * 10) : 0;
@@ -3793,43 +3743,18 @@
   let suggestionCatalog = null;
   let suggestionLoadPromise = null;
 
-  const PRODUCT_LETTER_MAP = {
-    "P": "PENDANT",
-    "E": "EARRING",
-    "R": "FINGER RING",
-    "F": "FINGER RING",
-    "B": "BANGLE",
-    "C": "CHAIN",
-    "N": "NECKLACE",
-    "M": "MANGALSUTRA",
-    "O": "NOSE PIN",
-    "W": "WRISTWEAR",
-    "K": "TIKKA",
-    "H": "HAARAM",
-    "S": "SET"
-  };
-
-  function getSeventhLetterProduct(it) {
-    const v = String(it?.v || "").trim().toUpperCase();
-    const letter = v.length >= 7 ? v.charAt(6) : "";
-    return { letter, product: PRODUCT_LETTER_MAP[letter] || "" };
-  }
-
   function extractThemeCodeFromItem(it) {
-    const v = String(it?.v || "").trim().toUpperCase();
-    const seventh = getSeventhLetterProduct(it);
     const ag = String(it?.ag || "").trim();
     if (ag.includes("|")) {
       const parts = ag.split("|").map(s => s.trim().toUpperCase());
-      const cat = seventh.product || parts[2] || String(it?.c || "").trim().toUpperCase();
+      const cat = parts[2] || String(it?.c || "").trim().toUpperCase();
       const theme = parts[1] || "";
-      const themeCode = v.length >= 9 ? v.substring(2, 9) : v;
-      return { cat, theme, themeCode, seventhLetter: seventh.letter, key: `${cat}||${theme}` };
+      return { cat, theme, key: `${cat}||${theme}` };
     }
-    const cat = seventh.product || String(it?.c || "").trim().toUpperCase();
+    const cat = String(it?.c || "").trim().toUpperCase();
+    const v = String(it?.v || "").trim().toUpperCase();
     const theme = v.length >= 9 ? v.substring(6, 9) : "";
-    const themeCode = v.length >= 9 ? v.substring(2, 9) : v;
-    return { cat, theme, themeCode, seventhLetter: seventh.letter, key: `${cat}||${theme}` };
+    return { cat, theme, key: `${cat}||${theme}` };
   }
 
   async function ensureSuggestionCatalogLoaded() {
@@ -3883,7 +3808,6 @@
     const baseItem = items.find(x => x.v === variantCode) || currentModalItem;
     if (!baseItem) return;
     activeSimilarBaseItem = baseItem;
-    similarSourceMode = "SUGGESTION";
     updateSimilarModeButtons();
 
     const drawer = document.getElementById("customizeDrawer");
@@ -3979,13 +3903,11 @@
       }
 
       const { matches, themeLabel } = findSuggestionMatches(baseItem, catFilter, wtFilter, variantQuery);
-      const vCheck = getSeventhLetterProduct(baseItem);
-      const vVerifyText = vCheck.product ? `7th Letter '${vCheck.letter}' = ${vCheck.product}` : `7th Letter '${vCheck.letter || "-"}'`;
-      if (badgeEl) badgeEl.textContent = `Theme: ${info.themeCode || themeLabel} • ${vVerifyText}`;
+      if (badgeEl) badgeEl.textContent = `Suggestion Theme: ${themeLabel}`;
 
       document.getElementById("simTitle").textContent = `Suggestion Matches for ${baseItem.v}`;
       document.getElementById("simSub").textContent =
-        `Theme Code: ${info.themeCode || themeLabel} • ${vVerifyText} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} items)`;
+        `Theme Code: ${themeLabel} • ${formatKaratDisplay(baseItem.k)} • ${formatWeight(baseItem)} (${matches.length} items)`;
 
       if (!matches.length) {
         grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#6b7280;padding:24px;">No matching theme items found in suggestion_data.json.</div>`;
