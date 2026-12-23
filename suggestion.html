@@ -152,9 +152,6 @@
       <select id="catFilter" onchange="resetAndRender()">
         <option value="ALL">All Categories</option>
       </select>
-      <select id="classFilter" onchange="resetAndRender()">
-        <option value="ALL">Category Classification</option>
-      </select>
       <select id="themeFilter" onchange="resetAndRender()">
         <option value="ALL">All Themes</option>
       </select>
@@ -174,8 +171,12 @@
         <option value="ALL">All Sizes</option>
       </select>
       <select id="matchFilter" onchange="resetAndRender()">
-        <option value="ALL">All Items</option>
-        <option value="IN_S1">Matched in S1 / BTQ</option>
+        <option value="ALL">Filter: All Items</option>
+        <option value="IN_S1">Filter: Matched in S1 / BTQ</option>
+        <option value="NOT_IN_S1">Filter: Not in S1 Stock</option>
+        <option value="HIGH_SALES">Filter: Top Sales (1000+)</option>
+        <option value="LIGHT_WT">Filter: Lightweight (&le; 3g)</option>
+        <option value="HEAVY_WT">Filter: Heavy (&ge; 10g)</option>
       </select>
       <select id="wtPreset" onchange="resetAndRender()">
         <option value="ALL">All Weights</option>
@@ -394,7 +395,6 @@
     allDesigns = [];
     await loadProductCategoryExcel();
     const catSet = new Set();
-    const classSet = new Set();
     const themeSet = new Set();
     const makingSet = new Set();
     const catpbSet = new Set();
@@ -436,8 +436,6 @@
         if (catpb) catpbSet.add(catpb);
         if (portfolio) portfolioSet.add(portfolio);
         dSizes.forEach(sz => sizeSet.add(sz));
-        const clsVal = classifyByExcelAnd7th(sku, cat);
-        if (clsVal && !/^\d+$/.test(clsVal)) classSet.add(clsVal);
         if (seenKeys.has(design)) {
           const prev = allDesigns.find(d => d.design === design);
           if (prev) {
@@ -485,7 +483,6 @@
     populateSelect("karatFilter", [...karatSet].sort(), "All Karats");
     populateSelect("portfolioFilter", [...portfolioSet].sort(), "All Portfolios");
     populateSelect("sizeFilter", [...sizeSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), "All Sizes");
-    populateSelect("classFilter", [...classSet].sort(), "Category Classification");
   }
 
   function populateSelect(id, opts, label) {
@@ -532,7 +529,6 @@
   function render() {
     const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
     const cat = document.getElementById("catFilter").value;
-    const clsFilter = document.getElementById("classFilter")?.value || "ALL";
     const theme = document.getElementById("themeFilter").value;
     const making = document.getElementById("makingFilter").value;
     const catpb = document.getElementById("catpbFilter").value;
@@ -550,7 +546,6 @@
     for (let i = 0; i < allDesigns.length; i++) {
       const it = allDesigns[i];
       if (cat !== "ALL" && it.cat !== cat) continue;
-      if (clsFilter !== "ALL" && it.classification !== clsFilter) continue;
       if (theme !== "ALL" && it.theme !== theme) continue;
       if (making !== "ALL" && it.making !== making) continue;
       if (catpb !== "ALL" && it.catpb !== catpb) continue;
@@ -566,6 +561,10 @@
       }
       const sm = getStockMatch(it);
       if (matchF === "IN_S1" && !sm.matched) continue;
+      if (matchF === "NOT_IN_S1" && sm.matched) continue;
+      if (matchF === "HIGH_SALES" && (Number(it.sales) || 0) < 1000) continue;
+      if (matchF === "LIGHT_WT" && (it.wt === null || it.wt === undefined || Number(it.wt) > 3)) continue;
+      if (matchF === "HEAVY_WT" && (it.wt === null || it.wt === undefined || Number(it.wt) < 10)) continue;
       if (sm.matched) matchedCount++;
       filtered.push({ it, sm });
     }
