@@ -437,7 +437,7 @@
         if (portfolio) portfolioSet.add(portfolio);
         dSizes.forEach(sz => sizeSet.add(sz));
         const clsVal = classifyByExcelAnd7th(sku, cat);
-        if (clsVal) classSet.add(clsVal);
+        if (clsVal && !/^\d+$/.test(clsVal)) classSet.add(clsVal);
         if (seenKeys.has(design)) {
           const prev = allDesigns.find(d => d.design === design);
           if (prev) {
@@ -628,15 +628,28 @@
 
 
 
-  const SUG_CAT_MAP_KEY = "pef_sug_cat_excel_v1";
+  const SUG_CAT_MAP_KEY = "pef_sug_cat_excel_v2";
   let sugCategoryMap = {};
   try { sugCategoryMap = JSON.parse(localStorage.getItem(SUG_CAT_MAP_KEY) || "{}"); } catch (e) { sugCategoryMap = {}; }
   let activeModalIdx = -1;
 
-  const FALLBACK_7TH_MAP = {
-    "P": "PENDANT", "E": "EARRING", "R": "FINGER RING", "F": "FINGER RING",
-    "B": "BANGLE", "C": "CHAIN", "N": "NECKLACE", "M": "MANGALSUTRA",
-    "O": "NOSE PIN", "W": "WRISTWEAR", "K": "TIKKA", "H": "HAARAM", "S": "SET", "T": "OTHERS"
+  // Standard 7th-letter product category names (used when Excel doesn't have a letter or as base)
+  const LETTER_CATEGORY_NAMES = {
+    "A": "ANKLET",
+    "B": "BANGLE",
+    "C": "CHAIN",
+    "E": "EARRING",
+    "F": "FINGER RING",
+    "H": "HAARAM",
+    "K": "TIKKA",
+    "M": "MANGALSUTRA",
+    "N": "NECKLACE",
+    "O": "NOSE PIN",
+    "P": "PENDANT",
+    "R": "FINGER RING",
+    "S": "SET",
+    "T": "OTHERS",
+    "W": "WRISTWEAR"
   };
 
   function getSku7thLetter(sku) {
@@ -644,12 +657,21 @@
     return c.length >= 7 ? c.charAt(6) : "";
   }
 
+  function cleanCategoryName(raw) {
+    const t = String(raw || "").trim();
+    if (!t) return "";
+    // Reject pure numbers like "0", "1", "2", "3"
+    if (/^\d+$/.test(t)) return "";
+    return t.toUpperCase();
+  }
+
   function classifyByExcelAnd7th(sku, fallbackCat = "") {
     const u = String(sku || "").trim().toUpperCase();
     const ch7 = getSku7thLetter(u);
     if (ch7 && sugCategoryMap[ch7]) return sugCategoryMap[ch7];
-    if (u.length >= 9 && sugCategoryMap[u.substring(6, 9)]) return sugCategoryMap[u.substring(6, 9)];
-    return (ch7 && FALLBACK_7TH_MAP[ch7]) || fallbackCat || "UNCLASSIFIED";
+    if (ch7 && LETTER_CATEGORY_NAMES[ch7]) return LETTER_CATEGORY_NAMES[ch7];
+    const fb = cleanCategoryName(fallbackCat);
+    return fb || (ch7 ? `CODE ${ch7}` : "UNCLASSIFIED");
   }
 
   async function loadProductCategoryExcel() {
@@ -657,7 +679,6 @@
       const resp = await fetch("./product%20category.xlsx?t=" + Date.now(), { cache: "no-store" });
       if (!resp.ok) return;
       const buf = await resp.arrayBuffer();
-      const s = document.createElement("script");
       if (!window.XLSX) {
         await new Promise((res, rej) => {
           const sc = document.createElement("script");
@@ -666,18 +687,26 @@
         });
       }
       const wb = window.XLSX.read(new Uint8Array(buf), { type: "array" });
-      const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
       if (!rows.length) return;
+
       const hdr = (rows[0] || []).map(x => String(x).trim().toUpperCase());
-      let cCol = hdr.findIndex(x => x.includes("7") || x.includes("LETTER") || x.includes("CODE") || x.includes("SYMBOL"));
-      let vCol = hdr.findIndex(x => x.includes("CATEGORY") || x.includes("PRODUCT") || x.includes("CLASS") || x.includes("NAME"));
-      if (cCol < 0) cCol = 0;
-      if (vCol < 0) vCol = rows[0].length > 1 ? 1 : 0;
+      let letterCol = hdr.findIndex(x => x.includes("7") || x.includes("LETTER") || x.includes("CODE") || x.includes("SYMBOL"));
+      let nameCol = hdr.findIndex(x => x.includes("CATEGORY") || x.includes("PRODUCT") || x.includes("CLASS") || x.includes("NAME") || x.includes("DESC"));
+      if (letterCol < 0) letterCol = 0;
+      if (nameCol < 0) nameCol = rows[0].length > 1 ? 1 : 0;
+
       const map = {};
       for (let i = 1; i < rows.length; i++) {
-        const k = String(rows[i][cCol] ?? "").trim().toUpperCase();
-        const v = String(rows[i][vCol] ?? "").trim();
-        if (k && v) map[k] = v;
+        const r = rows[i];
+        if (!r || !r.length) continue;
+        const rawKey = String(r[letterCol] ?? "").trim().toUpperCase();
+        const letter = rawKey.length >= 7 ? rawKey.charAt(6) : rawKey.charAt(0);
+        const rawName = cleanCategoryName(r[nameCol]);
+        if (letter && /^[A-Z]$/.test(letter) && rawName) {
+          map[letter] = rawName;
+        }
       }
       if (Object.keys(map).length) {
         sugCategoryMap = map;
