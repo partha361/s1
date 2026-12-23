@@ -30,7 +30,7 @@ def sync_files_for_pages():
     # Copy latest built HTML files to standard GitHub Pages names if present
     mapping = {
         "index-v30.html": "index.html",
-        "suggestion-v6.html": "suggestion.html",
+        "suggestion-v7.html": "suggestion.html",
     }
     for src_name, dst_name in mapping.items():
         src_path = REPO_DIR / src_name
