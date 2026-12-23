@@ -118,8 +118,8 @@
 
     .modal-nav-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
     .modal-nav-row .btn { flex: 1; justify-content: center; padding: 9px 12px; }
-    .btq-list-box { display: flex; flex-wrap: wrap; gap: 4px; max-height: 110px; overflow-y: auto; }
-    .btq-chip { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 5px; padding: 2px 6px; font-size: 0.72rem; font-weight: 700; }
+    .btq-list-box { display: flex; flex-wrap: wrap; gap: 4px; max-height: 130px; overflow-y: auto; padding-top: 2px; }
+    .btq-chip { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 5px; padding: 2px 6px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
 
   </style>
 </head>
@@ -743,7 +743,7 @@
 
     document.getElementById("mdTitle").textContent = `Design: ${it.design} • ${it.sku}`;
     document.getElementById("mdSub").textContent =
-      `7th '${getSku7thLetter(it.sku) || "-"}' → ${it.classification || "N/A"} • ${it.cat || "N/A"} • Making: ${it.making || "N/A"} • Sales: ${it.sales.toLocaleString()}`;
+      `${it.classification || it.cat || "N/A"} • Making: ${it.making || "N/A"} • Sales: ${it.sales.toLocaleString()}`;
 
     const dEntry = s1ByDesign.get(it.design);
     const s1Rows = dEntry ? dEntry.rows : (s1BySku.get(it.sku)?.rows || []);
@@ -759,12 +759,20 @@
       ["Making", it.making || "N/A"],
       ["Top Weight", it.wt != null ? it.wt + "g" : "N/A"],
       ["S1 / BTQ Status", sm.matched ? `MATCHED (${s1Qty} pcs)` : "Not in S1 Stock"],
-      ["BTQ Stores", s1Stores.length ? `<div class="btq-list-box">${s1Stores.map(st => `<span class="btq-chip">${esc(st)}</span>`).join("")}</div>` : "-"]
+      ["BTQ Stores", (() => {
+        const cleanStores = [...new Set(
+          (s1Stores || [])
+            .map(st => String(st || "").trim().toUpperCase())
+            .filter(st => /^[A-Z0-9]{2,6}$/.test(st))
+        )].sort();
+        if (!cleanStores.length) return "-";
+        return `<div class="btq-list-box">${cleanStores.map(st => `<span class="btq-chip">${esc(st)}</span>`).join("")}</div>`;
+      })()]
     ];
     document.getElementById("mdMetaGrid").innerHTML = metaCells.map(([l, v]) => `
       <div class="detail-cell">
         <div class="detail-lbl">${esc(l)}</div>
-        <div class="detail-val selectable">${esc(v)}</div>
+        <div class="detail-val selectable">${l === "BTQ Stores" ? v : esc(v)}</div>
       </div>
     `).join("");
 
