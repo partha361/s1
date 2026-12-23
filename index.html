@@ -4046,6 +4046,63 @@
   let suggestionCatalog = null;
   let suggestionLoadPromise = null;
 
+
+  const PRODUCT_CAT_EXCEL_KEY = "pef_product_cat_excel_v1";
+  let productCategoryMap = {};
+  try { productCategoryMap = JSON.parse(localStorage.getItem(PRODUCT_CAT_EXCEL_KEY) || "{}"); } catch (e) { productCategoryMap = {}; }
+  let productCatExcelLoaded = false;
+
+  async function ensureProductCategoryExcelLoaded() {
+    if (productCatExcelLoaded) return productCategoryMap;
+    productCatExcelLoaded = true;
+    try {
+      const resp = await fetch("./product%20category.xlsx?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) return productCategoryMap;
+      const buf = await resp.arrayBuffer();
+      const XLSXLib = await loadSheetJS();
+      const wb = XLSXLib.read(new Uint8Array(buf), { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSXLib.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!rows.length) return productCategoryMap;
+
+      // Auto-detect letter/code column and category/classification column from header row
+      const hdr = (rows[0] || []).map(x => String(x).trim().toUpperCase());
+      let codeCol = hdr.findIndex(x => x.includes("7") || x.includes("LETTER") || x.includes("CODE") || x.includes("SYMBOL") || x.includes("PREFIX"));
+      let nameCol = hdr.findIndex(x => x.includes("CATEGORY") || x.includes("PRODUCT") || x.includes("CLASS") || x.includes("NAME") || x.includes("DESC"));
+      if (codeCol < 0) codeCol = 0;
+      if (nameCol < 0) nameCol = hdr.length > 1 ? 1 : 0;
+
+      const fresh = {};
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r.length) continue;
+        const k = String(r[codeCol] ?? "").trim().toUpperCase();
+        const v = String(r[nameCol] ?? "").trim();
+        if (k && v) {
+          // Store full key and also 1st char if it's a single letter code
+          fresh[k] = v;
+        }
+      }
+      if (Object.keys(fresh).length > 0) {
+        productCategoryMap = fresh;
+        try { localStorage.setItem(PRODUCT_CAT_EXCEL_KEY, JSON.stringify(productCategoryMap)); } catch (e) {}
+        if (document.getElementById("similarModal")?.classList.contains("open")) {
+          rerenderSimilarModal();
+        }
+      }
+    } catch (e) {}
+    return productCategoryMap;
+  }
+
+  function lookupExactCategoryFromExcel(letterOrSku) {
+    const u = String(letterOrSku || "").trim().toUpperCase();
+    const letter = u.length >= 7 ? u.charAt(6) : u;
+    if (!letter) return "";
+    if (productCategoryMap[letter]) return productCategoryMap[letter];
+    if (u.length >= 9 && productCategoryMap[u.substring(6, 9)]) return productCategoryMap[u.substring(6, 9)];
+    return "";
+  }
+
   const PRODUCT_LETTER_MAP = {
     "P": "PENDANT",
     "E": "EARRING",
@@ -4065,7 +4122,8 @@
   function getSeventhLetterProduct(it) {
     const v = String(it?.v || "").trim().toUpperCase();
     const letter = v.length >= 7 ? v.charAt(6) : "";
-    return { letter, product: PRODUCT_LETTER_MAP[letter] || "" };
+    const excelCat = lookupExactCategoryFromExcel(v);
+    return { letter, product: excelCat || PRODUCT_LETTER_MAP[letter] || "", fromExcel: !!excelCat };
   }
 
   function extractThemeCodeFromItem(it) {
@@ -4146,7 +4204,7 @@
     rerenderSimilarModal();
     document.getElementById("similarModal").classList.add("open");
     if (similarSourceMode === "SUGGESTION") {
-      ensureSuggestionCatalogLoaded().then(() => rerenderSimilarModal());
+      Promise.all([ensureSuggestionCatalogLoaded(), ensureProductCategoryExcelLoaded()]).then(() => rerenderSimilarModal());
     }
   }
 
@@ -4267,7 +4325,10 @@
       }
 
       const { matches, themeLabel, seventhLetter, themePrefix } = findSuggestionMatches(baseItem, catFilter, wtFilter, variantQuery);
-      const vVerifyText = `7th Letter '${seventhLetter || "-"}' (Exact)`;
+      const excelCatName = lookupExactCategoryFromExcel(baseItem?.v || seventhLetter);
+      const vVerifyText = excelCatName
+        ? `7th Letter '${seventhLetter || "-"}' = ${excelCatName}`
+        : `7th Letter '${seventhLetter || "-"}' (Exact)`;
       if (badgeEl) badgeEl.textContent = `Theme: ${themePrefix || themeLabel} • ${vVerifyText}`;
 
       document.getElementById("simTitle").textContent = `Suggestion Matches for ${baseItem.v}`;
@@ -4650,6 +4711,7 @@
     }
   }, 1000);
 
+  ensureProductCategoryExcelLoaded();
   ensureSuggestionCatalogLoaded().then(() => indexSuggestionMaking());
   loadGoldRateInputs();
   initData().then(() => autoSyncRepoRatesAndPrices());
