@@ -469,15 +469,7 @@
       75% { transform: translateX(100vw) translateY(-6px); }
       100% { transform: translateX(130vw) translateY(0px); }
     }
-    .fest-particle {
-      position: fixed; top: -24px; pointer-events: none; z-index: 10051;
-      animation: festFall linear infinite;
-      opacity: 0.9;
-    }
-    @keyframes festFall {
-      0% { transform: translateY(-20px) rotate(0deg); }
-      100% { transform: translateY(108vh) rotate(360deg); }
-    }
+
 
   </style>
 </head>
@@ -4806,20 +4798,8 @@
     pill.innerHTML = `${fest.icon} ${fest.name}! ${fest.icon}`;
     pill.classList.add("show");
 
-    // Moving festive vehicle + greeting (e.g. Santa & reindeer sleigh on Christmas)
-    let html = `<div class="fest-sleigh"><span>${fest.vehicle}</span><span class="fest-msg">${fest.name}!</span></div>`;
-
-    // Floating snow / petals / sparkles across both lock screen & inside catalogue
-    const count = 18;
-    for (let i = 0; i < count; i++) {
-      const emoji = fest.particles[i % fest.particles.length];
-      const leftPct = Math.round((i / count) * 100 + (Math.random() * 4 - 2));
-      const dur = (7 + Math.random() * 6).toFixed(1);
-      const delay = (Math.random() * 6).toFixed(1);
-      const size = (1 + Math.random() * 0.7).toFixed(2);
-      html += `<span class="fest-particle" style="left:${leftPct}%;font-size:${size}rem;animation-duration:${dur}s;animation-delay:${delay}s;">${emoji}</span>`;
-    }
-    layer.innerHTML = html;
+    // Keep only the moving festive vehicle/Santa popup (no falling star/snow particles)
+    layer.innerHTML = `<div class="fest-sleigh"><span>${fest.vehicle}</span><span class="fest-msg">${fest.name}!</span></div>`;
   }
 
   initFestivalAnimations();
