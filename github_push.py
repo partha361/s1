@@ -29,7 +29,7 @@ def ensure_git_repo():
 def sync_files_for_pages():
     # Copy latest built HTML files to standard GitHub Pages names if present
     mapping = {
-        "index-v31.html": "index.html",
+        "index-v32.html": "index.html",
         "suggestion-v8.html": "suggestion.html",
     }
     for src_name, dst_name in mapping.items():
