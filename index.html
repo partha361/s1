@@ -429,9 +429,63 @@
       border-radius: 4px;
     }
     .mc-edit-btn:hover { background: #fde68a; color: #78350f; }
+
+    /* Festival Animation Overlay (Lock Screen + Inside App) */
+    #festivalFxLayer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10050; overflow: hidden;
+    }
+    .fest-banner-pill {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 10060; pointer-events: none;
+      background: linear-gradient(135deg, #832729, #b91c1c);
+      color: #fef3c7; border: 2px solid #fde68a;
+      padding: 6px 18px; border-radius: 999px;
+      font-weight: 900; font-size: 0.92rem; letter-spacing: 0.6px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+      display: none; align-items: center; gap: 8px;
+      animation: festPulse 2s ease-in-out infinite;
+    }
+    .fest-banner-pill.show { display: inline-flex; }
+    @keyframes festPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.04); }
+    }
+    .fest-sleigh {
+      position: fixed; top: 58px; left: -320px; z-index: 10055; pointer-events: none;
+      font-size: 2.3rem; white-space: nowrap;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35));
+      display: flex; align-items: center; gap: 6px;
+      animation: sleighRide 14s linear infinite;
+    }
+    .fest-sleigh .fest-msg {
+      background: rgba(255,255,255,0.95); color: #832729;
+      border: 2px solid #fde68a; border-radius: 10px;
+      padding: 3px 10px; font-size: 0.9rem; font-weight: 900;
+    }
+    @keyframes sleighRide {
+      0% { transform: translateX(-340px) translateY(0px); }
+      25% { transform: translateX(30vw) translateY(-10px); }
+      50% { transform: translateX(65vw) translateY(6px); }
+      75% { transform: translateX(100vw) translateY(-6px); }
+      100% { transform: translateX(130vw) translateY(0px); }
+    }
+    .fest-particle {
+      position: fixed; top: -24px; pointer-events: none; z-index: 10051;
+      animation: festFall linear infinite;
+      opacity: 0.9;
+    }
+    @keyframes festFall {
+      0% { transform: translateY(-20px) rotate(0deg); }
+      100% { transform: translateY(108vh) rotate(360deg); }
+    }
+
   </style>
 </head>
 <body>
+
+<div id="festivalFxLayer" aria-hidden="true"></div>
+<div id="festivalBannerPill" class="fest-banner-pill" aria-hidden="true"></div>
+
 
 <div id="selFloatBar" class="sel-float-bar no-print">
   <span id="selFloatCount" style="font-size:0.84rem;font-weight:800;color:#fde68a;">0 Selected</span>
@@ -4715,6 +4769,61 @@
   ensureSuggestionCatalogLoaded().then(() => indexSuggestionMaking());
   loadGoldRateInputs();
   initData().then(() => autoSyncRepoRatesAndPrices());
+
+  // Auto-detect festival by current date (fixed + verified 2026–2027 Tamil Nadu / India dates)
+  const FESTIVAL_CALENDAR = [
+    { key: "christmas", name: "Happy Christmas", icon: "🎄", vehicle: "🦌🦌🛷🎅", particles: ["❄️", "✨", "⭐", "🎄"], match: (m, d, y) => m === 12 && d >= 24 && d <= 26 },
+    { key: "newyear", name: "Happy New Year", icon: "🎆", vehicle: "🚀✨🎉", particles: ["🎉", "✨", "🎊", "⭐"], match: (m, d, y) => (m === 12 && d === 31) || (m === 1 && d <= 2) },
+    { key: "pongal", name: "Happy Pongal", icon: "🌾", vehicle: "🐂🚜🍯", particles: ["🌾", "✨", "☀️", "🌸"], match: (m, d, y) => y === 2027 && m === 1 && d >= 14 && d <= 17 },
+    { key: "thaipusam", name: "Happy Thaipusam", icon: "🪔", vehicle: "🦚✨🪔", particles: ["✨", "🌸", "🪔"], match: (m, d, y) => y === 2027 && m === 1 && d === 22 },
+    { key: "republic", name: "Happy Republic Day", icon: "🇮🇳", vehicle: "🇮🇳✈️✨", particles: ["🧡", "🤍", "💚", "✨"], match: (m, d, y) => m === 1 && d === 26 },
+    { key: "holi", name: "Happy Holi", icon: "🎨", vehicle: "🎨✨🎉", particles: ["🟣", "🟡", "🟢", "🔵", "✨"], match: (m, d, y) => y === 2027 && m === 3 && d >= 21 && d <= 22 },
+    { key: "puthandu", name: "Happy Tamil New Year", icon: "🌼", vehicle: "🌺✨🪔", particles: ["🌼", "🌺", "✨", "🍃"], match: (m, d, y) => y === 2027 && m === 4 && d === 14 },
+    { key: "independence", name: "Happy Independence Day", icon: "🇮🇳", vehicle: "🇮🇳✈️✨", particles: ["🧡", "🤍", "💚", "⭐"], match: (m, d, y) => m === 8 && d === 15 },
+    { key: "ayudha", name: "Happy Ayudha Pooja", icon: "🪔", vehicle: "🌸🪔✨", particles: ["🌸", "🌼", "✨", "🪔"], match: (m, d, y) => y === 2027 && m === 10 && d >= 8 && d <= 9 },
+    { key: "deepavali", name: "Happy Deepavali", icon: "🪔", vehicle: "✨🪔🎆", particles: ["🪔", "✨", "🎆", "⭐"], match: (m, d, y) => (y === 2026 && m === 11 && d === 8) || (y === 2027 && m === 10 && d === 28) }
+  ];
+
+  function detectActiveFestival(now = new Date()) {
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    return FESTIVAL_CALENDAR.find(f => f.match(m, d, y)) || null;
+  }
+
+  function initFestivalAnimations() {
+    const layer = document.getElementById("festivalFxLayer");
+    const pill = document.getElementById("festivalBannerPill");
+    if (!layer || !pill) return;
+
+    const fest = detectActiveFestival(new Date());
+    if (!fest) {
+      layer.innerHTML = "";
+      pill.classList.remove("show");
+      return;
+    }
+
+    pill.innerHTML = `${fest.icon} ${fest.name}! ${fest.icon}`;
+    pill.classList.add("show");
+
+    // Moving festive vehicle + greeting (e.g. Santa & reindeer sleigh on Christmas)
+    let html = `<div class="fest-sleigh"><span>${fest.vehicle}</span><span class="fest-msg">${fest.name}!</span></div>`;
+
+    // Floating snow / petals / sparkles across both lock screen & inside catalogue
+    const count = 18;
+    for (let i = 0; i < count; i++) {
+      const emoji = fest.particles[i % fest.particles.length];
+      const leftPct = Math.round((i / count) * 100 + (Math.random() * 4 - 2));
+      const dur = (7 + Math.random() * 6).toFixed(1);
+      const delay = (Math.random() * 6).toFixed(1);
+      const size = (1 + Math.random() * 0.7).toFixed(2);
+      html += `<span class="fest-particle" style="left:${leftPct}%;font-size:${size}rem;animation-duration:${dur}s;animation-delay:${delay}s;">${emoji}</span>`;
+    }
+    layer.innerHTML = html;
+  }
+
+  initFestivalAnimations();
+
 </script>
 
 <div class="modal" id="similarModal" onmousedown="if(event.target===this) closeSimilarModal()">
