@@ -1324,6 +1324,7 @@
     let maxW = raw.maxW !== undefined && raw.maxW !== null ? Number(raw.maxW) : null;
     let firstW = raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : null;
     let totalQ = (raw.q !== undefined && raw.q !== null && raw.q !== '' && !isNaN(Number(raw.q))) ? Number(raw.q) : 0;
+    let detailsSumQ = 0;
 
     if (details.length) {
       const hasS = raw.s && Object.keys(raw.s).length > 0;
@@ -1334,6 +1335,7 @@
         const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
         const qty = (row[3] !== undefined && row[3] !== null && row[3] !== "" && !isNaN(Number(row[3]))) ? Number(row[3]) : 1;
         calcQ += qty;
+        detailsSumQ += qty;
         if (!hasS && st) {
           storesObj[st] = (storesObj[st] || 0) + qty;
         }
@@ -1345,7 +1347,11 @@
       }
       if (!totalQ) totalQ = calcQ;
     }
-    if (!totalQ) totalQ = 1;
+    if (details.length && totalQ !== detailsSumQ && detailsSumQ > 0) {
+      totalQ = detailsSumQ;
+    } else if (!totalQ && details.length === 0) {
+      totalQ = 1;
+    }
 
     return {
       v: String(raw.v || raw.variant || "").trim().toUpperCase(),
@@ -1442,8 +1448,9 @@
       const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
       const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
       const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
-      const rawQtyVal = qtyCol >= 0 ? parseFloat(r[qtyCol]) : NaN;
-      const rowQty = !isNaN(rawQtyVal) ? Math.max(0, Math.round(rawQtyVal)) : 1;
+      const rawQtyStr = qtyCol >= 0 ? String(r[qtyCol] ?? "").trim() : "";
+      const rawQtyVal = rawQtyStr !== "" ? parseFloat(rawQtyStr) : NaN;
+      const rowQty = !isNaN(rawQtyVal) ? Math.max(0, Math.round(rawQtyVal)) : (rawQtyStr === "" ? 1 : 0);
       const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
       const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
 
@@ -3477,7 +3484,7 @@
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
 
-      let itemQtyForFilter = (typeof it.q === 'number' && !isNaN(it.q)) ? it.q : 1;
+      let itemQtyForFilter = (typeof it.q === 'number' && !isNaN(it.q)) ? it.q : 0;
       if (selSizes.size > 0) {
         if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
         itemQtyForFilter = getItemMatchingQty(it, selSizes);
@@ -3565,7 +3572,7 @@
               <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
-            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
+            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.has(origIdx) ? sizeQtyMap.get(origIdx) : it.q)} pc${(sizeQtyMap.has(origIdx) ? sizeQtyMap.get(origIdx) : it.q) === 1 ? "" : "s"}</span>
 
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
