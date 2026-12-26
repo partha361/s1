@@ -1,5 +1,4 @@
 import os
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -27,9 +26,8 @@ def ensure_git_repo():
 
 
 def sync_files_for_pages():
-    # Copy latest built HTML files to standard GitHub Pages names if present
     mapping = {
-        "index-v33.html": "index.html",
+        "index-v34.html": "index.html",
         "suggestion-v8.html": "suggestion.html",
     }
     for src_name, dst_name in mapping.items():
@@ -47,7 +45,7 @@ def main():
     if not status.stdout.strip():
         print("No changes to commit.")
         return
-    msg = " ".join(sys.argv[1:]).strip() or "Update Easy Product Finder (v21, POSS pricing & Design Checker)"
+    msg = " ".join(sys.argv[1:]).strip() or "Update Easy Product Finder (v34)"
     run(["git", "commit", "-m", msg])
     run(["git", "push", "-u", "origin", BRANCH])
     print("GitHub push complete!")
