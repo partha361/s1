@@ -546,6 +546,7 @@
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
     <button type="button" class="btn btn-gold" onclick="openDesignCheckerModal()">&#128247; Design Checker</button>
     <button type="button" class="btn btn-gold" onclick="openGoldRateBar()">&#128176; Gold Rate &amp; POSS Price</button>
+    <button type="button" class="btn btn-green" onclick="openGeminiAutoFetch()">&#10024; Auto-Fetch Gemini</button>
     <a class="btn btn-gold" href="./suggestion.html" target="_blank" rel="noopener" style="text-decoration:none;">&#10024; Suggestion Design &#8599;</a>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
@@ -1417,6 +1418,7 @@
     if (sourceLabel !== undefined) {
       localStorage.setItem("pef_data_source", sourceLabel);
     }
+    triggerGeminiAutoSync(sourceLabel || "db");
   }
 
   async function parseExcelBuffer(arrayBuffer) {
@@ -3489,6 +3491,13 @@
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
 
       let itemQtyForFilter = (typeof it.q === 'number' && !isNaN(it.q)) ? it.q : 0;
+      if (Array.isArray(it.d) && it.d.length > 0 && selSizes.size === 0) {
+        const allExplicit = it.d.every(r => r[3] !== undefined && r[3] !== null && r[3] !== "" && !isNaN(Number(r[3])));
+        if (allExplicit) {
+          const sumD = it.d.reduce((acc, r) => acc + Number(r[3]), 0);
+          if (sumD > 0) itemQtyForFilter = sumD;
+        }
+      }
       if (selSizes.size > 0) {
         if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
         itemQtyForFilter = getItemMatchingQty(it, selSizes);
@@ -3617,6 +3626,65 @@
         }
       });
     });
+  }
+
+
+  // Auto-fetch / sync helper for Gemini on data re-upload
+  let lastDataFingerprint = localStorage.getItem("pef_data_fingerprint") || "";
+  function computeDataFingerprint(arr) {
+    if (!Array.isArray(arr) || !arr.length) return "";
+    let qtySum = 0;
+    for (let i = 0; i < arr.length; i++) qtySum += Number(arr[i].q) || 0;
+    return `${arr.length}:${qtySum}:${arr[0].v || ""}:${arr[arr.length - 1].v || ""}`;
+  }
+
+  function triggerGeminiAutoSync(reason = "upload") {
+    const fp = computeDataFingerprint(items);
+    if (!fp || fp === lastDataFingerprint) return;
+    lastDataFingerprint = fp;
+    try { localStorage.setItem("pef_data_fingerprint", fp); } catch (e) {}
+
+    const totalQty = items.reduce((s, x) => s + (Number(x.q) || 0), 0);
+    const payload = {
+      source: "EASY_PRODUCT_FINDER_v36",
+      reason,
+      uniqueVariants: items.length,
+      totalQty,
+      updatedAt: new Date().toISOString()
+    };
+    try { localStorage.setItem("pef_gemini_latest_sync", JSON.stringify(payload)); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("pef:data-updated", { detail: payload }));
+    showToast(`Data synced (${items.length} variants, ${totalQty} pcs) — Gemini auto-sync ready.`);
+  }
+
+
+  async function forceReconcileStockCache(expectedQty) {
+    try {
+      localStorage.removeItem("pef_last_synced_sig");
+      localStorage.removeItem("pef_repo_excel_sig");
+      localStorage.removeItem("pef_data_fingerprint");
+      await putKV(STORE_KEY, []);
+    } catch (e) {}
+    const ok = await autoFetchFromGitHub(true);
+    rebuildFilterOptions();
+    resetAndRender();
+    updateSelectionUI();
+    const actualQty = items.reduce((s, x) => s + (Number(x.q) || 0), 0);
+    if (expectedQty && actualQty !== Number(expectedQty)) {
+      showToast(`Reconciled: ${actualQty.toLocaleString()} pcs (Excel expected: ${Number(expectedQty).toLocaleString()})`);
+    } else {
+      showToast(`Cache refreshed: ${actualQty.toLocaleString()} pcs`);
+    }
+    return ok;
+  }
+
+  function openGeminiAutoFetch() {
+    const totalQty = items.reduce((s, x) => s + (Number(x.q) || 0), 0);
+    const prompt = encodeURIComponent(
+      `Reconcile and verify S1 stock_json data: ${items.length} unique variants, ${totalQty} total pcs. ` +
+      `Check for any QTY mismatch between Excel/stock_data.json and UI totals, and suggest next steps.`
+    );
+    window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
   }
 
   function downloadRepoJson() {
