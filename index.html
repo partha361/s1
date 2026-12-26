@@ -1325,6 +1325,7 @@
     let firstW = raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : null;
     let totalQ = (raw.q !== undefined && raw.q !== null && raw.q !== '' && !isNaN(Number(raw.q))) ? Number(raw.q) : 0;
     let detailsSumQ = 0;
+    let explicitQtyRows = 0;
 
     if (details.length) {
       const hasS = raw.s && Object.keys(raw.s).length > 0;
@@ -1333,7 +1334,9 @@
         const row = details[i];
         const st = String(row[0] || "").trim().toUpperCase();
         const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
-        const qty = (row[3] !== undefined && row[3] !== null && row[3] !== "" && !isNaN(Number(row[3]))) ? Number(row[3]) : 1;
+        const hasExplicitQty = row[3] !== undefined && row[3] !== null && row[3] !== "" && !isNaN(Number(row[3]));
+        const qty = hasExplicitQty ? Number(row[3]) : 1;
+        if (hasExplicitQty) explicitQtyRows++;
         calcQ += qty;
         detailsSumQ += qty;
         if (!hasS && st) {
@@ -1347,7 +1350,8 @@
       }
       if (!totalQ) totalQ = calcQ;
     }
-    if (details.length && totalQ !== detailsSumQ && detailsSumQ > 0) {
+    // Only reconcile totalQ from details when explicit per-lot quantities exist (not compact [store, lot, wt] tuples)
+    if (details.length && explicitQtyRows === details.length && detailsSumQ > 0 && totalQ !== detailsSumQ) {
       totalQ = detailsSumQ;
     } else if (!totalQ && details.length === 0) {
       totalQ = 1;
@@ -3521,7 +3525,9 @@
     }
 
     const totalUnique = filteredCache.length;
-    document.getElementById("totalProdCount").textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
+    const pillEl = document.getElementById("totalProdCount");
+    pillEl.textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
+    pillEl.title = `Reconciled from ${filteredCache.length.toLocaleString()} unique variants (source: ${localStorage.getItem("pef_data_source") || "stock_data.json"})`;
     document.getElementById("uniqueCount").textContent = `Unique Variants: ${totalUnique.toLocaleString()}`;
 
     if (visibleCount < PAGE_SIZE && totalUnique > 0) {
