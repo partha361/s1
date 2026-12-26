@@ -546,6 +546,7 @@
     <button class="btn btn-gold" id="exportSelBtn" onclick="exportExcel(true)" style="display:none;">Export Excel (0)</button>
     <button type="button" class="btn btn-gold" onclick="openDesignCheckerModal()">&#128247; Design Checker</button>
     <button type="button" class="btn btn-gold" onclick="openGoldRateBar()">&#128176; Gold Rate &amp; POSS Price</button>
+    <button type="button" class="btn btn-green" onclick="openGeminiAutoFetch()">&#10024; Auto-Fetch Gemini</button>
     <a class="btn btn-gold" href="./suggestion.html" target="_blank" rel="noopener" style="text-decoration:none;">&#10024; Suggestion Design &#8599;</a>
     <button class="btn btn-light" onclick="lockApp()">Lock</button>
     <button class="btn btn-danger" id="resetDataBtn" onclick="clearAll()" style="display:none !important;">Reset Data</button>
@@ -1324,6 +1325,8 @@
     let maxW = raw.maxW !== undefined && raw.maxW !== null ? Number(raw.maxW) : null;
     let firstW = raw.w !== undefined && raw.w !== null && raw.w !== "" ? Number(raw.w) : null;
     let totalQ = (raw.q !== undefined && raw.q !== null && raw.q !== '' && !isNaN(Number(raw.q))) ? Number(raw.q) : 0;
+    let detailsSumQ = 0;
+    let explicitQtyRows = 0;
 
     if (details.length) {
       const hasS = raw.s && Object.keys(raw.s).length > 0;
@@ -1332,8 +1335,11 @@
         const row = details[i];
         const st = String(row[0] || "").trim().toUpperCase();
         const wt = row[2] !== undefined && row[2] !== null && row[2] !== "" ? Number(row[2]) : null;
-        const qty = (row[3] !== undefined && row[3] !== null && row[3] !== "" && !isNaN(Number(row[3]))) ? Number(row[3]) : 1;
+        const hasExplicitQty = row[3] !== undefined && row[3] !== null && row[3] !== "" && !isNaN(Number(row[3]));
+        const qty = hasExplicitQty ? Number(row[3]) : 1;
+        if (hasExplicitQty) explicitQtyRows++;
         calcQ += qty;
+        detailsSumQ += qty;
         if (!hasS && st) {
           storesObj[st] = (storesObj[st] || 0) + qty;
         }
@@ -1345,7 +1351,16 @@
       }
       if (!totalQ) totalQ = calcQ;
     }
-    if (!totalQ) totalQ = 1;
+    // Reconcile totalQ deterministically: prefer explicit per-lot quantities when present, else details length
+    if (details.length > 0) {
+      if (explicitQtyRows === details.length && detailsSumQ > 0) {
+        totalQ = detailsSumQ;
+      } else if (!totalQ) {
+        totalQ = details.length;
+      }
+    } else if (!totalQ) {
+      totalQ = 1;
+    }
 
     return {
       v: String(raw.v || raw.variant || "").trim().toUpperCase(),
@@ -1407,6 +1422,7 @@
     if (sourceLabel !== undefined) {
       localStorage.setItem("pef_data_source", sourceLabel);
     }
+    triggerGeminiAutoSync(sourceLabel || "db");
   }
 
   async function parseExcelBuffer(arrayBuffer) {
@@ -1442,8 +1458,9 @@
       const storeCode = slCol >= 0 ? String(r[slCol] || "").trim().toUpperCase() : "";
       const lotNo = lotCol >= 0 ? String(r[lotCol] || "").trim().toUpperCase() : "";
       const szVal = sizeCol >= 0 ? String(r[sizeCol] || "").trim() : "";
-      const rawQtyVal = qtyCol >= 0 ? parseFloat(r[qtyCol]) : NaN;
-      const rowQty = !isNaN(rawQtyVal) ? Math.max(0, Math.round(rawQtyVal)) : 1;
+      const rawQtyStr = qtyCol >= 0 ? String(r[qtyCol] ?? "").trim() : "";
+      const rawQtyVal = rawQtyStr !== "" ? parseFloat(rawQtyStr) : NaN;
+      const rowQty = !isNaN(rawQtyVal) ? Math.max(0, Math.round(rawQtyVal)) : (rawQtyStr === "" ? 1 : 0);
       const rawWt = wtCol >= 0 ? parseFloat(r[wtCol]) : NaN;
       const wtVal = isNaN(rawWt) ? null : Math.round(rawWt * 1000) / 1000;
 
@@ -3477,7 +3494,13 @@
       if (selCats.size > 0 && !selCats.has(it.c)) continue;
       if (selKarats.size > 0 && !selKarats.has(formatKaratDisplay(it.k))) continue;
 
-      let itemQtyForFilter = (typeof it.q === 'number' && !isNaN(it.q)) ? it.q : 1;
+      let itemQtyForFilter = (typeof it.q === 'number' && !isNaN(it.q)) ? it.q : 0;
+      if (Array.isArray(it.d) && it.d.length > 0 && selSizes.size === 0) {
+        const allExplicit = it.d.every(r => r[3] !== undefined && r[3] !== null && r[3] !== "" && !isNaN(Number(r[3])));
+        if (allExplicit) {
+          itemQtyForFilter = it.d.reduce((acc, r) => acc + Number(r[3]), 0);
+        }
+      }
       if (selSizes.size > 0) {
         if (!getItemSizes(it).some(sz => selSizes.has(sz))) continue;
         itemQtyForFilter = getItemMatchingQty(it, selSizes);
@@ -3514,7 +3537,9 @@
     }
 
     const totalUnique = filteredCache.length;
-    document.getElementById("totalProdCount").textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
+    const pillEl = document.getElementById("totalProdCount");
+    pillEl.textContent = `Total Products: ${totalPieces.toLocaleString()} pcs`;
+    pillEl.title = `Reconciled from ${filteredCache.length.toLocaleString()} unique variants (source: ${localStorage.getItem("pef_data_source") || "stock_data.json"})`;
     document.getElementById("uniqueCount").textContent = `Unique Variants: ${totalUnique.toLocaleString()}`;
 
     if (visibleCount < PAGE_SIZE && totalUnique > 0) {
@@ -3565,7 +3590,7 @@
               <input type="checkbox" ${isSel ? "checked" : ""} onchange="toggleCardSelect('${esc(it.v)}', this.checked)" />
               <span>${isSel ? "Selected" : "Select"}</span>
             </label>
-            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.get(origIdx) ?? it.q)} pc${(sizeQtyMap.get(origIdx) ?? it.q) === 1 ? "" : "s"}</span>
+            <span style="font-size:0.71rem;color:#6b7280;">#${filteredPos + 1} &bull; ${(sizeQtyMap.has(origIdx) ? sizeQtyMap.get(origIdx) : it.q)} pc${(sizeQtyMap.has(origIdx) ? sizeQtyMap.get(origIdx) : it.q) === 1 ? "" : "s"}</span>
 
           </div>
           <div class="img-box" onmouseenter="hoverSlideCard(this, event)" onmousemove="hoverSlideCard(this, event)" onmouseleave="resetCardSlide(this)" onclick="event.stopPropagation(); openModalAt(${filteredPos}, 1);">
@@ -3604,6 +3629,65 @@
         }
       });
     });
+  }
+
+
+  // Auto-fetch / sync helper for Gemini on data re-upload
+  let lastDataFingerprint = localStorage.getItem("pef_data_fingerprint") || "";
+  function computeDataFingerprint(arr) {
+    if (!Array.isArray(arr) || !arr.length) return "";
+    let qtySum = 0;
+    for (let i = 0; i < arr.length; i++) qtySum += Number(arr[i].q) || 0;
+    return `${arr.length}:${qtySum}:${arr[0].v || ""}:${arr[arr.length - 1].v || ""}`;
+  }
+
+  function triggerGeminiAutoSync(reason = "upload") {
+    const fp = computeDataFingerprint(items);
+    if (!fp || fp === lastDataFingerprint) return;
+    lastDataFingerprint = fp;
+    try { localStorage.setItem("pef_data_fingerprint", fp); } catch (e) {}
+
+    const totalQty = items.reduce((s, x) => s + (Number(x.q) || 0), 0);
+    const payload = {
+      source: "EASY_PRODUCT_FINDER_v37",
+      reason,
+      uniqueVariants: items.length,
+      totalQty,
+      updatedAt: new Date().toISOString()
+    };
+    try { localStorage.setItem("pef_gemini_latest_sync", JSON.stringify(payload)); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("pef:data-updated", { detail: payload }));
+    showToast(`Data synced (${items.length} variants, ${totalQty} pcs) — Gemini auto-sync ready.`);
+  }
+
+
+  async function forceReconcileStockCache(expectedQty) {
+    try {
+      localStorage.removeItem("pef_last_synced_sig");
+      localStorage.removeItem("pef_repo_excel_sig");
+      localStorage.removeItem("pef_data_fingerprint");
+      await putKV(STORE_KEY, []);
+    } catch (e) {}
+    const ok = await autoFetchFromGitHub(true);
+    rebuildFilterOptions();
+    resetAndRender();
+    updateSelectionUI();
+    const actualQty = items.reduce((s, x) => s + (Number(x.q) || 0), 0);
+    if (expectedQty && actualQty !== Number(expectedQty)) {
+      showToast(`Reconciled: ${actualQty.toLocaleString()} pcs (Excel expected: ${Number(expectedQty).toLocaleString()})`);
+    } else {
+      showToast(`Cache refreshed: ${actualQty.toLocaleString()} pcs`);
+    }
+    return ok;
+  }
+
+  function openGeminiAutoFetch() {
+    const totalQty = items.reduce((s, x) => s + (Number(x.q) || 0), 0);
+    const prompt = encodeURIComponent(
+      `Reconcile and verify S1 stock_json data: ${items.length} unique variants, ${totalQty} total pcs. ` +
+      `Check for any QTY mismatch between Excel/stock_data.json and UI totals, and suggest next steps.`
+    );
+    window.open(`https://gemini.google.com/app?q=${prompt}`, "_blank", "noopener");
   }
 
   function downloadRepoJson() {
