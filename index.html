@@ -5126,10 +5126,27 @@
             </select>
           </div>
         </div>
+
         <div class="co-grid2">
           <div>
-            <label class="co-label">Size / Length</label>
-            <input id="coSize" class="co-inp" placeholder="e.g. Ring 14 / Bangle 2.4 / 18 in" />
+            <label class="co-label">Size / Length (Titan Size Chart)</label>
+            <div style="display:flex;gap:6px;">
+              <select id="coSizeCode" class="co-sel" style="width:92px;" onchange="coApplySizeChartCode()">
+                <option value="">Code</option>
+                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                <option value="F">F</option><option value="G">G</option><option value="H">H</option><option value="I">I</option><option value="J">J</option>
+                <option value="K">K</option><option value="L">L</option><option value="M">M</option><option value="N">N</option><option value="O">O</option>
+                <option value="P">P</option><option value="Q">Q</option><option value="R">R</option><option value="S">S</option><option value="T">T</option>
+                <option value="U">U</option><option value="V">V</option><option value="W">W</option><option value="X">X</option><option value="Y">Y</option><option value="Z">Z</option>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option>
+              </select>
+              <input id="coSize" class="co-inp" placeholder="e.g. Ring 14 / Bangle 2.4 / 18 in" />
+            </div>
+            <div id="coSizeChartHint" style="font-size:0.7rem;color:#832729;margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span id="coSizeChartSpec">Select code for TCL-JD spec</span>
+              <button type="button" class="co-tool" style="padding:2px 6px;font-size:0.68rem;" onclick="openSizeChartModal()">View Chart</button>
+            </div>
           </div>
           <div>
             <label class="co-label">Target Net Weight (g)</label>
@@ -5206,7 +5223,7 @@
   function coPushHistory() {
     const c = document.getElementById("coCanvas");
     if (!c) return;
-    coHistory.push({ img: c.toDataURL("image/png"), pins: JSON.parse(JSON.stringify(coPins)) });
+    let snap = ""; try { snap = c.toDataURL("image/png"); } catch(e) { snap = ""; } coHistory.push({ img: snap, pins: JSON.parse(JSON.stringify(coPins)) });
     if (coHistory.length > 20) coHistory.shift();
   }
 
@@ -5308,7 +5325,7 @@
     const loadSrc = modalImg && modalImg.src ? modalImg.src : "";
     if (loadSrc) {
       const im = new Image();
-      im.crossOrigin = "anonymous";
+      let triedCors = false;
       im.onload = () => {
         coBaseImg = im;
         ctx.fillStyle = "#ffffff";
@@ -5317,10 +5334,16 @@
         coPushHistory();
       };
       im.onerror = () => {
+        if (!triedCors && !loadSrc.startsWith("data:") && !loadSrc.startsWith("blob:")) {
+          triedCors = true;
+          im.crossOrigin = "anonymous";
+          im.src = loadSrc;
+          return;
+        }
         ctx.fillStyle = "#9ca3af";
         ctx.font = "16px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("Image blocked by CORS — sketch/annotate freely", c.width/2, c.height/2);
+        ctx.fillText("Product photo unavailable — sketch/annotate freely", c.width/2, c.height/2);
         coPushHistory();
       };
       im.src = loadSrc;
@@ -5411,7 +5434,7 @@
     ctx.font = "bold 18px sans-serif";
     ctx.fillText("S1 CUSTOM ORDER SLIP — " + document.getElementById("coBaseSku").textContent, 18, 30);
     // Left canvas
-    ctx.drawImage(src, 16, 62, 580, 460);
+    try { ctx.drawImage(src, 16, 62, 580, 460); } catch(e) { ctx.fillStyle="#fef3c7"; ctx.fillRect(16,62,580,460); ctx.fillStyle="#92400e"; ctx.font="bold 15px sans-serif"; ctx.fillText("Photo tainted by CORS — see pins & specs", 120, 290); }
     ctx.strokeStyle = "#d1d5db";
     ctx.strokeRect(16, 62, 580, 460);
     // Right specs
@@ -5446,7 +5469,7 @@
       });
     }
     const a = document.createElement("a");
-    a.href = out.toDataURL("image/png");
+    try { a.href = out.toDataURL("image/png"); } catch(e) { showToast("Cannot export PNG due to cross-origin image; use Copy Order Text."); return; }
     a.download = `Custom_Order_${document.getElementById("coBaseSku").textContent}.png`;
     a.click();
   };
@@ -5514,6 +5537,118 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindCanvas);
   else bindCanvas();
+})();
+</script>
+
+
+<div id="coSizeChartModal" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(17,24,39,0.72);z-index:99999;display:none;align-items:center;justify-content:center;padding:12px;">
+  <div class="co-shell" style="width:min(820px,96vw);max-height:88vh;">
+    <div class="co-head">
+      <h3>Titan Size Chart — IMS/IPD/QAL/QP/026 (Rev 7)</h3>
+      <button type="button" class="co-tool" onclick="document.getElementById('coSizeChartModal').classList.remove('open')">&#10005; Close</button>
+    </div>
+    <div style="padding:12px;overflow:auto;font-size:0.78rem;">
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <button type="button" class="co-tool active" onclick="coRenderSizeChartTab(1,this)">Page 1/3: Rings, Neckwear, Bangles</button>
+        <button type="button" class="co-tool" onclick="coRenderSizeChartTab(2,this)">Page 2/3: Wedding Band &amp; MOFF</button>
+        <button type="button" class="co-tool" onclick="coRenderSizeChartTab(3,this)">Page 3/3: Bajubandh, Belt, Anklet, Mangalsutra</button>
+      </div>
+      <div id="coSizeChartTableWrap"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const TITAN_SIZE_P1 = {
+    A:{ring:"12mm (38)",neck:"",brace:"NA",chain:"12in/31cm",bangle:"45*55"},
+    B:{ring:"12.4mm (39)",neck:"",brace:"18cm",chain:"13in/33cm",bangle:"55*65"},
+    C:{ring:"12.8mm (40)",neck:"14in Choker",brace:"18.5cm",chain:"14in/36cm",bangle:"58*68"},
+    D:{ring:"13.2mm (41)",neck:"15in Necklet",brace:"19cm",chain:"15in/38cm",bangle:"42*52"},
+    E:{ring:"13.6mm (43)",neck:"",brace:"19.5cm",chain:"16in/41cm",bangle:"47*57"},
+    F:{ring:"14mm (44)",neck:"16.5in Necklace",brace:"20cm",chain:"17in/44cm",bangle:"53*60"},
+    G:{ring:"14.4mm (45)",neck:"",brace:"20.5cm",chain:"18in/46cm",bangle:"50*59"},
+    H:{ring:"14.8mm (47)",neck:"",brace:"21cm",chain:"19in/49cm",bangle:"50*56"},
+    I:{ring:"15.2mm (48)",neck:"20in Mini Haram",brace:"21.5cm",chain:"20in/51cm",bangle:"55*60"},
+    J:{ring:"15.6mm (49)",neck:"",brace:"22cm",chain:"21in/54cm",bangle:"30*40"},
+    K:{ring:"16mm (50)",neck:"22in Mini Haram",brace:"22.5cm",chain:"22in/56cm",bangle:"38mm"},
+    L:{ring:"16.4mm (52)",neck:"",brace:"23cm",chain:"23in/59cm",bangle:"40mm"},
+    M:{ring:"16.8mm (53)",neck:"24in Long Haram",brace:"23.5cm",chain:"24in/61cm",bangle:"42mm"},
+    N:{ring:"17.2mm (54)",neck:"",brace:"24cm",chain:"25in/64cm",bangle:"50mm"},
+    O:{ring:"17.6mm (55)",neck:"26in Long Haram",brace:"12cm",chain:"26in/66cm",bangle:"52.5mm"},
+    P:{ring:"18mm (57)",neck:"",brace:"12.5cm",chain:"27in/69cm",bangle:"55mm"},
+    Q:{ring:"18.4mm (58)",neck:"",brace:"13cm",chain:"28in/72cm",bangle:"57.5mm"},
+    R:{ring:"18.8mm (59)",neck:"",brace:"13.5cm",chain:"29in/74cm",bangle:"60mm"},
+    S:{ring:"19.1mm (60)",neck:"",brace:"14cm",chain:"30in/77cm",bangle:"62.5mm"},
+    T:{ring:"19.5mm (61)",neck:"",brace:"14.5cm",chain:"31in/80cm",bangle:"65mm"},
+    U:{ring:"19.9mm (63)",neck:"",brace:"15cm",chain:"32in/82cm",bangle:"67.5mm"},
+    V:{ring:"20.3mm (64)",neck:"",brace:"15.5cm",chain:"33in/84cm",bangle:"70mm"},
+    W:{ring:"20.7mm (65)",neck:"",brace:"16cm",chain:"34in/87cm",bangle:"72.5mm"},
+    X:{ring:"21.1mm (66)",neck:"",brace:"16.5cm",chain:"35in/90cm",bangle:"75mm"},
+    Y:{ring:"21.5mm (68)",neck:"",brace:"17cm",chain:"36in/92cm",bangle:"80mm"},
+    Z:{ring:"21.9mm (69)",neck:"",brace:"17.5cm",chain:"37in/95cm",bangle:"80+mm"}
+  };
+  const TITAN_SIZE_P2 = {
+    "1":"Band M+R | MOFF 50in","2":"Band M+S | MOFF 55in","3":"Band M+T | MOFF 60in",
+    "4":"Band L+R | MOFF 65in","5":"Band L+S | MOFF 70in","6":"Band L+T | MOFF 75in | Oval 48*64",
+    "7":"Band N+R | MOFF 80in","8":"Band N+S","9":"Band N+T"
+  };
+  const TITAN_SIZE_P3 = {
+    A:"Armlet 11in | Belt 36in | Tikka 5.5in | Anklet 8.5in | G-Cat NA",
+    B:"Armlet 14in | Belt 26in | Anklet 9.5in | G-Cat 33cm",
+    C:"Armlet 9in | Belt 29in | Anklet 10.5in | G-Cat 36cm",
+    D:"Belt 32in | Anklet 11.5in | G-Cat 38cm",
+    E:"Armlet 80mm | Belt 35in | Anklet 12.5in | G-Cat 41cm",
+    F:"Armlet 85mm | Belt 38in | Anklet 7.5in | G-Cat 44cm",
+    G:"Belt 41in | Anklet 6.5in | G-Cat 46cm",
+    H:"Belt 44in | Anklet 5.5in | G-Cat 49cm",
+    I:"Belt 47in | Anklet 40mm | G-Cat 51cm",
+    J:"Belt 50in | Anklet 45mm | G-Cat 54cm"
+  };
+
+  window.coApplySizeChartCode = function() {
+    const code = (document.getElementById("coSizeCode")?.value || "").trim().toUpperCase();
+    const hint = document.getElementById("coSizeChartSpec");
+    const sizeInp = document.getElementById("coSize");
+    if (!code) { if (hint) hint.textContent = "Select code for TCL-JD spec"; return; }
+    if (TITAN_SIZE_P1[code]) {
+      const r = TITAN_SIZE_P1[code];
+      const summary = `Ring ${r.ring} • Chain ${r.chain} • Bangle ${r.bangle}${r.neck ? " • " + r.neck : ""}`;
+      if (hint) hint.textContent = summary;
+      if (sizeInp && !sizeInp.value.trim()) sizeInp.value = `${code} (${r.ring})`;
+    } else if (TITAN_SIZE_P2[code]) {
+      if (hint) hint.textContent = TITAN_SIZE_P2[code];
+      if (sizeInp && !sizeInp.value.trim()) sizeInp.value = `${code} (${TITAN_SIZE_P2[code]})`;
+    } else if (TITAN_SIZE_P3[code]) {
+      if (hint) hint.textContent = TITAN_SIZE_P3[code];
+      if (sizeInp && !sizeInp.value.trim()) sizeInp.value = `${code} (${TITAN_SIZE_P3[code]})`;
+    }
+  };
+
+  window.openSizeChartModal = function() {
+    document.getElementById("coSizeChartModal").classList.add("open");
+    coRenderSizeChartTab(1);
+  };
+
+  window.coRenderSizeChartTab = function(page, btn) {
+    if (btn) {
+      btn.parentElement.querySelectorAll(".co-tool").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+    const wrap = document.getElementById("coSizeChartTableWrap");
+    if (!wrap) return;
+    if (page === 1) {
+      const rows = Object.entries(TITAN_SIZE_P1).map(([k,r]) =>
+        `<tr><td><b>${k}</b></td><td>${r.ring}</td><td>${r.neck||"-"}</td><td>${r.brace||"-"}</td><td>${r.chain}</td><td>${r.bangle}</td></tr>`
+      ).join("");
+      wrap.innerHTML = `<table class="lot-table"><thead><tr><th>Code</th><th>Finger Ring</th><th>Neckwear</th><th>Bracelet</th><th>Chain</th><th>Bangle</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (page === 2) {
+      const rows = Object.entries(TITAN_SIZE_P2).map(([k,v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join("");
+      wrap.innerHTML = `<table class="lot-table"><thead><tr><th>Code</th><th>Wedding Band / MOFF Spec</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else {
+      const rows = Object.entries(TITAN_SIZE_P3).map(([k,v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join("");
+      wrap.innerHTML = `<table class="lot-table"><thead><tr><th>Code</th><th>Armlet / Belt / Tikka / Anklet / G-Cat</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+  };
 })();
 </script>
 
