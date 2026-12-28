@@ -3972,7 +3972,7 @@
           { val: sizesStr || "-", num: false, style: 3 },
           { val: itemQty, num: true, style: 3 },
           { val: lotsStr || "-", num: false, style: 2 },
-          { val: imgBytes ? "" : "No Photo", num: false, style: 3 }
+          { val: imgBytes ? "" : (getImageUrl(it.v) || "No Photo"), num: false, style: 3 }
         ];
 
         sheetRowsXml += `<row r="${rowNum}" ht="92" customHeight="1">`;
@@ -5488,10 +5488,10 @@
   };
 
   window.coExportOrderPng = function() {
-    const src = document.getElementById("coCanvas");
     const out = document.createElement("canvas");
     out.width = 1040; out.height = 540;
     const ctx = out.getContext("2d");
+    const sku = (document.getElementById("coBaseSku")?.textContent || "SKU").trim();
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, out.width, out.height);
     // Header
@@ -5499,46 +5499,98 @@
     ctx.fillRect(0, 0, out.width, 48);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 18px sans-serif";
-    ctx.fillText("S1 CUSTOM ORDER SLIP — " + document.getElementById("coBaseSku").textContent, 18, 30);
-    // Left canvas
-    try { ctx.drawImage(src, 16, 62, 580, 460); } catch(e) { ctx.fillStyle="#fef3c7"; ctx.fillRect(16,62,580,460); ctx.fillStyle="#92400e"; ctx.font="bold 15px sans-serif"; ctx.fillText("Photo tainted by CORS — see pins & specs", 120, 290); }
-    ctx.strokeStyle = "#d1d5db";
-    ctx.strokeRect(16, 62, 580, 460);
+    ctx.textAlign = "left";
+    ctx.fillText("S1 CUSTOM ORDER SLIP — " + sku, 18, 30);
+
+    // Try drawing product canvas on the left; if tainted, draw clean vector summary box
+    const src = document.getElementById("coCanvas");
+    let drewPhoto = false;
+    if (src) {
+      try {
+        // Test if src canvas is untainted
+        const t = document.createElement("canvas");
+        t.width = 2; t.height = 2;
+        t.getContext("2d").drawImage(src, 0, 0, 2, 2);
+        t.toDataURL("image/png");
+        ctx.drawImage(src, 16, 62, 580, 460);
+        drewPhoto = true;
+      } catch (e) {
+        drewPhoto = false;
+      }
+    }
+    if (!drewPhoto) {
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(16, 62, 580, 460);
+      ctx.strokeStyle = "#832729";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(16, 62, 580, 460);
+      ctx.fillStyle = "#832729";
+      ctx.font = "bold 18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Design SKU: " + sku, 306, 260);
+      ctx.fillStyle = "#475569";
+      ctx.font = "13px sans-serif";
+      ctx.fillText("Photo blocked from PNG export by remote server CORS.", 306, 290);
+      ctx.fillText("All specs & pins are included on the right.", 306, 314);
+    } else {
+      ctx.strokeStyle = "#d1d5db";
+      ctx.strokeRect(16, 62, 580, 460);
+    }
+
     // Right specs
     let y = 84;
     const lines = [
-      ["Customer", (document.getElementById("coCustName").value || "-") + " " + (document.getElementById("coCustPhone").value || "")],
-      ["Metal", document.getElementById("coMetal").selectedOptions[0].text],
-      ["Finish", document.getElementById("coFinish").value],
-      ["Size / Length", document.getElementById("coSize").value || "-"],
-      ["Target Weight", (document.getElementById("coWeight").value || "-") + " g"],
-      ["Making Charge", (document.getElementById("coMaking").value || "0") + "%"],
-      ["Delivery Date", document.getElementById("coDueDate").value || "-"],
-      ["Engraving", document.getElementById("coEngraveText").value || "-"],
-      ["Notes", document.getElementById("coNotes").value || "-"]
+      ["Customer", (document.getElementById("coCustName")?.value || "-") + " " + (document.getElementById("coCustPhone")?.value || "")],
+      ["Metal", document.getElementById("coMetal")?.selectedOptions?.[0]?.text || "-"],
+      ["Finish", document.getElementById("coFinish")?.value || "-"],
+      ["Size / Length", document.getElementById("coSize")?.value || "-"],
+      ["Target Weight", (document.getElementById("coWeight")?.value || "-") + " g"],
+      ["Making Charge", (document.getElementById("coMaking")?.value || "0") + "%"],
+      ["Delivery Date", document.getElementById("coDueDate")?.value || "-"],
+      ["Engraving", (document.getElementById("coEngraveMode")?.value || "") + " " + (document.getElementById("coEngraveText")?.value || "-")],
+      ["Notes", document.getElementById("coNotes")?.value || "-"]
     ];
     ctx.textAlign = "left";
     lines.forEach(([k, v]) => {
       ctx.fillStyle = "#832729"; ctx.font = "bold 13px sans-serif";
       ctx.fillText(k + ":", 620, y);
       ctx.fillStyle = "#1f2937"; ctx.font = "13px sans-serif";
-      ctx.fillText(String(v).slice(0, 48), 725, y);
+      ctx.fillText(String(v).slice(0, 46), 735, y);
       y += 28;
     });
-    if (coPins.length) {
+    if (Array.isArray(coPins) && coPins.length) {
       y += 8;
       ctx.fillStyle = "#832729"; ctx.font = "bold 13px sans-serif";
       ctx.fillText("Annotated Pins:", 620, y); y += 22;
       ctx.fillStyle = "#374151"; ctx.font = "12px sans-serif";
       coPins.slice(0, 6).forEach((p, i) => {
-        ctx.fillText(`#${i+1}: ${String(p.note || "").slice(0, 50)}`, 620, y);
+        ctx.fillText(`#${i+1}: ${String(p.note || "").slice(0, 48)}`, 620, y);
         y += 20;
       });
     }
-    const a = document.createElement("a");
-    try { a.href = out.toDataURL("image/png"); } catch(e) { showToast("Cannot export PNG due to cross-origin image; use Copy Order Text."); return; }
-    a.download = `Custom_Order_${document.getElementById("coBaseSku").textContent}.png`;
-    a.click();
+
+    const fileName = `Custom_Order_${sku.replace(/[^A-Za-z0-9_-]/g, "_")}.png`;
+    if (out.toBlob) {
+      out.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (typeof showToast === "function") showToast("Downloaded " + fileName);
+      }, "image/png");
+    } else {
+      const a = document.createElement("a");
+      a.href = out.toDataURL("image/png");
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
   };
 
   function bindCanvas() {
@@ -5956,40 +6008,44 @@
   };
 
   window.coDownloadCadPng = function() {
+    const sku = (document.getElementById("coBaseSku")?.textContent || "Design").trim();
+    const fileName = `CAD_4View_3D_${sku.replace(/[^A-Za-z0-9_-]/g, "_")}.png`;
+    window.coRenderCadAnd3D();
+    const c = document.getElementById("coCadCanvas");
+    if (!c) return;
     try {
-      window.coRenderCadAnd3D();
-      const c = document.getElementById("coCadCanvas");
-      if (!c) return;
-      // Export a clean standalone CAD PNG from a fresh canvas so tainted coCanvas never blocks download
-      const out = document.createElement("canvas");
-      out.width = c.width; out.height = c.height;
-      const octx = out.getContext("2d");
-      octx.drawImage(c, 0, 0);
-      const dataUrl = out.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `CAD_4View_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      if (typeof showToast === "function") showToast("Downloaded CAD PNG!");
-    } catch (e) {
-      // Fallback: render directly without coCanvas image if tainted
-      try {
-        const srcCanvas = document.getElementById("coCanvas");
-        const tmpHide = srcCanvas ? srcCanvas.style.visibility : "";
-        if (srcCanvas) srcCanvas.style.visibility = "hidden";
-        window.coRenderCadAnd3D();
-        const c = document.getElementById("coCadCanvas");
+      c.toBlob(blob => {
+        if (!blob) throw new Error("empty blob");
+        const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = c.toDataURL("image/png");
-        a.download = `CAD_4View_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
-        document.body.appendChild(a); a.click(); a.remove();
-        if (srcCanvas) srcCanvas.style.visibility = tmpHide;
-        window.coRenderCadAnd3D();
-      } catch (err2) {
-        if (typeof showToast === "function") showToast("Download blocked by browser security; use Copy Order Text.");
-      }
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (typeof showToast === "function") showToast("Downloaded " + fileName);
+      }, "image/png");
+    } catch (e) {
+      // Canvas was tainted by coCanvas photo — temporarily hide coCanvas draw and re-render pure blueprint
+      const srcCanvas = document.getElementById("coCanvas");
+      const savedId = srcCanvas ? srcCanvas.id : "";
+      if (srcCanvas) srcCanvas.id = "coCanvas_tmp_hidden";
+      window.coRenderCadAnd3D();
+      if (srcCanvas) srcCanvas.id = savedId;
+      c.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (typeof showToast === "function") showToast("Downloaded CAD blueprint PNG (CORS-safe)!");
+      }, "image/png");
+      window.coRenderCadAnd3D();
     }
   };
 
