@@ -831,6 +831,11 @@
         <div id="modalCaption" class="selectable" style="margin-top:0;font-weight:800;font-size:1.18rem;color:#832729;"></div>
         <div class="detail-grid" id="modalDetails"></div>
         <div id="modalExactPriceBox" style="margin-top:10px;padding:11px 13px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;text-align:left;"></div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" style="background:linear-gradient(135deg,#832729,#b45309);border:none;padding:7px 14px;font-size:0.82rem;font-weight:700;" onclick="openCustomOrderStudio()">&#9998; Customize Order Studio</button>
+          <button type="button" class="btn" style="background:#f3f4f6;color:#1f2937;border:1px solid #d1d5db;padding:7px 12px;font-size:0.8rem;font-weight:600;" onclick="openSavedCustomOrders()">&#128193; Saved Orders (<span id="coSavedCount">0</span>)</button>
+        </div>
+
                 <div class="wt-pills-box" id="modalWeightsBox" style="display:none;">
           <div class="wt-pills-title" id="modalWeightsTitle">Different Weights Available</div>
           <div class="wt-pills" id="modalWeightsPills"></div>
@@ -5020,6 +5025,497 @@
     <button type="button" class="btn btn-primary" style="width:100%;padding:10px;" onclick="unlockDevToolsGuard()">Unlock</button>
   </div>
 </div>
+
+
+<!-- CUSTOM ORDER STUDIO (v38) -->
+<style>
+  #customOrderModal { position:fixed; inset:0; background:rgba(17,24,39,0.72); z-index:99995; display:none; align-items:center; justify-content:center; padding:12px; }
+  #customOrderModal.open { display:flex; }
+  .co-shell { background:#fff; width:min(1180px,98vw); max-height:94vh; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,0.35); font-family:inherit; }
+  .co-head { background:linear-gradient(135deg,#5b1b1d,#832729); color:#fff; padding:12px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .co-head h3 { margin:0; font-size:1.02rem; letter-spacing:0.2px; }
+  .co-body { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; padding:14px; overflow:auto; background:#f9fafb; }
+  @media (max-width:900px) { .co-body { grid-template-columns:1fr; } }
+  .co-card { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .co-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .co-tool { border:1px solid #d1d5db; background:#fff; color:#374151; border-radius:7px; padding:5px 9px; font-size:0.76rem; font-weight:600; cursor:pointer; }
+  .co-tool.active { background:#832729; color:#fff; border-color:#832729; }
+  .co-canvas-wrap { position:relative; border:1.5px dashed #d1d5db; border-radius:8px; background:#fefce8; overflow:hidden; display:flex; align-items:center; justify-content:center; min-height:360px; }
+  #coCanvas { max-width:100%; max-height:460px; cursor:crosshair; touch-action:none; background:#fff; }
+  .co-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .co-label { display:block; font-size:0.72rem; font-weight:700; color:#4b5563; margin-bottom:2px; }
+  .co-inp, .co-sel, .co-ta { width:100%; border:1px solid #d1d5db; border-radius:7px; padding:6px 8px; font-size:0.8rem; box-sizing:border-box; background:#fff; color:#111827; }
+  .co-est { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px 10px; font-size:0.82rem; color:#166534; }
+  .co-pins { max-height:110px; overflow:auto; border:1px solid #e5e7eb; border-radius:7px; padding:6px; background:#fafafa; font-size:0.75rem; }
+  .co-pin-row { display:flex; gap:6px; align-items:center; margin-bottom:4px; }
+  .co-pin-badge { background:#832729; color:#fff; border-radius:99px; min-width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; }
+  .co-foot { padding:10px 16px; border-top:1px solid #e5e7eb; background:#fff; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center; }
+  #coSavedModal { position:fixed; inset:0; background:rgba(17,24,39,0.68); z-index:99998; display:none; align-items:center; justify-content:center; padding:12px; }
+  #coSavedModal.open { display:flex; }
+</style>
+
+<div id="customOrderModal" role="dialog" aria-modal="true">
+  <div class="co-shell">
+    <div class="co-head">
+      <h3>&#9998; Custom Order Studio — <span id="coBaseSku">-</span></h3>
+      <button type="button" class="co-tool" onclick="closeCustomOrderStudio()">&#10005; Close</button>
+    </div>
+    <div class="co-body">
+      <!-- Left: Canvas Image Editor -->
+      <div class="co-card">
+        <div class="co-toolbar">
+          <button type="button" class="co-tool active" data-cotool="brush" onclick="coSetTool('brush',this)">&#9998; Brush</button>
+          <button type="button" class="co-tool" data-cotool="pin" onclick="coSetTool('pin',this)">&#128205; Pin Note</button>
+          <button type="button" class="co-tool" data-cotool="stamp" onclick="coSetTool('stamp',this)">&#128142; Stamp</button>
+          <button type="button" class="co-tool" data-cotool="engrave" onclick="coSetTool('engrave',this)">&#128221; Engraving</button>
+          <input type="color" id="coColor" value="#dc2626" title="Brush Color" style="width:28px;height:26px;border:none;cursor:pointer;" />
+          <select id="coStampSelect" class="co-sel" style="width:auto;padding:4px 6px;font-size:0.75rem;">
+            <option value="💎 Diamond">💎 Diamond</option>
+            <option value="🔴 Ruby">🔴 Ruby</option>
+            <option value="🟢 Emerald">🟢 Emerald</option>
+            <option value="🔵 Sapphire">🔵 Sapphire</option>
+            <option value="⚪ Pearl Drop">⚪ Pearl Drop</option>
+            <option value="🪙 Lakshmi Coin">🪙 Lakshmi Coin</option>
+            <option value="🦚 Peacock">🦚 Peacock</option>
+            <option value="🥭 Mango Motif">🥭 Mango Motif</option>
+          </select>
+          <button type="button" class="co-tool" onclick="coUndo()">&#8630; Undo</button>
+          <button type="button" class="co-tool" onclick="coClearOverlay()">&#128465; Clear</button>
+        </div>
+        <div class="co-canvas-wrap">
+          <canvas id="coCanvas" width="600" height="460"></canvas>
+        </div>
+        <div>
+          <span class="co-label">Callout Pins / Annotations</span>
+          <div class="co-pins" id="coPinList"><span style="color:#6b7280;">Select "Pin Note" and click anywhere on the product photo to add numbered notes.</span></div>
+        </div>
+      </div>
+
+      <!-- Right: Structured Karigar Spec Builder -->
+      <div class="co-card">
+        <div class="co-grid2">
+          <div>
+            <label class="co-label">Customer Name</label>
+            <input id="coCustName" class="co-inp" placeholder="e.g. Roshini" />
+          </div>
+          <div>
+            <label class="co-label">Phone / Ref</label>
+            <input id="coCustPhone" class="co-inp" placeholder="10-digit mobile" />
+          </div>
+        </div>
+        <div class="co-grid2">
+          <div>
+            <label class="co-label">Metal &amp; Purity</label>
+            <select id="coMetal" class="co-sel" onchange="coUpdateEstimate()">
+              <option value="22">22K Yellow Gold</option>
+              <option value="18Y">18K Yellow Gold</option>
+              <option value="18R">18K Rose Gold</option>
+              <option value="18W">18K White Gold</option>
+              <option value="14">14K Gold</option>
+              <option value="PT">Platinum (950)</option>
+            </select>
+          </div>
+          <div>
+            <label class="co-label">Finish / Polish</label>
+            <select id="coFinish" class="co-sel">
+              <option>High Gloss</option>
+              <option>Matte / Satin</option>
+              <option>Antique / Nakshi</option>
+              <option>Rhodium Tipped</option>
+              <option>Two-Tone</option>
+            </select>
+          </div>
+        </div>
+        <div class="co-grid2">
+          <div>
+            <label class="co-label">Size / Length</label>
+            <input id="coSize" class="co-inp" placeholder="e.g. Ring 14 / Bangle 2.4 / 18 in" />
+          </div>
+          <div>
+            <label class="co-label">Target Net Weight (g)</label>
+            <input id="coWeight" type="number" step="0.01" min="0" class="co-inp" oninput="coUpdateEstimate()" />
+          </div>
+        </div>
+        <div class="co-grid2">
+          <div>
+            <label class="co-label">Making Charge (%)</label>
+            <input id="coMaking" type="number" step="0.1" min="0" value="18" class="co-inp" oninput="coUpdateEstimate()" />
+          </div>
+          <div>
+            <label class="co-label">Delivery Target Date</label>
+            <input id="coDueDate" type="date" class="co-inp" />
+          </div>
+        </div>
+        <div>
+          <label class="co-label">Engraving Text (click canvas with "Engraving" tool to place)</label>
+          <input id="coEngraveText" class="co-inp" placeholder="e.g. 26/05/2027" />
+        </div>
+        <div>
+          <label class="co-label">Stone Changes / Special Instructions</label>
+          <textarea id="coNotes" rows="3" class="co-ta" placeholder="e.g. Change emerald to ruby, add 2-layer pearl drop, openable lock..."></textarea>
+        </div>
+        <div class="co-est" id="coEstimateBox">Estimated Price: <b>—</b></div>
+      </div>
+    </div>
+    <div class="co-foot">
+      <div style="font-size:0.76rem;color:#6b7280;">Edits stay in your browser (localStorage). Export PNG or WhatsApp summary for karigar/customer approval.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="co-tool" onclick="coSaveDraft()">&#128190; Save Draft</button>
+        <button type="button" class="co-tool" onclick="coCopyWhatsApp()">&#128203; Copy Order Text</button>
+        <button type="button" class="co-tool active" onclick="coExportOrderPng()">&#128229; Download Order Slip PNG</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="coSavedModal" role="dialog" aria-modal="true">
+  <div class="co-shell" style="width:min(640px,96vw);max-height:80vh;">
+    <div class="co-head">
+      <h3>&#128193; Saved Custom Orders</h3>
+      <button type="button" class="co-tool" onclick="document.getElementById('coSavedModal').classList.remove('open')">&#10005; Close</button>
+    </div>
+    <div id="coSavedList" style="padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const CO_STORAGE_KEY = "s1_custom_orders_v1";
+  let coTool = "brush";
+  let coDrawing = false;
+  let coBaseImg = null;
+  let coPins = [];
+  let coHistory = [];
+  let coItem = null;
+
+  function coGetSaved() {
+    try { return JSON.parse(localStorage.getItem(CO_STORAGE_KEY) || "[]"); } catch(e) { return []; }
+  }
+  function coSetSaved(arr) {
+    localStorage.setItem(CO_STORAGE_KEY, JSON.stringify(arr));
+    const el = document.getElementById("coSavedCount");
+    if (el) el.textContent = arr.length;
+  }
+
+  window.coSetTool = function(t, btn) {
+    coTool = t;
+    document.querySelectorAll("#customOrderModal .co-tool[data-cotool]").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  };
+
+  function coPushHistory() {
+    const c = document.getElementById("coCanvas");
+    if (!c) return;
+    coHistory.push({ img: c.toDataURL("image/png"), pins: JSON.parse(JSON.stringify(coPins)) });
+    if (coHistory.length > 20) coHistory.shift();
+  }
+
+  window.coUndo = function() {
+    if (coHistory.length <= 1) return;
+    coHistory.pop();
+    const prev = coHistory[coHistory.length - 1];
+    coPins = JSON.parse(JSON.stringify(prev.pins || []));
+    const c = document.getElementById("coCanvas");
+    const ctx = c.getContext("2d");
+    const im = new Image();
+    im.onload = () => { ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0); coRenderPins(); };
+    im.src = prev.img;
+  };
+
+  window.coClearOverlay = function() {
+    const c = document.getElementById("coCanvas");
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    if (coBaseImg) coDrawFit(ctx, coBaseImg, c.width, c.height);
+    coPins = [];
+    coHistory = [];
+    coPushHistory();
+    coRenderPins();
+  };
+
+  function coDrawFit(ctx, img, cw, ch) {
+    const scale = Math.min(cw / img.width, ch / img.height);
+    const w = img.width * scale, h = img.height * scale;
+    const x = (cw - w) / 2, y = (ch - h) / 2;
+    ctx.drawImage(img, x, y, w, h);
+  }
+
+  function coRenderPins() {
+    const box = document.getElementById("coPinList");
+    if (!box) return;
+    if (!coPins.length) {
+      box.innerHTML = '<span style="color:#6b7280;">Select "Pin Note" and click anywhere on the product photo to add numbered notes.</span>';
+      return;
+    }
+    box.innerHTML = coPins.map((p, i) => `
+      <div class="co-pin-row">
+        <span class="co-pin-badge">${i+1}</span>
+        <input class="co-inp" style="padding:3px 6px;font-size:0.75rem;" value="${String(p.note||"").replace(/"/g,"&quot;")}" oninput="coUpdatePinNote(${i},this.value)" placeholder="Note for pin #${i+1}" />
+      </div>`).join("");
+  }
+
+  window.coUpdatePinNote = function(idx, val) {
+    if (coPins[idx]) coPins[idx].note = val;
+  };
+
+  window.coUpdateEstimate = function() {
+    const wt = parseFloat(document.getElementById("coWeight").value) || 0;
+    const mk = parseFloat(document.getElementById("coMaking").value) || 0;
+    const metal = document.getElementById("coMetal").value;
+    let r22 = 0, r18 = 0, r14 = 0, gst = 3;
+    try {
+      if (typeof getSavedGoldRates === "function") {
+        const g = getSavedGoldRates();
+        r22 = g.r22 || 0; r18 = g.r18 || 0; r14 = g.r14 || 0; gst = g.gst || 3;
+      }
+    } catch(e) {}
+    let rate = r22;
+    if (metal.startsWith("18")) rate = r18 || (r22 * 0.75);
+    else if (metal === "14") rate = r14 || (r22 * 0.585);
+    else if (metal === "PT") rate = r22 * 0.55;
+    const box = document.getElementById("coEstimateBox");
+    if (!wt || !rate) {
+      box.innerHTML = `Estimated Price: <b>Set Gold Rate &amp; Weight</b>`;
+      return;
+    }
+    const goldVal = wt * rate;
+    const makingVal = goldVal * (mk / 100);
+    const sub = goldVal + makingVal;
+    const total = sub * (1 + gst / 100);
+    box.innerHTML = `Est. Live Price: <b>&#8377;${Math.round(total).toLocaleString("en-IN")}</b> <span style="font-size:0.74rem;opacity:0.85;">(Metal &#8377;${Math.round(goldVal).toLocaleString("en-IN")} + Making &#8377;${Math.round(makingVal).toLocaleString("en-IN")} + ${gst}% GST)</span>`;
+  };
+
+  window.openCustomOrderStudio = function() {
+    const it = (typeof currentModalItem !== "undefined" && currentModalItem) ? currentModalItem : null;
+    coItem = it;
+    document.getElementById("coBaseSku").textContent = it ? (it.v || "SKU") : "Custom";
+    const firstLot = (it && Array.isArray(it.d) && it.d.length) ? it.d[0] : null;
+    const w = firstLot && firstLot[2] ? Number(firstLot[2]) : (it && it.w ? Number(it.w) : 0);
+    document.getElementById("coWeight").value = w > 0 ? w.toFixed(3) : "";
+    const k = it ? String(it.k || "22") : "22";
+    document.getElementById("coMetal").value = k.includes("18") ? "18Y" : (k.includes("14") ? "14" : (k.toUpperCase().includes("PLAT") ? "PT" : "22"));
+    coPins = [];
+    coHistory = [];
+    coBaseImg = null;
+    const c = document.getElementById("coCanvas");
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Try grabbing currently displayed modal image
+    const modalImg = document.getElementById("modalImg") || document.querySelector("#zoomStage img");
+    const loadSrc = modalImg && modalImg.src ? modalImg.src : "";
+    if (loadSrc) {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => {
+        coBaseImg = im;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        coDrawFit(ctx, im, c.width, c.height);
+        coPushHistory();
+      };
+      im.onerror = () => {
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = "16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Image blocked by CORS — sketch/annotate freely", c.width/2, c.height/2);
+        coPushHistory();
+      };
+      im.src = loadSrc;
+    } else {
+      coPushHistory();
+    }
+    coRenderPins();
+    coUpdateEstimate();
+    document.getElementById("customOrderModal").classList.add("open");
+    coSetSaved(coGetSaved());
+  };
+
+  window.closeCustomOrderStudio = function() {
+    document.getElementById("customOrderModal").classList.remove("open");
+  };
+
+  window.coSaveDraft = function() {
+    const arr = coGetSaved();
+    const rec = {
+      id: Date.now(),
+      sku: document.getElementById("coBaseSku").textContent,
+      customer: document.getElementById("coCustName").value.trim(),
+      phone: document.getElementById("coCustPhone").value.trim(),
+      metal: document.getElementById("coMetal").value,
+      finish: document.getElementById("coFinish").value,
+      size: document.getElementById("coSize").value.trim(),
+      weight: document.getElementById("coWeight").value,
+      making: document.getElementById("coMaking").value,
+      dueDate: document.getElementById("coDueDate").value,
+      engrave: document.getElementById("coEngraveText").value.trim(),
+      notes: document.getElementById("coNotes").value.trim(),
+      pins: coPins
+    };
+    arr.unshift(rec);
+    coSetSaved(arr.slice(0, 50));
+    if (typeof showToast === "function") showToast("Custom order draft saved!");
+    else alert("Custom order draft saved!");
+  };
+
+  window.openSavedCustomOrders = function() {
+    const arr = coGetSaved();
+    const box = document.getElementById("coSavedList");
+    if (!arr.length) {
+      box.innerHTML = '<div style="color:#6b7280;font-size:0.85rem;">No saved custom orders yet.</div>';
+    } else {
+      box.innerHTML = arr.map((r, i) => `
+        <div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fff;font-size:0.8rem;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;color:#832729;">
+            <span>${r.sku} — ${r.customer || "Walk-in"}</span>
+            <span style="color:#6b7280;font-weight:400;">${r.weight || "-"}g | ${r.metal}</span>
+          </div>
+          <div style="color:#374151;margin-top:3px;">${r.finish} ${r.size ? "• Size: "+r.size : ""} ${r.engrave ? "• Engrave: "+r.engrave : ""}</div>
+          ${r.notes ? `<div style="color:#6b7280;font-size:0.75rem;margin-top:2px;">${r.notes}</div>` : ""}
+        </div>`).join("");
+    }
+    document.getElementById("coSavedModal").classList.add("open");
+  };
+
+  window.coCopyWhatsApp = function() {
+    const txt = [
+      `*CUSTOM ORDER SLIP*`,
+      `Base SKU: ${document.getElementById("coBaseSku").textContent}`,
+      `Customer: ${document.getElementById("coCustName").value || "-"} (${document.getElementById("coCustPhone").value || "-"})`,
+      `Metal: ${document.getElementById("coMetal").selectedOptions[0].text} | Finish: ${document.getElementById("coFinish").value}`,
+      `Size/Length: ${document.getElementById("coSize").value || "-"} | Target Wt: ${document.getElementById("coWeight").value || "-"}g`,
+      `Making: ${document.getElementById("coMaking").value || 0}% | Due: ${document.getElementById("coDueDate").value || "-"}`,
+      document.getElementById("coEngraveText").value ? `Engraving: "${document.getElementById("coEngraveText").value}"` : "",
+      document.getElementById("coNotes").value ? `Notes: ${document.getElementById("coNotes").value}` : "",
+      coPins.length ? `Pins:\n` + coPins.map((p,i)=>`#${i+1}: ${p.note || "-"}`).join("\n") : ""
+    ].filter(Boolean).join("\n");
+    navigator.clipboard.writeText(txt).then(() => {
+      if (typeof showToast === "function") showToast("Order text copied for WhatsApp!");
+      else alert("Order text copied!");
+    }).catch(() => prompt("Copy order text:", txt));
+  };
+
+  window.coExportOrderPng = function() {
+    const src = document.getElementById("coCanvas");
+    const out = document.createElement("canvas");
+    out.width = 1040; out.height = 540;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    // Header
+    ctx.fillStyle = "#5b1b1d";
+    ctx.fillRect(0, 0, out.width, 48);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText("S1 CUSTOM ORDER SLIP — " + document.getElementById("coBaseSku").textContent, 18, 30);
+    // Left canvas
+    ctx.drawImage(src, 16, 62, 580, 460);
+    ctx.strokeStyle = "#d1d5db";
+    ctx.strokeRect(16, 62, 580, 460);
+    // Right specs
+    let y = 84;
+    const lines = [
+      ["Customer", (document.getElementById("coCustName").value || "-") + " " + (document.getElementById("coCustPhone").value || "")],
+      ["Metal", document.getElementById("coMetal").selectedOptions[0].text],
+      ["Finish", document.getElementById("coFinish").value],
+      ["Size / Length", document.getElementById("coSize").value || "-"],
+      ["Target Weight", (document.getElementById("coWeight").value || "-") + " g"],
+      ["Making Charge", (document.getElementById("coMaking").value || "0") + "%"],
+      ["Delivery Date", document.getElementById("coDueDate").value || "-"],
+      ["Engraving", document.getElementById("coEngraveText").value || "-"],
+      ["Notes", document.getElementById("coNotes").value || "-"]
+    ];
+    ctx.textAlign = "left";
+    lines.forEach(([k, v]) => {
+      ctx.fillStyle = "#832729"; ctx.font = "bold 13px sans-serif";
+      ctx.fillText(k + ":", 620, y);
+      ctx.fillStyle = "#1f2937"; ctx.font = "13px sans-serif";
+      ctx.fillText(String(v).slice(0, 48), 725, y);
+      y += 28;
+    });
+    if (coPins.length) {
+      y += 8;
+      ctx.fillStyle = "#832729"; ctx.font = "bold 13px sans-serif";
+      ctx.fillText("Annotated Pins:", 620, y); y += 22;
+      ctx.fillStyle = "#374151"; ctx.font = "12px sans-serif";
+      coPins.slice(0, 6).forEach((p, i) => {
+        ctx.fillText(`#${i+1}: ${String(p.note || "").slice(0, 50)}`, 620, y);
+        y += 20;
+      });
+    }
+    const a = document.createElement("a");
+    a.href = out.toDataURL("image/png");
+    a.download = `Custom_Order_${document.getElementById("coBaseSku").textContent}.png`;
+    a.click();
+  };
+
+  function bindCanvas() {
+    const c = document.getElementById("coCanvas");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const getPos = e => {
+      const r = c.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - r.left) * (c.width / r.width), y: (cy - r.top) * (c.height / r.height) };
+    };
+    c.addEventListener("pointerdown", e => {
+      const p = getPos(e);
+      if (coTool === "brush") {
+        coDrawing = true;
+        ctx.strokeStyle = document.getElementById("coColor").value || "#dc2626";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      } else if (coTool === "pin") {
+        const idx = coPins.length + 1;
+        coPins.push({ x: p.x, y: p.y, note: "" });
+        ctx.fillStyle = "#832729";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(idx), p.x, p.y);
+        coRenderPins();
+        coPushHistory();
+      } else if (coTool === "stamp") {
+        const txt = document.getElementById("coStampSelect").value || "💎 Diamond";
+        ctx.font = "bold 15px sans-serif";
+        const tw = ctx.measureText(txt).width + 14;
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.fillRect(p.x - tw/2, p.y - 12, tw, 24);
+        ctx.strokeStyle = "#832729";
+        ctx.strokeRect(p.x - tw/2, p.y - 12, tw, 24);
+        ctx.fillStyle = "#111827";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(txt, p.x, p.y);
+        coPushHistory();
+      } else if (coTool === "engrave") {
+        const txt = document.getElementById("coEngraveText").value.trim() || "26/05/2027";
+        ctx.font = "italic bold 20px Georgia, serif";
+        ctx.fillStyle = document.getElementById("coColor").value || "#5b1b1d";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(txt, p.x, p.y);
+        coPushHistory();
+      }
+    });
+    c.addEventListener("pointermove", e => {
+      if (!coDrawing || coTool !== "brush") return;
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    window.addEventListener("pointerup", () => {
+      if (coDrawing) { coDrawing = false; coPushHistory(); }
+    });
+    coSetSaved(coGetSaved());
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindCanvas);
+  else bindCanvas();
+})();
+</script>
 
 </body>
 </html>
