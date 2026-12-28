@@ -5767,6 +5767,18 @@
 
 <script>
 (function(){
+  function detectJewelleryType(sku, item) {
+    const u = String(sku || "").trim().toUpperCase();
+    const prod = String(item?.p || "").toUpperCase();
+    const cat = String(item?.c || "").toUpperCase();
+    const ch7 = u.length >= 7 ? u.charAt(6) : "";
+    if (prod.includes("EAR") || cat.includes("EAR") || ["E", "H", "D", "S"].includes(ch7)) return "EARRING";
+    if (prod.includes("BANGLE") || cat.includes("BANGLE") || ch7 === "B") return "BANGLE";
+    if (prod.includes("PENDANT") || cat.includes("PENDANT") || ch7 === "P") return "PENDANT";
+    if (prod.includes("CHAIN") || prod.includes("NECKLACE") || ch7 === "C" || ch7 === "N") return "NECKLACE";
+    return "RING";
+  }
+
   function drawGrid(ctx, x0, y0, w, h) {
     ctx.save();
     ctx.strokeStyle = "rgba(147,197,253,0.14)";
@@ -5784,6 +5796,46 @@
     return { hi: "#fef08a", mid: "#d4af37", lo: "#78350f", rim: "#ffffff" };
   }
 
+  function drawEarringCad(ctx, cx, cy, pal, engrave, mode) {
+    // Pair of drop/jhumka-style CAD outlines + hook
+    [-42, 42].forEach((dx, i) => {
+      const x = cx + dx;
+      ctx.strokeStyle = "#60a5fa";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, cy - 42, 11, Math.PI, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 18, cy - 22); ctx.lineTo(x + 18, cy - 22); ctx.lineTo(x + 28, cy + 44); ctx.lineTo(x - 28, cy + 44); ctx.closePath(); ctx.stroke();
+      if (i === 0 && engrave) {
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "italic bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(engrave.slice(0, 10), x, cy + 12);
+      }
+    });
+    ctx.fillStyle = "#93c5fd";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`EARRING PAIR CAD (${mode})`, cx, cy + 66);
+  }
+
+  function drawEarring3D(ctx, cx, cy, pal, finish) {
+    const grad = ctx.createLinearGradient(cx - 50, cy - 50, cx + 50, cy + 50);
+    grad.addColorStop(0, pal.hi); grad.addColorStop(0.5, pal.mid); grad.addColorStop(1, pal.lo);
+    [-36, 36].forEach(dx => {
+      const x = cx + dx;
+      ctx.save();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(x, cy - 36, 10, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.moveTo(x - 12, cy - 24); ctx.lineTo(x + 12, cy - 24); ctx.lineTo(x + 20, cy + 36); ctx.lineTo(x - 20, cy + 36); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`3D EARRING (${finish})`, cx, cy + 66);
+  }
+
   window.coRenderCadAnd3D = function() {
     const c = document.getElementById("coCadCanvas");
     if (!c) return;
@@ -5791,6 +5843,9 @@
     const W = c.width, H = c.height;
 
     const sku = (document.getElementById("coBaseSku")?.textContent || "SKU").trim();
+    const item = (typeof currentModalItem !== "undefined" && currentModalItem && currentModalItem.v === sku) ? currentModalItem : null;
+    const jType = detectJewelleryType(sku, item);
+
     const metal = document.getElementById("coMetal")?.selectedOptions?.[0]?.text || "22K Yellow Gold";
     const finish = document.getElementById("coFinish")?.value || "High Gloss";
     const size = document.getElementById("coSize")?.value || "STD";
@@ -5803,135 +5858,141 @@
     ctx.fillRect(0, 0, W, H);
     drawGrid(ctx, 0, 0, W, H);
 
-    // Header bar
-    ctx.fillStyle = "rgba(15,23,42,0.85)";
+    ctx.fillStyle = "rgba(15,23,42,0.88)";
     ctx.fillRect(0, 0, W, 30);
     ctx.fillStyle = "#fde68a";
     ctx.font = "bold 12px monospace";
     ctx.textAlign = "left";
-    ctx.fillText(`CAD & 3D MULTI-VIEW | SKU: ${sku} | ${metal} | ${finish} | WT: ${wt}g | SIZE: ${size}`, 12, 19);
+    ctx.fillText(`CAD & 3D [${jType}] | SKU: ${sku} | ${metal} | ${finish} | WT: ${wt}g | SIZE: ${size}`, 12, 19);
 
-    const pad = 10;
-    const topY = 38;
+    const pad = 10, topY = 38;
     const panelW = (W - pad * 5) / 4;
     const panelH = H - topY - 12;
 
-    const panels = [
-      { title: "1. REF IMAGE + ENGRAVE", x: pad },
-      { title: "2. FRONT & INNER ENGRAVE", x: pad * 2 + panelW },
-      { title: "3. TOP / SIDE / BACK CAD", x: pad * 3 + panelW * 2 },
-      { title: "4. 3D SHADED RENDER", x: pad * 4 + panelW * 3 }
+    const titles = [
+      "1. REF IMAGE + ENGRAVE",
+      `2. ${jType} FRONT CAD`,
+      `3. ${jType} BACK / SIDE / TOP`,
+      `4. ${jType} 3D RENDER`
     ];
 
-    panels.forEach(p => {
+    titles.forEach((t, idx) => {
+      const x = pad + idx * (panelW + pad);
       ctx.strokeStyle = "rgba(147,197,253,0.45)";
       ctx.lineWidth = 1.2;
-      ctx.strokeRect(p.x, topY, panelW, panelH);
+      ctx.strokeRect(x, topY, panelW, panelH);
       ctx.fillStyle = "#93c5fd";
       ctx.font = "bold 10px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(p.title, p.x + panelW / 2, topY + 14);
+      ctx.fillText(t, x + panelW / 2, topY + 14);
     });
 
-    // Panel 1: Exact product photo from coCanvas
+    // Panel 1: Source image
     const srcCanvas = document.getElementById("coCanvas");
-    const p1 = panels[0];
+    const x1 = pad;
     if (srcCanvas) {
       try {
-        ctx.save();
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(p1.x + 8, topY + 22, panelW - 16, panelH - 54);
-        ctx.drawImage(srcCanvas, p1.x + 8, topY + 22, panelW - 16, panelH - 54);
-        ctx.restore();
+        ctx.fillRect(x1 + 8, topY + 22, panelW - 16, panelH - 54);
+        ctx.drawImage(srcCanvas, x1 + 8, topY + 22, panelW - 16, panelH - 54);
       } catch (e) {}
     }
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "10px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(engrave ? `${mode}: "${engrave}"` : "No engraving text", p1.x + panelW / 2, topY + panelH - 12);
+    ctx.fillText(engrave ? `${mode}: "${engrave}"` : "No engraving text", x1 + panelW / 2, topY + panelH - 12);
 
-    // Panel 2: Front & Inner Ring CAD Projection
-    const p2 = panels[1];
-    const c2x = p2.x + panelW / 2, c2y = topY + panelH / 2 + 4;
-    ctx.strokeStyle = "#60a5fa";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(c2x, c2y, 58, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(c2x, c2y, 44, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = "#fde68a";
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(c2x - 58, c2y); ctx.lineTo(c2x + 58, c2y); ctx.stroke();
-    ctx.setLineDash([]);
-    if (engrave) {
-      ctx.fillStyle = "#fde68a";
-      ctx.font = "italic bold 11px Georgia, serif";
-      ctx.fillText(engrave, c2x, c2y + 16);
+    // Panel 2: Category-aware CAD Front
+    const x2 = pad * 2 + panelW;
+    const c2x = x2 + panelW / 2, c2y = topY + panelH / 2 + 4;
+    if (jType === "EARRING") {
+      drawEarringCad(ctx, c2x, c2y, pal, engrave, mode);
+    } else if (jType === "BANGLE") {
+      ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(c2x, c2y, 62, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c2x, c2y, 48, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fde68a"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+      ctx.fillText(`BANGLE ${size}`, c2x, topY + panelH - 12);
+    } else {
+      ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(c2x, c2y, 56, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c2x, c2y, 42, 0, Math.PI * 2); ctx.stroke();
+      if (engrave) { ctx.fillStyle = "#fde68a"; ctx.font = "italic bold 11px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText(engrave, c2x, c2y + 16); }
     }
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "10px monospace";
-    ctx.fillText("ID/OD + Inner Wall", c2x, topY + panelH - 12);
 
-    // Panel 3: Top / Side / Back Orthographic Breakdown
-    const p3 = panels[2];
-    const baseSubY = topY + 42;
+    // Panel 3: Back / Side / Top specs
+    const x3 = pad * 3 + panelW * 2;
     const subH = (panelH - 56) / 3;
-    const views = [
-      ["TOP", "Crown / Width ±0.15mm"],
-      ["SIDE", "Profile / Shank Taper"],
-      ["BACK", "Hallmark / BIS 916"]
-    ];
+    const views = jType === "EARRING"
+      ? [["TOP", "Ear Post / Screw Lock"], ["SIDE", "Drop Balance ±0.2mm"], ["BACK", "Hallmark / BIS 916"]]
+      : [["TOP", "Crown / Width ±0.15mm"], ["SIDE", "Profile / Shank Taper"], ["BACK", "Hallmark / BIS 916"]];
     views.forEach(([lbl, desc], i) => {
-      const y = baseSubY + i * subH;
+      const y = topY + 42 + i * subH;
       ctx.strokeStyle = "rgba(96,165,250,0.65)";
-      ctx.strokeRect(p3.x + 12, y, panelW - 24, subH - 8);
-      ctx.fillStyle = "#fde68a";
-      ctx.font = "bold 9px monospace";
-      ctx.textAlign = "left";
-      ctx.fillText(`${lbl}: ${desc}`, p3.x + 18, y + 14);
+      ctx.strokeRect(x3 + 12, y, panelW - 24, subH - 8);
+      ctx.fillStyle = "#fde68a"; ctx.font = "bold 9px monospace"; ctx.textAlign = "left";
+      ctx.fillText(`${lbl}: ${desc}`, x3 + 18, y + 14);
       if (engrave && lbl === "BACK") {
         ctx.fillStyle = "#ffffff";
-        ctx.fillText(`Mark: ${mode} "${engrave}"`, p3.x + 18, y + 30);
+        ctx.fillText(`Mark: ${mode} "${engrave}"`, x3 + 18, y + 30);
       }
     });
 
-    // Panel 4: 3D Shaded Metallic Render
-    const p4 = panels[3];
-    const c4x = p4.x + panelW / 2, c4y = topY + panelH / 2 + 4;
-    const grad = ctx.createLinearGradient(c4x - 65, c4y - 45, c4x + 65, c4y + 45);
-    grad.addColorStop(0, pal.hi);
-    grad.addColorStop(0.5, pal.mid);
-    grad.addColorStop(1, pal.lo);
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.55)";
-    ctx.shadowBlur = 12;
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 20;
-    ctx.beginPath();
-    ctx.ellipse(c4x, c4y, 64, 34, -0.22, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = pal.rim;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(c4x - 3, c4y - 2, 64, 34, -0.22, Math.PI * 1.1, Math.PI * 1.65);
-    ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "10px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(engrave ? `${mode}: ${engrave}` : `${finish} 3D`, c4x, topY + panelH - 12);
+    // Panel 4: Category-aware 3D render
+    const x4 = pad * 4 + panelW * 3;
+    const c4x = x4 + panelW / 2, c4y = topY + panelH / 2 + 4;
+    if (jType === "EARRING") {
+      drawEarring3D(ctx, c4x, c4y, pal, finish);
+    } else {
+      const grad = ctx.createLinearGradient(c4x - 65, c4y - 45, c4x + 65, c4y + 45);
+      grad.addColorStop(0, pal.hi); grad.addColorStop(0.5, pal.mid); grad.addColorStop(1, pal.lo);
+      ctx.save();
+      ctx.strokeStyle = grad; ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.ellipse(c4x, c4y, 64, 34, -0.22, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+      ctx.fillText(`${finish} 3D`, c4x, topY + panelH - 12);
+    }
   };
 
   window.coDownloadCadPng = function() {
-    window.coRenderCadAnd3D();
-    const c = document.getElementById("coCadCanvas");
-    if (!c) return;
-    const a = document.createElement("a");
-    try { a.href = c.toDataURL("image/png"); } catch (e) { showToast("CAD canvas export blocked by cross-origin image."); return; }
-    a.download = `CAD_4View_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
-    a.click();
+    try {
+      window.coRenderCadAnd3D();
+      const c = document.getElementById("coCadCanvas");
+      if (!c) return;
+      // Export a clean standalone CAD PNG from a fresh canvas so tainted coCanvas never blocks download
+      const out = document.createElement("canvas");
+      out.width = c.width; out.height = c.height;
+      const octx = out.getContext("2d");
+      octx.drawImage(c, 0, 0);
+      const dataUrl = out.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `CAD_4View_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (typeof showToast === "function") showToast("Downloaded CAD PNG!");
+    } catch (e) {
+      // Fallback: render directly without coCanvas image if tainted
+      try {
+        const srcCanvas = document.getElementById("coCanvas");
+        const tmpHide = srcCanvas ? srcCanvas.style.visibility : "";
+        if (srcCanvas) srcCanvas.style.visibility = "hidden";
+        window.coRenderCadAnd3D();
+        const c = document.getElementById("coCadCanvas");
+        const a = document.createElement("a");
+        a.href = c.toDataURL("image/png");
+        a.download = `CAD_4View_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        if (srcCanvas) srcCanvas.style.visibility = tmpHide;
+        window.coRenderCadAnd3D();
+      } catch (err2) {
+        if (typeof showToast === "function") showToast("Download blocked by browser security; use Copy Order Text.");
+      }
+    }
   };
 
-  // Auto-refresh CAD/3D on input changes + modal open
   ["coMetal","coFinish","coSize","coSizeCode","coWeight","coEngraveText","coEngraveMode"].forEach(id => {
     document.addEventListener("input", e => { if (e.target && e.target.id === id) window.coRenderCadAnd3D(); });
     document.addEventListener("change", e => { if (e.target && e.target.id === id) window.coRenderCadAnd3D(); });
@@ -5940,7 +6001,7 @@
   if (typeof origOpen === "function") {
     window.openCustomOrderStudio = function() {
       origOpen.apply(this, arguments);
-      setTimeout(() => window.coRenderCadAnd3D(), 120);
+      setTimeout(() => window.coRenderCadAnd3D(), 140);
     };
   }
 })();
