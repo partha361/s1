@@ -5192,7 +5192,7 @@
       <button type="button" class="co-tool" onclick="coDownloadCadPng()">Download CAD PNG</button>
     </div>
   </div>
-  <canvas id="coCadCanvas" width="560" height="220" style="width:100%;max-width:560px;border-radius:8px;border:1px solid #1e3a8a;background:#0b1f3a;display:block;"></canvas>
+  <canvas id="coCadCanvas" width="920" height="340" style="width:100%;max-width:920px;border-radius:8px;border:1px solid #1e3a8a;background:#0b1f3a;display:block;"></canvas>
   <div style="font-size:0.7rem;color:#475569;margin-top:4px;">Automatically updates from your Metal, Size Code, Weight, Finish, and Engraving inputs.</div>
 </div>
 
@@ -5767,90 +5767,158 @@
 
 <script>
 (function(){
+  function drawGrid(ctx, x0, y0, w, h) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(147,197,253,0.14)";
+    ctx.lineWidth = 1;
+    for (let x = x0; x <= x0 + w; x += 20) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + h); ctx.stroke(); }
+    for (let y = y0; y <= y0 + h; y += 20) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function getMetalPalette(metalText) {
+    const u = String(metalText || "").toUpperCase();
+    if (u.includes("ROSE")) return { hi: "#fde2d8", mid: "#c47b84", lo: "#6e3c42", rim: "#fff1ec" };
+    if (u.includes("WHITE") || u.includes("PLATINUM")) return { hi: "#ffffff", mid: "#cbd5e1", lo: "#475569", rim: "#f8fafc" };
+    if (u.includes("14K")) return { hi: "#fef08a", mid: "#ca9a2c", lo: "#6b4c12", rim: "#fef9c3" };
+    return { hi: "#fef08a", mid: "#d4af37", lo: "#78350f", rim: "#ffffff" };
+  }
+
   window.coRenderCadAnd3D = function() {
     const c = document.getElementById("coCadCanvas");
     if (!c) return;
     const ctx = c.getContext("2d");
-    const w = c.width, h = c.height;
+    const W = c.width, H = c.height;
+
     const sku = (document.getElementById("coBaseSku")?.textContent || "SKU").trim();
     const metal = document.getElementById("coMetal")?.selectedOptions?.[0]?.text || "22K Yellow Gold";
     const finish = document.getElementById("coFinish")?.value || "High Gloss";
-    const size = document.getElementById("coSize")?.value || "-";
-    const wt = document.getElementById("coWeight")?.value || "0";
+    const size = document.getElementById("coSize")?.value || "STD";
+    const wt = document.getElementById("coWeight")?.value || "0.000";
     const engrave = (document.getElementById("coEngraveText")?.value || "").trim();
     const mode = (document.getElementById("coEngraveMode")?.value || "INNER").toUpperCase();
+    const pal = getMetalPalette(metal);
 
-    // Blueprint background
     ctx.fillStyle = "#0b1f3a";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(147,197,253,0.16)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 0; y < h; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.fillRect(0, 0, W, H);
+    drawGrid(ctx, 0, 0, W, H);
 
-    // Left: CAD Ring Orthographic Projection
-    const cx = 135, cy = 112;
+    // Header bar
+    ctx.fillStyle = "rgba(15,23,42,0.85)";
+    ctx.fillRect(0, 0, W, 30);
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 12px monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(`CAD & 3D MULTI-VIEW | SKU: ${sku} | ${metal} | ${finish} | WT: ${wt}g | SIZE: ${size}`, 12, 19);
+
+    const pad = 10;
+    const topY = 38;
+    const panelW = (W - pad * 5) / 4;
+    const panelH = H - topY - 12;
+
+    const panels = [
+      { title: "1. REF IMAGE + ENGRAVE", x: pad },
+      { title: "2. FRONT & INNER ENGRAVE", x: pad * 2 + panelW },
+      { title: "3. TOP / SIDE / BACK CAD", x: pad * 3 + panelW * 2 },
+      { title: "4. 3D SHADED RENDER", x: pad * 4 + panelW * 3 }
+    ];
+
+    panels.forEach(p => {
+      ctx.strokeStyle = "rgba(147,197,253,0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(p.x, topY, panelW, panelH);
+      ctx.fillStyle = "#93c5fd";
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(p.title, p.x + panelW / 2, topY + 14);
+    });
+
+    // Panel 1: Exact product photo from coCanvas
+    const srcCanvas = document.getElementById("coCanvas");
+    const p1 = panels[0];
+    if (srcCanvas) {
+      try {
+        ctx.save();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(p1.x + 8, topY + 22, panelW - 16, panelH - 54);
+        ctx.drawImage(srcCanvas, p1.x + 8, topY + 22, panelW - 16, panelH - 54);
+        ctx.restore();
+      } catch (e) {}
+    }
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(engrave ? `${mode}: "${engrave}"` : "No engraving text", p1.x + panelW / 2, topY + panelH - 12);
+
+    // Panel 2: Front & Inner Ring CAD Projection
+    const p2 = panels[1];
+    const c2x = p2.x + panelW / 2, c2y = topY + panelH / 2 + 4;
     ctx.strokeStyle = "#60a5fa";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, 56, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.stroke();
-    // Dimension lines
-    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(c2x, c2y, 58, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c2x, c2y, 44, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = "#fde68a";
-    ctx.beginPath(); ctx.moveTo(cx - 56, cy + 72); ctx.lineTo(cx + 56, cy + 72); ctx.stroke();
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(c2x - 58, c2y); ctx.lineTo(c2x + 58, c2y); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "#fde68a";
-    ctx.font = "11px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(`SIZE: ${size || "STD"}`, cx, cy + 88);
-    ctx.fillStyle = "#93c5fd";
-    ctx.fillText("CAD FRONT VIEW", cx, 24);
-
-    // Inner engraving text curve preview
     if (engrave) {
       ctx.fillStyle = "#fde68a";
       ctx.font = "italic bold 11px Georgia, serif";
-      ctx.fillText(`${mode}: ${engrave}`, cx, cy + 2);
+      ctx.fillText(engrave, c2x, c2y + 16);
     }
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "10px monospace";
+    ctx.fillText("ID/OD + Inner Wall", c2x, topY + panelH - 12);
 
-    // Divider
-    ctx.strokeStyle = "rgba(147,197,253,0.35)";
-    ctx.beginPath(); ctx.moveTo(265, 16); ctx.lineTo(265, h - 16); ctx.stroke();
+    // Panel 3: Top / Side / Back Orthographic Breakdown
+    const p3 = panels[2];
+    const baseSubY = topY + 42;
+    const subH = (panelH - 56) / 3;
+    const views = [
+      ["TOP", "Crown / Width ±0.15mm"],
+      ["SIDE", "Profile / Shank Taper"],
+      ["BACK", "Hallmark / BIS 916"]
+    ];
+    views.forEach(([lbl, desc], i) => {
+      const y = baseSubY + i * subH;
+      ctx.strokeStyle = "rgba(96,165,250,0.65)";
+      ctx.strokeRect(p3.x + 12, y, panelW - 24, subH - 8);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`${lbl}: ${desc}`, p3.x + 18, y + 14);
+      if (engrave && lbl === "BACK") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(`Mark: ${mode} "${engrave}"`, p3.x + 18, y + 30);
+      }
+    });
 
-    // Right: Shaded 3D Perspective Ring Visualization
-    const rx = 410, ry = 104;
-    const grad = ctx.createLinearGradient(rx - 70, ry - 45, rx + 70, ry + 45);
-    if (metal.includes("Rose")) {
-      grad.addColorStop(0, "#f5d0c5"); grad.addColorStop(0.5, "#b76e79"); grad.addColorStop(1, "#6b3e42");
-    } else if (metal.includes("White") || metal.includes("Platinum")) {
-      grad.addColorStop(0, "#f8fafc"); grad.addColorStop(0.5, "#cbd5e1"); grad.addColorStop(1, "#475569");
-    } else {
-      grad.addColorStop(0, "#fef08a"); grad.addColorStop(0.45, "#d4af37"); grad.addColorStop(1, "#78350f");
-    }
+    // Panel 4: 3D Shaded Metallic Render
+    const p4 = panels[3];
+    const c4x = p4.x + panelW / 2, c4y = topY + panelH / 2 + 4;
+    const grad = ctx.createLinearGradient(c4x - 65, c4y - 45, c4x + 65, c4y + 45);
+    grad.addColorStop(0, pal.hi);
+    grad.addColorStop(0.5, pal.mid);
+    grad.addColorStop(1, pal.lo);
     ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.55)";
+    ctx.shadowBlur = 12;
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 18;
+    ctx.lineWidth = 20;
     ctx.beginPath();
-    ctx.ellipse(rx, ry, 72, 34, -0.18, 0, Math.PI * 2);
+    ctx.ellipse(c4x, c4y, 64, 34, -0.22, 0, Math.PI * 2);
     ctx.stroke();
-    // Highlight glint
-    ctx.strokeStyle = "rgba(255,255,255,0.65)";
-    ctx.lineWidth = 3;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = pal.rim;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(rx - 4, ry - 2, 72, 34, -0.18, Math.PI * 1.15, Math.PI * 1.55);
+    ctx.ellipse(c4x - 3, c4y - 2, 64, 34, -0.22, Math.PI * 1.1, Math.PI * 1.65);
     ctx.stroke();
     ctx.restore();
-
-    ctx.fillStyle = "#93c5fd";
-    ctx.font = "11px monospace";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "10px monospace";
     ctx.textAlign = "center";
-    ctx.fillText("3D SHADED PREVIEW", rx, 24);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 11px sans-serif";
-    ctx.fillText(`${sku} | ${metal} | ${wt}g`, rx, h - 42);
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "11px sans-serif";
-    ctx.fillText(`Finish: ${finish}${engrave ? " | " + engrave : ""}`, rx, h - 22);
+    ctx.fillText(engrave ? `${mode}: ${engrave}` : `${finish} 3D`, c4x, topY + panelH - 12);
   };
 
   window.coDownloadCadPng = function() {
@@ -5858,16 +5926,23 @@
     const c = document.getElementById("coCadCanvas");
     if (!c) return;
     const a = document.createElement("a");
-    a.href = c.toDataURL("image/png");
-    a.download = `CAD_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
+    try { a.href = c.toDataURL("image/png"); } catch (e) { showToast("CAD canvas export blocked by cross-origin image."); return; }
+    a.download = `CAD_4View_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
     a.click();
   };
 
-  // Auto-refresh CAD/3D on input changes
+  // Auto-refresh CAD/3D on input changes + modal open
   ["coMetal","coFinish","coSize","coSizeCode","coWeight","coEngraveText","coEngraveMode"].forEach(id => {
     document.addEventListener("input", e => { if (e.target && e.target.id === id) window.coRenderCadAnd3D(); });
     document.addEventListener("change", e => { if (e.target && e.target.id === id) window.coRenderCadAnd3D(); });
   });
+  const origOpen = window.openCustomOrderStudio;
+  if (typeof origOpen === "function") {
+    window.openCustomOrderStudio = function() {
+      origOpen.apply(this, arguments);
+      setTimeout(() => window.coRenderCadAnd3D(), 120);
+    };
+  }
 })();
 </script>
 
