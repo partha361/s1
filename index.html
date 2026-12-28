@@ -5080,6 +5080,7 @@
             <option value="🥭 Mango Motif">🥭 Mango Motif</option>
           </select>
           <button type="button" class="co-tool" onclick="coUndo()">&#8630; Undo</button>
+          <button type="button" class="co-tool" onclick="coRedo()">&#8631; Redo</button>
           <button type="button" class="co-tool" onclick="coClearOverlay()">&#128465; Clear</button>
         </div>
         <div class="co-canvas-wrap">
@@ -5183,6 +5184,18 @@
           <textarea id="coNotes" rows="3" class="co-ta" placeholder="e.g. Change emerald to ruby, add 2-layer pearl drop, openable lock..."></textarea>
         </div>
         <div class="co-est" id="coEstimateBox">Estimated Price: <b>—</b></div>
+<div style="margin-top:6px;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+    <b style="font-size:0.8rem;color:#0f172a;">Auto CAD Blueprint &amp; 3D Ring/Jewellery Visualization</b>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="co-tool active" onclick="coRenderCadAnd3D()">Generate CAD / 3D</button>
+      <button type="button" class="co-tool" onclick="coDownloadCadPng()">Download CAD PNG</button>
+    </div>
+  </div>
+  <canvas id="coCadCanvas" width="560" height="220" style="width:100%;max-width:560px;border-radius:8px;border:1px solid #1e3a8a;background:#0b1f3a;display:block;"></canvas>
+  <div style="font-size:0.7rem;color:#475569;margin-top:4px;">Automatically updates from your Metal, Size Code, Weight, Finish, and Engraving inputs.</div>
+</div>
+
       </div>
     </div>
     <div class="co-foot">
@@ -5214,6 +5227,7 @@
   let coBaseImg = null;
   let coPins = [];
   let coHistory = [];
+  let coRedoStack = [];
   let coItem = null;
 
   function coGetSaved() {
@@ -5236,7 +5250,28 @@
     if (!c) return;
     let snap = ""; try { snap = c.toDataURL("image/png"); } catch(e) { snap = ""; } coHistory.push({ img: snap, pins: JSON.parse(JSON.stringify(coPins)) });
     if (coHistory.length > 20) coHistory.shift();
+    coRedoStack = [];
   }
+
+  window.coRedo = function() {
+    if (!coRedoStack.length) return;
+    const next = coRedoStack.pop();
+    coHistory.push(next);
+    coPins = JSON.parse(JSON.stringify(next.pins || []));
+    const c = document.getElementById("coCanvas");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (next.img) {
+      const im = new Image();
+      im.onload = () => { ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0); coRenderPins(); };
+      im.src = next.img;
+    } else {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      if (coBaseImg) coDrawFit(ctx, coBaseImg, c.width, c.height);
+      coRenderPins();
+    }
+  };
 
   window.coUndo = function() {
     const c = document.getElementById("coCanvas");
@@ -5244,6 +5279,8 @@
     const ctx = c.getContext("2d");
     if (coHistory.length > 1) {
       coHistory.pop();
+      const popped = coHistory.length ? coHistory[coHistory.length - 1] : null;
+      if (popped) coRedoStack.push(popped);
       const prev = coHistory[coHistory.length - 1];
       coPins = JSON.parse(JSON.stringify(prev.pins || []));
       if (prev.img) {
@@ -5575,7 +5612,7 @@
   <div class="co-shell" style="width:min(820px,96vw);max-height:88vh;">
     <div class="co-head">
       <h3>Titan Size Chart — IMS/IPD/QAL/QP/026 (Rev 7)</h3>
-      <button type="button" class="co-tool" onclick="document.getElementById('coSizeChartModal').classList.remove('open')">&#10005; Close</button>
+      <button type="button" class="co-tool" onclick="document.getElementById('coSizeChartModal').style.display='none'">&#10005; Close</button>
     </div>
     <div style="padding:12px;overflow:auto;font-size:0.78rem;">
       <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
@@ -5655,7 +5692,7 @@
   };
 
   window.openSizeChartModal = function() {
-    document.getElementById("coSizeChartModal").classList.add("open");
+    document.getElementById("coSizeChartModal").style.display = "flex";
     coRenderSizeChartTab(1);
   };
 
@@ -5724,6 +5761,113 @@
     }
     window.openCustomOrderStudio();
   };
+})();
+</script>
+
+
+<script>
+(function(){
+  window.coRenderCadAnd3D = function() {
+    const c = document.getElementById("coCadCanvas");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    const sku = (document.getElementById("coBaseSku")?.textContent || "SKU").trim();
+    const metal = document.getElementById("coMetal")?.selectedOptions?.[0]?.text || "22K Yellow Gold";
+    const finish = document.getElementById("coFinish")?.value || "High Gloss";
+    const size = document.getElementById("coSize")?.value || "-";
+    const wt = document.getElementById("coWeight")?.value || "0";
+    const engrave = (document.getElementById("coEngraveText")?.value || "").trim();
+    const mode = (document.getElementById("coEngraveMode")?.value || "INNER").toUpperCase();
+
+    // Blueprint background
+    ctx.fillStyle = "#0b1f3a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(147,197,253,0.16)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    // Left: CAD Ring Orthographic Projection
+    const cx = 135, cy = 112;
+    ctx.strokeStyle = "#60a5fa";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, 56, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.stroke();
+    // Dimension lines
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "#fde68a";
+    ctx.beginPath(); ctx.moveTo(cx - 56, cy + 72); ctx.lineTo(cx + 56, cy + 72); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "11px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`SIZE: ${size || "STD"}`, cx, cy + 88);
+    ctx.fillStyle = "#93c5fd";
+    ctx.fillText("CAD FRONT VIEW", cx, 24);
+
+    // Inner engraving text curve preview
+    if (engrave) {
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "italic bold 11px Georgia, serif";
+      ctx.fillText(`${mode}: ${engrave}`, cx, cy + 2);
+    }
+
+    // Divider
+    ctx.strokeStyle = "rgba(147,197,253,0.35)";
+    ctx.beginPath(); ctx.moveTo(265, 16); ctx.lineTo(265, h - 16); ctx.stroke();
+
+    // Right: Shaded 3D Perspective Ring Visualization
+    const rx = 410, ry = 104;
+    const grad = ctx.createLinearGradient(rx - 70, ry - 45, rx + 70, ry + 45);
+    if (metal.includes("Rose")) {
+      grad.addColorStop(0, "#f5d0c5"); grad.addColorStop(0.5, "#b76e79"); grad.addColorStop(1, "#6b3e42");
+    } else if (metal.includes("White") || metal.includes("Platinum")) {
+      grad.addColorStop(0, "#f8fafc"); grad.addColorStop(0.5, "#cbd5e1"); grad.addColorStop(1, "#475569");
+    } else {
+      grad.addColorStop(0, "#fef08a"); grad.addColorStop(0.45, "#d4af37"); grad.addColorStop(1, "#78350f");
+    }
+    ctx.save();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, 72, 34, -0.18, 0, Math.PI * 2);
+    ctx.stroke();
+    // Highlight glint
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(rx - 4, ry - 2, 72, 34, -0.18, Math.PI * 1.15, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#93c5fd";
+    ctx.font = "11px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("3D SHADED PREVIEW", rx, 24);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`${sku} | ${metal} | ${wt}g`, rx, h - 42);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "11px sans-serif";
+    ctx.fillText(`Finish: ${finish}${engrave ? " | " + engrave : ""}`, rx, h - 22);
+  };
+
+  window.coDownloadCadPng = function() {
+    window.coRenderCadAnd3D();
+    const c = document.getElementById("coCadCanvas");
+    if (!c) return;
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `CAD_3D_${(document.getElementById("coBaseSku")?.textContent || "Design").trim()}.png`;
+    a.click();
+  };
+
+  // Auto-refresh CAD/3D on input changes
+  ["coMetal","coFinish","coSize","coSizeCode","coWeight","coEngraveText","coEngraveMode"].forEach(id => {
+    document.addEventListener("input", e => { if (e.target && e.target.id === id) window.coRenderCadAnd3D(); });
+    document.addEventListener("change", e => { if (e.target && e.target.id === id) window.coRenderCadAnd3D(); });
+  });
 })();
 </script>
 
