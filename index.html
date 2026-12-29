@@ -1715,7 +1715,7 @@
     }
   }
 
-  const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
+  const SESSION_DURATION_MS = 60 * 60 * 1000; // 1 hour
   let sessionLogoutTimer = null;
 
   function applyUnlockedView() {
@@ -1738,7 +1738,7 @@
     }
     sessionLogoutTimer = setTimeout(() => {
       lockApp();
-      showToast("Session expired after 20 minutes. Please enter password.");
+      showToast("Session expired after 1 hour. Please enter password.");
     }, remaining);
   }
 
