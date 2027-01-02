@@ -402,7 +402,15 @@
       body.print-selected-mode .modal,
       body.print-selected-mode .sel-float-bar,
       body.print-selected-mode .toast,
-      body.print-selected-mode .lock-overlay { display: none !important; }
+      body.print-selected-mode .lock-overlay,
+      body.print-selected-mode #festivalFxLayer,
+      body.print-selected-mode #festivalBannerPill,
+      body.print-selected-mode .fest-banner-pill,
+      body.print-selected-mode .fest-sleigh,
+      #festivalFxLayer,
+      #festivalBannerPill,
+      .fest-banner-pill,
+      .fest-sleigh { display: none !important; visibility: hidden !important; }
       body.print-selected-mode #customPrintSheet { display: block !important; padding: 10px; }
       .print-header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #832729; padding-bottom: 8px; margin-bottom: 12px; }
       .print-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
